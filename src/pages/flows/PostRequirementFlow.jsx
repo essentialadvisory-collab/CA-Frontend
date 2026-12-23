@@ -1,8 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { aiApi, ApiClientError, getStoredToken, requirementsApi } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
-import { AiThinking, FlowAside, FlowError, FlowProgress, QuestionCard, SkillChips } from './flowShared';
+import {
+  AiThinking,
+  DocumentUpload,
+  FlowAside,
+  FlowError,
+  FlowProgress,
+  QuestionCard,
+  SkillChips,
+} from './flowShared';
 import {
   answerText,
   clearFlow,
@@ -91,6 +99,8 @@ function freshState(description = '') {
     urgency: 'normal',
     workMode: 'Online',
     city: '',
+    documentPath: '',
+    documentName: '',
     confirmed: false,
     submitAfterAuth: false,
   };
@@ -99,7 +109,7 @@ function freshState(description = '') {
 export default function PostRequirementFlow() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { user, isAuthenticated, loading: authLoading, switchRole } = useAuth();
+  const { user, isAuthenticated, switchRole } = useAuth();
   const categories = useCategories();
 
   const prefill = (searchParams.get('q') || searchParams.get('service') || '').trim().slice(0, 2000);
@@ -107,19 +117,23 @@ export default function PostRequirementFlow() {
     const saved = loadFlow(FLOW_KEY);
     return !prefill && Boolean(saved?.description) && !saved.submitAfterAuth && saved.step !== 'describe';
   });
+  // Back from sign-up/login with a saved draft: land on review so they can attach documents, then post.
+  const [welcomeBack, setWelcomeBack] = useState(() => {
+    const saved = loadFlow(FLOW_KEY);
+    return !prefill && Boolean(saved?.submitAfterAuth && getStoredToken());
+  });
   const [state, setState] = useState(() => {
     const saved = loadFlow(FLOW_KEY);
     if (prefill) return freshState(prefill);
     if (saved?.description) {
-      // Only auto-post after sign-up if the visitor actually came back logged in.
-      return { ...freshState(), ...saved, submitAfterAuth: Boolean(saved.submitAfterAuth && getStoredToken()) };
+      const returning = Boolean(saved.submitAfterAuth && getStoredToken());
+      return { ...freshState(), ...saved, ...(returning ? { step: 'review' } : {}), submitAfterAuth: false };
     }
     return freshState();
   });
   const [busy, setBusy] = useState(''); // '', 'questions', 'draft', 'posting'
   const [error, setError] = useState('');
   const [done, setDone] = useState(null);
-  const autoPosted = useRef(false);
 
   useEffect(() => {
     if (!done) saveFlow(FLOW_KEY, state);
@@ -270,6 +284,7 @@ export default function PostRequirementFlow() {
           project_type: snapshot.projectType,
           work_mode: snapshot.workMode,
           ...(snapshot.city.trim() ? { city: snapshot.city.trim() } : {}),
+          ...(snapshot.documentPath ? { document_path: snapshot.documentPath } : {}),
           ...(budget.min !== undefined ? { budget_min: budget.min } : {}),
           ...(budget.max !== undefined ? { budget_max: budget.max } : {}),
           ...(snapshot.description.trim() !== snapshot.draft.trim()
@@ -279,9 +294,10 @@ export default function PostRequirementFlow() {
 
         const res = await requirementsApi.createRequirement(payload);
         clearFlow(FLOW_KEY);
+        setWelcomeBack(false);
         setDone({ title: res.requirement?.title || payload.title, matchedCount: res.matchedCount ?? 0 });
       } catch (err) {
-        setState((s) => ({ ...s, step: 'review', submitAfterAuth: false }));
+        setState((s) => ({ ...s, step: 'review' }));
         setError(
           err instanceof ApiClientError ? err.message : 'Failed to post your requirement. Please try again.'
         );
@@ -306,19 +322,11 @@ export default function PostRequirementFlow() {
     postRequirement(state);
   };
 
-  // Back from sign-up/login: post the saved requirement automatically.
-  useEffect(() => {
-    if (authLoading || !isAuthenticated || !state.submitAfterAuth || autoPosted.current) return;
-    autoPosted.current = true;
-    const snapshot = { ...state, submitAfterAuth: false, step: 'review' };
-    setState(snapshot);
-    postRequirement(snapshot);
-  }, [authLoading, isAuthenticated, state, postRequirement]);
-
   const startOver = () => {
     clearFlow(FLOW_KEY);
     setState(freshState());
     setRestored(false);
+    setWelcomeBack(false);
     setError('');
   };
 
@@ -371,6 +379,13 @@ export default function PostRequirementFlow() {
       <div className="af-wrap">
         <main className="af-card">
           <FlowProgress index={stepIndex} total={STEPS.length} label={STEPS[stepIndex]?.label} />
+
+          {welcomeBack && isAuthenticated && state.step === 'review' && !busy && (
+            <div className="af-notice af-notice-welcome" role="status">
+              <strong>Welcome to RightPro, {user?.full_name?.split(' ')[0] || 'there'}!</strong> Your requirement is
+              saved. Attach a supporting document if you have one, then post it.
+            </div>
+          )}
 
           {restored && state.step !== 'describe' && (
             <div className="af-notice">
@@ -671,6 +686,22 @@ export default function PostRequirementFlow() {
                 </ReviewRow>
               </div>
 
+              <span className="af-label">
+                Supporting document <small>(optional)</small>
+              </span>
+              {isAuthenticated ? (
+                <DocumentUpload
+                  fileName={state.documentName}
+                  onUploaded={({ path, name }) => update({ documentPath: path, documentName: name })}
+                  onRemove={() => update({ documentPath: '', documentName: '' })}
+                />
+              ) : (
+                <p className="af-upload-locked">
+                  📎 Have a notice, previous filing or other document? You can attach it right after creating your
+                  account, before your requirement is posted.
+                </p>
+              )}
+
               <label className="af-check">
                 <input
                   type="checkbox"
@@ -682,8 +713,8 @@ export default function PostRequirementFlow() {
 
               {!isAuthenticated && (
                 <p className="af-note">
-                  Next, create your free RightPro account (or log in). Your requirement is saved and will be posted
-                  right after.
+                  Next, create your free RightPro account (or log in). Your requirement is saved, and you&apos;ll come
+                  straight back here to attach documents and post it.
                 </p>
               )}
 
@@ -693,7 +724,7 @@ export default function PostRequirementFlow() {
                   ← Back
                 </button>
                 <button type="button" className="af-btn af-btn-gold" onClick={handlePost}>
-                  {isAuthenticated ? 'Post my requirement →' : 'Sign up & post — it’s free →'}
+                  {isAuthenticated ? 'Post my requirement →' : 'Sign up to post — it’s free →'}
                 </button>
               </div>
             </section>

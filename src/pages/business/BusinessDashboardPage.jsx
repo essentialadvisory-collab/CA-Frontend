@@ -115,7 +115,7 @@ export default function BusinessDashboardPage() {
           <h1>My Requirements</h1>
           <p>Track posted requirements, view matched professionals, and manage engagement status.</p>
         </div>
-        <Link to="/business/requirements/new" className="rp-btn-gold">
+        <Link to="/post-requirement" className="rp-btn-gold">
           + Post New Requirement
         </Link>
       </div>
@@ -143,7 +143,7 @@ export default function BusinessDashboardPage() {
           <p style={{ margin: '0 0 18px', color: '#64748b' }}>
             Post your first requirement to get matched with verified CAs and legal professionals.
           </p>
-          <Link to="/business/requirements/new" className="rp-btn-gold">
+          <Link to="/post-requirement" className="rp-btn-gold">
             Post a Requirement
           </Link>
         </div>

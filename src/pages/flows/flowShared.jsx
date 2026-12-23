@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { ApiClientError, uploadDocument } from '../../lib/api';
 
 export function FlowProgress({ index, total, label }) {
   const pct = Math.round(((index + 1) / total) * 100);
@@ -175,3 +176,76 @@ export function FlowAside({ title, points }) {
   );
 }
 
+
+const MAX_DOC_BYTES = 5 * 1024 * 1024;
+const DOC_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+
+/** One supporting document (PDF/JPG/PNG, max 5 MB), uploaded straight to RightPro storage. */
+export function DocumentUpload({ fileName, onUploaded, onRemove, folder = 'requirements' }) {
+  const inputRef = useRef(null);
+  const [uploading, setUploading] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleFile = async (file) => {
+    if (!file) return;
+    setError('');
+    if (!DOC_TYPES.includes(file.type)) return setError('Only PDF, JPG and PNG files are allowed.');
+    if (file.size > MAX_DOC_BYTES) return setError('File is too large. The maximum size is 5 MB.');
+    setUploading(true);
+    try {
+      const res = await uploadDocument(file, folder);
+      onUploaded({ path: res.filePath, name: res.fileName || file.name });
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Upload failed. Please try again.');
+    } finally {
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = '';
+    }
+  };
+
+  return (
+    <div className="af-upload">
+      {fileName ? (
+        <div className="af-upload-file">
+          <span className="af-upload-icon" aria-hidden="true">
+            📄
+          </span>
+          <span className="af-upload-name">{fileName}</span>
+          <button type="button" className="af-link" onClick={onRemove}>
+            Remove
+          </button>
+        </div>
+      ) : (
+        <label
+          className={`af-dropzone ${dragging ? 'is-dragging' : ''} ${uploading ? 'is-busy' : ''}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setDragging(true);
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragging(false);
+            handleFile(e.dataTransfer.files?.[0]);
+          }}
+        >
+          <input
+            ref={inputRef}
+            type="file"
+            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+            disabled={uploading}
+            onChange={(e) => handleFile(e.target.files?.[0])}
+          />
+          <strong>{uploading ? 'Uploading…' : 'Drag & drop or click to upload'}</strong>
+          <span>A notice, previous filing or any document that explains your requirement. PDF, JPG or PNG, max 5 MB.</span>
+        </label>
+      )}
+      {error && (
+        <div className="af-error" role="alert">
+          {error}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -47,7 +47,7 @@ export default function BusinessLayout({ children }) {
             <NavLink to="/business/dashboard" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>
               My Requirements
             </NavLink>
-            <NavLink to="/business/requirements/new" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>
+            <NavLink to="/post-requirement" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>
               Post Requirement
             </NavLink>
             <NavLink to="/notifications" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>

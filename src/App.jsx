@@ -14,7 +14,6 @@ import NotificationsPage from './pages/NotificationsPage';
 import MatchedLeadsPage from './pages/professional/MatchedLeadsPage';
 import ServiceProviderInquiryPage from './pages/professional/ServiceProviderInquiryPage';
 import BusinessDashboardPage from './pages/business/BusinessDashboardPage';
-import PostRequirementPage from './pages/business/PostRequirementPage';
 import PostRequirementFlow from './pages/flows/PostRequirementFlow';
 import JoinProfessionalFlow from './pages/flows/JoinProfessionalFlow';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -117,14 +116,8 @@ function App() {
             </ProtectedRoute>
           }
         />
-        <Route
-          path="/business/requirements/new"
-          element={
-            <ProtectedRoute allowedRoles={['business']} redirectTo="/login/business">
-              <PostRequirementPage />
-            </ProtectedRoute>
-          }
-        />
+        {/* Old posting form: now handled by the AI flow (kept for saved notification links) */}
+        <Route path="/business/requirements/new" element={<Navigate to="/post-requirement" replace />} />
 
         {/* Admin Control Panel */}
         <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
