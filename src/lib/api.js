@@ -154,6 +154,9 @@ export const requirementsApi = {
   getMyBusinessRequirements: () => apiRequest('/requirements/business/my', { method: 'GET' }),
   getMatchedRequirementsForProfessional: () =>
     apiRequest('/requirements/professional/matched', { method: 'GET' }),
+  getSavedRequirements: () => apiRequest('/requirements/professional/saved', { method: 'GET' }),
+  save: (id) => apiRequest(`/requirements/${encodeURIComponent(id)}/save`, { method: 'POST' }),
+  unsave: (id) => apiRequest(`/requirements/${encodeURIComponent(id)}/save`, { method: 'DELETE' }),
   getRequirementById: (id) =>
     apiRequest(`/requirements/${encodeURIComponent(id)}`, { method: 'GET' }),
   updateRequirementStatus: (id, status) =>
@@ -181,6 +184,7 @@ export const proposalsApi = {
 
 export const assignmentsApi = {
   my: () => apiRequest('/assignments/my', { method: 'GET' }),
+  reviewsReceived: () => apiRequest('/assignments/reviews/received', { method: 'GET' }),
   updateStatus: (id, status) =>
     apiRequest(`/assignments/${encodeURIComponent(id)}/status`, {
       method: 'PATCH',

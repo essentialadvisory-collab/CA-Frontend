@@ -11,7 +11,16 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
 import MembershipPage from './pages/MembershipPage';
 import NotificationsPage from './pages/NotificationsPage';
-import MatchedLeadsPage from './pages/professional/MatchedLeadsPage';
+import ProDashboardPage from './pages/professional/ProDashboardPage';
+import OpportunitiesPage from './pages/professional/OpportunitiesPage';
+import MyBidsPage from './pages/professional/MyBidsPage';
+import ActiveProjectsPage from './pages/professional/ActiveProjectsPage';
+import MessagesPage from './pages/professional/MessagesPage';
+import ServicesSkillsPage from './pages/professional/ServicesSkillsPage';
+import EarningsPage from './pages/professional/EarningsPage';
+import ReviewsPage from './pages/professional/ReviewsPage';
+import ReportsPage from './pages/professional/ReportsPage';
+import HelpPage from './pages/professional/HelpPage';
 import ServiceProviderInquiryPage from './pages/professional/ServiceProviderInquiryPage';
 import BusinessDashboardPage from './pages/business/BusinessDashboardPage';
 import BusinessLayout from './pages/business/BusinessLayout';
@@ -66,6 +75,14 @@ function businessRoute(element) {
   );
 }
 
+function professionalRoute(element) {
+  return (
+    <ProtectedRoute allowedRoles={['professional']} redirectTo="/login/professional">
+      {element}
+    </ProtectedRoute>
+  );
+}
+
 function App() {
   return (
     <>
@@ -112,22 +129,20 @@ function App() {
         />
 
         {/* Professional Portal */}
-        <Route
-          path="/professional/dashboard"
-          element={
-            <ProtectedRoute allowedRoles={['professional']} redirectTo="/login/professional">
-              <MatchedLeadsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/professional/leads"
-          element={
-            <ProtectedRoute allowedRoles={['professional']} redirectTo="/login/professional">
-              <MatchedLeadsPage />
-            </ProtectedRoute>
-          }
-        />
+        <Route path="/professional" element={<Navigate to="/professional/dashboard" replace />} />
+        <Route path="/professional/dashboard" element={professionalRoute(<ProDashboardPage />)} />
+        <Route path="/professional/opportunities" element={professionalRoute(<OpportunitiesPage key="opportunities" />)} />
+        <Route path="/professional/saved" element={professionalRoute(<OpportunitiesPage key="saved" saved />)} />
+        <Route path="/professional/bids" element={professionalRoute(<MyBidsPage />)} />
+        <Route path="/professional/projects" element={professionalRoute(<ActiveProjectsPage />)} />
+        <Route path="/professional/messages" element={professionalRoute(<MessagesPage />)} />
+        <Route path="/professional/services" element={professionalRoute(<ServicesSkillsPage />)} />
+        <Route path="/professional/earnings" element={professionalRoute(<EarningsPage />)} />
+        <Route path="/professional/reviews" element={professionalRoute(<ReviewsPage />)} />
+        <Route path="/professional/reports" element={professionalRoute(<ReportsPage />)} />
+        <Route path="/professional/help" element={professionalRoute(<HelpPage />)} />
+        {/* Old matched-leads URL (kept for saved notification links) */}
+        <Route path="/professional/leads" element={<Navigate to="/professional/opportunities" replace />} />
         <Route
           path="/professional/profile"
           element={

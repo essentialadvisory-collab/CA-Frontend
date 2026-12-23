@@ -1451,3 +1451,45 @@ a.bp-stat:hover {
     transition: none;
   }
 }
+
+/* ---------- Shared shell extras (used by both portals) ---------- */
+.bp-sidebar {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
+}
+.bp-nav-tag {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #cbd5e1;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.bp-topbar-who {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.bp-topbar-who strong {
+  font-size: 0.88rem;
+}
+.bp-topbar-who small {
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--bp-muted);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.bp-link {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: inherit;
+}

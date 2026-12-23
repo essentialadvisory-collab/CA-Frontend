@@ -1,100 +1,114 @@
-import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { authApi } from '../../lib/api';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
-import '../../styles/Portal.css';
+import { NavIcon } from '../business/portalUi';
+import PortalShell from '../portal/PortalShell';
+import { ACTIVE_PROJECT, isNewOpportunity, isPremium, useProData } from './proData';
+import './ProPortal.css';
+
+const NAV = [
+  {
+    heading: 'Service provider',
+    items: [
+      { to: '/professional/dashboard', label: 'Dashboard', icon: 'grid' },
+      { to: '/professional/opportunities', label: 'Opportunities', icon: 'briefcase', badge: 'opportunities' },
+      { to: '/professional/bids', label: 'My Bids', icon: 'gavel' },
+      { to: '/professional/projects', label: 'Active Projects', icon: 'folder', badge: 'projects' },
+      { to: '/professional/messages', label: 'Messages', icon: 'chat', tag: 'Soon' },
+    ],
+  },
+  {
+    heading: 'My practice',
+    items: [
+      { to: '/professional/profile', label: 'My Profile', icon: 'user' },
+      { to: '/professional/services', label: 'My Services & Skills', icon: 'layers' },
+      { to: '/professional/earnings', label: 'Earnings & Invoices', icon: 'wallet' },
+      { to: '/professional/reviews', label: 'Reviews & Ratings', icon: 'star' },
+      { to: '/professional/saved', label: 'Saved Requirements', icon: 'bookmark' },
+      { to: '/professional/reports', label: 'Reports & Insights', icon: 'chart' },
+    ],
+  },
+  {
+    heading: 'Account',
+    items: [
+      { to: '/membership', label: 'Membership & Billing', icon: 'card' },
+      { to: '/settings', label: 'Settings', icon: 'gear' },
+      { to: '/professional/help', label: 'Help & Support', icon: 'help' },
+    ],
+  },
+];
+
+const TITLES = {
+  '/professional/dashboard': 'Dashboard',
+  '/professional/opportunities': 'Opportunities',
+  '/professional/bids': 'My Bids',
+  '/professional/projects': 'Active Projects',
+  '/professional/messages': 'Messages',
+  '/professional/profile': 'My Profile',
+  '/professional/services': 'My Services & Skills',
+  '/professional/earnings': 'Earnings & Invoices',
+  '/professional/reviews': 'Reviews & Ratings',
+  '/professional/saved': 'Saved Requirements',
+  '/professional/reports': 'Reports & Insights',
+  '/professional/help': 'Help & Support',
+  '/notifications': 'Alerts',
+  '/membership': 'Membership & Billing',
+  '/settings': 'Settings',
+};
 
 export default function ProfessionalLayout({ children }) {
-  const { user, logout, switchRole } = useAuth();
-  const navigate = useNavigate();
-  const [switching, setSwitching] = useState(false);
-  const [verifyMsg, setVerifyMsg] = useState('');
+  const { user } = useAuth();
+  const { matches, assignments, billing, profile } = useProData(['matches', 'assignments', 'billing', 'profile']);
+  const premium = isPremium(billing);
+  const rating = Number(user?.rating_avg ?? 3).toFixed(1);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login/professional', { replace: true });
+  const badges = {
+    opportunities: matches.filter(isNewOpportunity).length,
+    projects: assignments.filter((a) => ACTIVE_PROJECT.includes(a.status)).length,
   };
 
-  const handleSwitch = async () => {
-    setSwitching(true);
-    try {
-      await switchRole('business');
-      navigate('/business/dashboard');
-    } finally {
-      setSwitching(false);
-    }
-  };
+  const promo = premium ? null : (
+    <div className="pp-side-promo">
+      <span className="pp-side-promo-title">
+        <NavIcon name="crown" size={18} /> Go Premium
+      </span>
+      <p>Priority matching boost, unlimited bids and a verified Premium badge.</p>
+      <Link to="/membership" className="pp-side-promo-btn">
+        View plans
+      </Link>
+    </div>
+  );
 
-  const handleSendVerify = async () => {
-    try {
-      const res = await authApi.sendVerification();
-      setVerifyMsg(res.demoVerifyUrl ? `${res.message} Link: ${res.demoVerifyUrl}` : res.message);
-    } catch {
-      setVerifyMsg('Could not send verification email right now.');
-    }
-  };
+  const upgrade = premium ? null : (
+    <Link to="/membership" className="pp-upgrade-btn" aria-label="Upgrade to Premium">
+      <NavIcon name="crown" size={17} />
+      <span>Upgrade to Premium</span>
+    </Link>
+  );
 
   return (
-    <div className="rp-portal-shell">
-      <header className="rp-portal-header">
-        <div className="rp-portal-brand-wrap">
-          <Link to="/" className="rp-portal-brand">
-            <span>RIGHTPRO</span>
-            <span className="rp-portal-pill">Working</span>
-          </Link>
-
-          <nav className="rp-portal-nav" aria-label="Professional portal navigation">
-            <NavLink to="/professional/dashboard" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>
-              Matched Leads
-            </NavLink>
-            <NavLink to="/professional/profile" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>
-              My Profile
-            </NavLink>
-            <NavLink to="/notifications" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>
-              Alerts
-            </NavLink>
-            <NavLink to="/membership" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>
-              Membership
-            </NavLink>
-            <NavLink to="/settings" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>
-              Settings
-            </NavLink>
-          </nav>
-        </div>
-
-        <div className="rp-portal-actions">
-          <button type="button" className="rp-btn-gold" style={{ padding: '7px 12px', fontSize: '0.8rem' }} onClick={handleSwitch} disabled={switching}>
-            {switching ? 'Switching...' : 'Switch to Hire ⇄'}
-          </button>
-          <span className="rp-portal-user">@{user?.username || user?.full_name}</span>
-          <button type="button" className="rp-btn-logout" onClick={handleLogout}>
-            Log Out
-          </button>
-        </div>
-      </header>
-
-      <main className="rp-portal-main">
-        {user && !user.email_verified && (
-          <div className="rp-alert rp-alert-warn">
-            <span>
-              <strong>Verify your email</strong> ({user.email}) to activate full notifications and earn +5 Trust points.
-              {verifyMsg && <div style={{ marginTop: '4px', fontSize: '0.82rem', wordBreak: 'break-all' }}>{verifyMsg}</div>}
-            </span>
-            <button type="button" className="rp-btn-navy" onClick={handleSendVerify}>
-              Send Verification Email
-            </button>
-          </div>
-        )}
-        {user && !user.gst_number && !user.gst_exempt && (
-          <div className="rp-alert rp-alert-warn">
-            <span>
-              <strong>Tax Info Reminder:</strong> Update your PAN / GSTIN (or mark GST Exempt).
-            </span>
-            <Link to="/settings" className="rp-btn-outline">Update Tax Info</Link>
-          </div>
-        )}
-        {children}
-      </main>
-    </div>
+    <PortalShell
+      ariaLabel="Service provider navigation"
+      workspaceLabel="Service provider"
+      nav={NAV}
+      titles={TITLES}
+      fallbackTitle="Service Provider"
+      profilePath="/professional/profile"
+      meTitle={user?.full_name || 'My Practice'}
+      meSub={`★ ${rating} · ${profile?.qualification || `@${user?.username || 'user'}`}`}
+      userSub={profile?.qualification || 'Service provider'}
+      sidebarPromo={promo}
+      topbarExtra={upgrade}
+      badges={badges}
+      switchTo={{
+        mode: 'business',
+        path: '/business/dashboard',
+        label: 'Switch to Hire mode',
+        hint: 'Post a requirement as a business',
+      }}
+      loginPath="/login/professional"
+      dense
+    >
+      {children}
+    </PortalShell>
   );
 }

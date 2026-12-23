@@ -80,6 +80,69 @@ const ICONS = {
   star: <path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z" {...STROKE} />,
   rupee: <path d="M7 5h10M7 9h10M7 5c5 0 7 1.5 7 4s-2 4-7 4l7 6" {...STROKE} />,
   arrow: <path d="M5 12h14M13 6l6 6-6 6" {...STROKE} />,
+  briefcase: (
+    <>
+      <rect x="3" y="7" width="18" height="13" rx="2" {...STROKE} />
+      <path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18" {...STROKE} />
+    </>
+  ),
+  gavel: (
+    <>
+      <path d="M14.5 4.5l5 5M12 7l5 5M13.2 5.8l5 5-2.4 2.4-5-5z" {...STROKE} />
+      <path d="M11.5 10.5L4 18a1.4 1.4 0 0 0 2 2l7.5-7.5M4 21h9" {...STROKE} />
+    </>
+  ),
+  folder: (
+    <>
+      <path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" {...STROKE} />
+      <path d="M9 13.5l2 2 4-4" {...STROKE} />
+    </>
+  ),
+  chat: (
+    <>
+      <path d="M4 5.5h16v10.5H9.5L5 20v-4H4z" {...STROKE} />
+      <path d="M8 9.5h8M8 12.5h5" {...STROKE} />
+    </>
+  ),
+  layers: (
+    <>
+      <path d="M12 3.5l8.5 4.5-8.5 4.5L3.5 8z" {...STROKE} />
+      <path d="M3.5 12l8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5" {...STROKE} />
+    </>
+  ),
+  wallet: (
+    <>
+      <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" {...STROKE} />
+      <rect x="4" y="8" width="16.5" height="11.5" rx="2" {...STROKE} />
+      <path d="M16 13.8h1.5" {...STROKE} />
+    </>
+  ),
+  bookmark: <path d="M6.5 4h11v16.5l-5.5-4-5.5 4z" {...STROKE} />,
+  chart: (
+    <>
+      <path d="M4 4v16h16" {...STROKE} />
+      <path d="M8 15l3.5-4 3 2.5L20 7" {...STROKE} />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="8.5" {...STROKE} />
+      <path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 16.8v.2" {...STROKE} />
+    </>
+  ),
+  crown: <path d="M4 8l4 4 4-6 4 6 4-4-1.5 10h-13zM5.5 20h13" {...STROKE} />,
+  search: (
+    <>
+      <circle cx="11" cy="11" r="6.5" {...STROKE} />
+      <path d="M16 16l4 4" {...STROKE} />
+    </>
+  ),
+  pin: (
+    <>
+      <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z" {...STROKE} />
+      <circle cx="12" cy="10" r="2.3" {...STROKE} />
+    </>
+  ),
 };
 
 export function NavIcon({ name, size = 20 }) {
