@@ -1,0 +1,261 @@
+.sr-layout {
+  display: grid;
+  grid-template-columns: 230px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.sr-layout.has-summary {
+  grid-template-columns: 220px 1fr 270px;
+}
+
+.sr-side-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.sr-step-btn {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sr-step-btn.is-active {
+  background: #0b1d3a;
+  color: #ffffff;
+}
+
+.sr-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #0b1d3a;
+  font-size: 0.76rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sr-step-btn.is-active .sr-step-num {
+  background: #ffffff;
+  color: #0b1d3a;
+}
+
+.sr-step-btn.is-done .sr-step-num {
+  background: #0b1d3a;
+  color: #ffffff;
+}
+
+.sr-step-btn strong {
+  display: block;
+  font-size: 0.84rem;
+  color: #0b1d3a;
+}
+
+.sr-step-btn.is-active strong {
+  color: #ffffff;
+}
+
+.sr-step-btn small {
+  display: block;
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+.sr-step-btn.is-active small {
+  color: #cbd5e1;
+}
+
+.sr-hero-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.sr-hero-head h1 {
+  margin: 0 0 6px;
+  font-size: 1.7rem;
+  color: #0b1d3a;
+}
+
+.sr-hero-head h1 span {
+  color: #c89b3c;
+}
+
+.sr-hero-head p {
+  margin: 0;
+  font-size: 0.9rem;
+  color: #64748b;
+}
+
+.sr-secure-pill {
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  font-size: 0.78rem;
+  color: #0b1d3a;
+}
+
+.sr-secure-pill strong {
+  display: block;
+}
+
+.sr-main-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 8px 24px rgba(11, 29, 58, 0.05);
+}
+
+.sr-main-card h2 {
+  margin: 0 0 4px;
+  font-size: 1.22rem;
+  color: #0b1d3a;
+}
+
+.sr-sub {
+  margin: 0 0 18px;
+  font-size: 0.86rem;
+  color: #64748b;
+}
+
+.sr-media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.sr-media-box {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 10px;
+  text-align: center;
+  background: #f8fafc;
+}
+
+.sr-media-box strong {
+  display: block;
+  font-size: 0.84rem;
+  color: #0b1d3a;
+  margin-bottom: 4px;
+}
+
+.sr-media-box small {
+  display: block;
+  font-size: 0.72rem;
+  color: #64748b;
+  margin-bottom: 10px;
+}
+
+.sr-skills-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.sr-skill-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.83rem;
+  font-weight: 600;
+  color: #0b1d3a;
+  cursor: pointer;
+  text-align: left;
+}
+
+.sr-skill-check.is-selected {
+  background: #fffbeb;
+  border-color: #c89b3c;
+}
+
+.sr-choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sr-choice-pill {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+}
+
+.sr-choice-pill.is-selected {
+  background: #fffbeb;
+  border-color: #c89b3c;
+  color: #0b1d3a;
+}
+
+.sr-review-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin-bottom: 16px;
+}
+
+.sr-review-table th,
+.sr-review-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: left;
+  vertical-align: top;
+}
+
+.sr-review-table th {
+  width: 190px;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.sr-footer {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 1020px) {
+  .sr-layout,
+  .sr-layout.has-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .sr-media-grid,
+  .sr-skills-grid {
+    grid-template-columns: 1fr;
+  }
+}

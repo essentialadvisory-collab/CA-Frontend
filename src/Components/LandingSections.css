@@ -1,0 +1,635 @@
+.fp-container {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.fp-section {
+  padding: 52px 0;
+  background-color: #ffffff;
+}
+
+.fp-section-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+.fp-section-head-center {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.fp-section-title {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.5vw, 1.85rem);
+  font-weight: 800;
+  color: #0b1d3a;
+  letter-spacing: -0.01em;
+}
+
+.fp-title-light {
+  color: #ffffff;
+}
+
+.fp-section-subtitle {
+  margin: 8px 0 0;
+  font-size: 0.92rem;
+  color: #64748b;
+}
+
+.fp-view-all-link {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #b5892e;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.fp-view-all-link:hover {
+  text-decoration: underline;
+}
+
+/* Explore Key Professional Services */
+.fp-services-section {
+  background-color: #ffffff;
+}
+
+.fp-services-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 14px;
+}
+
+.fp-service-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+  padding: 20px 10px;
+  border-radius: 12px;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  text-decoration: none;
+  color: #0b1d3a;
+  box-shadow: 0 4px 12px rgba(11, 29, 58, 0.04);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+.fp-service-card:hover {
+  transform: translateY(-3px);
+  border-color: #d4a24c;
+  box-shadow: 0 10px 24px rgba(11, 29, 58, 0.09);
+}
+
+.fp-service-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #0b1d3a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fp-service-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.fp-service-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* How RIGHTPRO Works */
+.fp-how-section {
+  background-color: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.fp-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 20px;
+}
+
+.fp-step-card {
+  text-align: center;
+  padding: 12px 10px;
+}
+
+.fp-step-icon-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.fp-step-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 6px 16px rgba(11, 29, 58, 0.06);
+  color: #0b1d3a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fp-step-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.fp-step-arrow {
+  position: absolute;
+  right: -18px;
+  color: #c89b3c;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.fp-step-card h3 {
+  margin: 0 0 6px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0b1d3a;
+}
+
+.fp-step-card p {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #64748b;
+}
+
+/* Why Choose RIGHTPRO */
+.fp-why-section {
+  background: linear-gradient(135deg, #081833 0%, #0d2447 100%);
+  padding: 48px 0;
+}
+
+.fp-why-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+
+.fp-why-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 12px;
+  background-color: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.fp-why-icon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+}
+
+.fp-why-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.fp-why-card h3 {
+  margin: 0 0 4px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.3;
+}
+
+.fp-why-card p {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+/* Centralized Testimonial Carousel */
+.fp-testimonials-section {
+  background-color: #ffffff;
+}
+
+.fp-testimonial-coming-soon {
+  max-width: 640px;
+  margin: 0 auto;
+  background-color: #ffffff;
+  border: 1px dashed #c89b3c;
+  border-radius: 16px;
+  padding: 40px 28px;
+  text-align: center;
+  box-shadow: 0 8px 24px rgba(11, 29, 58, 0.04);
+}
+
+.fp-coming-soon-badge {
+  display: inline-block;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background-color: rgba(200, 155, 60, 0.16);
+  color: #9a711f;
+  font-weight: 800;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  margin-bottom: 12px;
+}
+
+.fp-testimonial-coming-soon h3 {
+  margin: 0 0 8px;
+  color: #0b1d3a;
+  font-size: 1.15rem;
+}
+
+.fp-testimonial-coming-soon p {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.fp-carousel-shell {
+  max-width: 780px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.fp-carousel-arrow {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #cbd5e1;
+  background-color: #ffffff;
+  color: #0b1d3a;
+  font-size: 1.6rem;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 4px 12px rgba(11, 29, 58, 0.08);
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.fp-carousel-arrow:hover {
+  background-color: #0b1d3a;
+  border-color: #0b1d3a;
+  color: #ffffff;
+}
+
+.fp-carousel-viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.fp-carousel-track {
+  display: flex;
+  transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fp-carousel-slide {
+  flex: 0 0 100%;
+  padding: 6px 4px;
+}
+
+.fp-testimonial-card {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 30px 34px;
+  box-shadow: 0 10px 26px rgba(11, 29, 58, 0.06);
+  text-align: center;
+}
+
+.fp-quote-mark {
+  display: block;
+  font-size: 2.5rem;
+  line-height: 1;
+  color: #d4a24c;
+  font-family: Georgia, serif;
+  margin-bottom: 6px;
+}
+
+.fp-testimonial-quote {
+  margin: 0 auto 22px;
+  max-width: 580px;
+  font-size: 1rem;
+  line-height: 1.65;
+  color: #1e293b;
+  font-weight: 500;
+}
+
+.fp-testimonial-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+}
+
+.fp-testimonial-author {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.fp-author-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0b1d3a 0%, #1d3a6b 100%);
+  color: #d4a24c;
+  font-size: 0.84rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.fp-testimonial-author strong {
+  display: block;
+  font-size: 0.9rem;
+  color: #0b1d3a;
+}
+
+.fp-testimonial-author span {
+  display: block;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+.fp-testimonial-stars {
+  color: #d4a24c;
+  font-size: 1rem;
+  letter-spacing: 2px;
+}
+
+.fp-carousel-dots {
+  margin-top: 20px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+
+.fp-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  border: none;
+  padding: 0;
+  background-color: #cbd5e1;
+  cursor: pointer;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.fp-dot.is-active {
+  width: 24px;
+  background-color: #c89b3c;
+}
+
+/* Bottom CTA Banner */
+.fp-cta-section {
+  padding: 12px 0 56px;
+  background-color: #ffffff;
+}
+
+.fp-cta-banner {
+  background: linear-gradient(135deg, #fbf7ef 0%, #f4ead5 100%);
+  border: 1px solid #e8d8b5;
+  border-radius: 16px;
+  padding: 40px 28px;
+  text-align: center;
+  box-shadow: 0 12px 28px rgba(11, 29, 58, 0.05);
+}
+
+.fp-cta-banner h2 {
+  margin: 0 0 8px;
+  font-size: clamp(1.35rem, 2.5vw, 1.85rem);
+  font-weight: 800;
+  color: #0b1d3a;
+}
+
+.fp-cta-banner p {
+  margin: 0 0 22px;
+  font-size: 0.94rem;
+  color: #475569;
+}
+
+.fp-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 26px;
+  border-radius: 8px;
+  background-color: #0b1d3a;
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 0.18s ease, transform 0.15s ease;
+}
+
+.fp-cta-btn:hover {
+  background-color: #16325f;
+  transform: translateY(-1px);
+}
+
+/* Footer */
+.fp-footer {
+  background-color: #071426;
+  color: #cbd5e1;
+  padding: 44px 0 32px;
+}
+
+.fp-footer-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr 1.3fr;
+  gap: 28px;
+}
+
+.fp-footer-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.fp-footer-logo svg {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+}
+
+.fp-footer-logo strong {
+  display: block;
+  color: #ffffff;
+  font-size: 1.1rem;
+  letter-spacing: 0.04em;
+}
+
+.fp-footer-logo span {
+  display: block;
+  color: #d4a24c;
+  font-size: 0.68rem;
+}
+
+.fp-footer-tagline {
+  margin: 0;
+  font-size: 0.76rem;
+  color: #94a3b8;
+  line-height: 1.5;
+}
+
+.fp-footer-col h4 {
+  margin: 0 0 12px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.fp-footer-col ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fp-footer-col a {
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 0.78rem;
+  transition: color 0.15s ease;
+}
+
+.fp-footer-col a:hover {
+  color: #d4a24c;
+}
+
+.fp-social-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.fp-social-row a {
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fp-social-row a:hover {
+  background-color: #c89b3c;
+  color: #071426;
+}
+
+.fp-footer-copy {
+  margin: 0;
+  font-size: 0.7rem;
+  line-height: 1.45;
+  color: #94a3b8;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1120px) {
+  .fp-services-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .fp-why-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .fp-footer-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 820px) {
+  .fp-steps-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .fp-step-arrow {
+    display: none;
+  }
+
+  .fp-carousel-shell {
+    gap: 8px;
+  }
+
+  .fp-carousel-arrow {
+    width: 36px;
+    height: 36px;
+    font-size: 1.35rem;
+  }
+
+  .fp-testimonial-card {
+    padding: 22px 18px;
+  }
+
+  .fp-footer-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .fp-container {
+    padding: 0 16px;
+  }
+
+  .fp-section {
+    padding: 38px 0;
+  }
+
+  .fp-section-head-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .fp-services-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .fp-steps-grid,
+  .fp-why-grid,
+  .fp-footer-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .fp-testimonial-footer {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

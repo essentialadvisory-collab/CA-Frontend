@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { getDashboardPathForRole, useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/AuthContext';
 
 export default function ProtectedRoute({ allowedRoles, redirectTo = '/login', children }) {
   const { isAuthenticated, loading, user } = useAuth();
@@ -16,8 +16,11 @@ export default function ProtectedRoute({ allowedRoles, redirectTo = '/login', ch
     return <Navigate to={redirectTo} replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(user?.role)) {
-    return <Navigate to={getDashboardPathForRole(user?.role)} replace />;
+  const normalizedRole = user?.role?.toLowerCase();
+  const normalizedAllowed = allowedRoles?.map((r) => r.toLowerCase());
+
+  if (normalizedAllowed && !normalizedAllowed.includes(normalizedRole)) {
+    return <Navigate to="/login" replace />;
   }
 
   return children;

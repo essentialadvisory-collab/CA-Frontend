@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getDashboardPathForRole, useAuth } from "../context/AuthContext";
 import "./Navbar.css";
-
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const { isAuthenticated, user, logout } = useAuth();
@@ -26,11 +25,11 @@ function Navbar() {
           >
             <path
               d="M8 6H23C29.075 6 33 9.7 33 15.2C33 19.6 30.2 22.8 25.8 23.9L33.5 34H26.2L19.4 24.4H14.5V34H8V6ZM14.5 11.4V19.2H22.4C25.2 19.2 26.8 17.7 26.8 15.3C26.8 12.9 25.2 11.4 22.4 11.4H14.5Z"
-              fill="#14B8A6"
+              fill="#0B1D3A"
             />
             <path
               d="M8 6H14.5V34H8V6Z"
-              fill="#E2E8F0"
+              fill="#C89B3C"
             />
           </svg>
           <div className="navbar-brand-text">
@@ -56,6 +55,11 @@ function Navbar() {
         <div className={`navbar-right ${menuOpen ? "is-open" : ""}`}>
           <ul className="navbar-links">
             <li>
+              <a href="#home" onClick={() => setMenuOpen(false)}>
+                Home
+              </a>
+            </li>
+            <li>
               <a href="#about-us" onClick={() => setMenuOpen(false)}>
                 About Us
               </a>
@@ -66,18 +70,18 @@ function Navbar() {
               </a>
             </li>
             <li>
+              <a href="#explore-services" onClick={() => setMenuOpen(false)}>
+                Explore Services
+              </a>
+            </li>
+            <li>
+              <a href="#why-rightpro" onClick={() => setMenuOpen(false)}>
+                Why RIGHTPRO
+              </a>
+            </li>
+            <li>
               <a href="#testimonials" onClick={() => setMenuOpen(false)}>
                 Testimonials
-              </a>
-            </li>
-            <li>
-              <a href="#management" onClick={() => setMenuOpen(false)}>
-                Management
-              </a>
-            </li>
-            <li>
-              <a href="#vision-mission" onClick={() => setMenuOpen(false)}>
-                Vision &amp; Mission
               </a>
             </li>
             <li>
@@ -91,7 +95,7 @@ function Navbar() {
             {isAuthenticated && user ? (
               <>
                 <Link
-                  to={getDashboardPathForRole(user.role)}
+                  to={getDashboardPathForRole(user.role, user)}
                   className="btn-login"
                   onClick={() => setMenuOpen(false)}
                 >

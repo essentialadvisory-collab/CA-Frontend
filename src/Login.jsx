@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ApiClientError } from './lib/api';
+import { ApiClientError, authApi, utilsApi } from './lib/api';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { getDashboardPathForRole, useAuth } from './context/AuthContext';
 import './Login.css';
 
@@ -8,66 +9,74 @@ const PORTAL_CONFIG = {
   business: {
     role: 'business',
     title: 'Business Login',
-    subtitle: 'Sign in to post requirements, review bids, and hire verified professionals.',
-    badge: 'BUSINESS PORTAL',
+    subtitle: 'Hire experienced B2B professionals — switch to Working mode anytime in one click.',
+    badge: 'SERVICE RECEIVER • HIRING',
     accentClass: 'portal-business',
     allowRegister: true,
-    registerTitle: 'Create Business Account',
-    registerSubtitle: 'Register your business to connect with verified CAs, CSs, and legal experts.',
+    allowGoogle: true,
+    registerTitle: 'Create Your RightPro Account',
+    registerSubtitle: 'One email works for both hiring (Business) and working (Professional).',
     emailPlaceholder: 'founder@company.com',
   },
   professional: {
     role: 'professional',
     title: 'Professional Login',
-    subtitle: 'Sign in to explore client requirements, submit bids, and manage active projects.',
-    badge: 'SERVICE PROVIDER PORTAL',
+    subtitle: 'Dedicated portal for Service Providers — switch to Hiring mode anytime in one click.',
+    badge: 'SERVICE PROVIDER • WORKING',
     accentClass: 'portal-professional',
     allowRegister: true,
+    allowGoogle: true,
     registerTitle: 'Join as a Professional',
-    registerSubtitle: 'Create your RightPro service provider profile and start receiving opportunities.',
+    registerSubtitle: 'One email works for both working (Professional) and hiring (Business).',
     emailPlaceholder: 'ca.rahul@firm.in',
-  },
-  admin: {
-    role: 'admin',
-    title: 'Admin Login',
-    subtitle: 'Restricted access for RightPro platform administrators and compliance reviewers.',
-    badge: 'ADMINISTRATION',
-    accentClass: 'portal-admin',
-    allowRegister: false,
-    emailPlaceholder: 'admin@rightpro.in',
   },
 };
 
-function RoleLoginView({ portalKey }) {
+function GoogleIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+      <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+      <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+      <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+    </svg>
+  );
+}
+
+function RoleLoginView({ portalKey, showPortalTabs = false }) {
   const config = PORTAL_CONFIG[portalKey] || PORTAL_CONFIG.business;
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { login, register, isAuthenticated, user } = useAuth();
 
-  const initialMode =
-    config.allowRegister && searchParams.get('mode') === 'register' ? 'register' : 'login';
+  const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
   const [mode, setMode] = useState(initialMode);
-
   const [form, setForm] = useState({
     full_name: '',
     email: '',
     phone: '',
     password: '',
-    qualification: '',
+    pin_code: '',
     city: '',
+    state: '',
+    consent_accepted: false,
   });
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [pinLoading, setPinLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
 
+  const [showForgot, setShowForgot] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotMsg, setForgotMsg] = useState('');
+
   useEffect(() => {
-    const nextMode =
-      config.allowRegister && searchParams.get('mode') === 'register' ? 'register' : 'login';
-    setMode(nextMode);
+    setMode(searchParams.get('mode') === 'register' ? 'register' : 'login');
     setErrorMsg('');
     setFieldErrors({});
-  }, [portalKey, config.allowRegister, searchParams]);
+  }, [portalKey, searchParams]);
 
   useEffect(() => {
     if (isAuthenticated && user?.role) {
@@ -76,31 +85,73 @@ function RoleLoginView({ portalKey }) {
   }, [isAuthenticated, user, navigate]);
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-    if (fieldErrors[name]) {
-      setFieldErrors((prev) => ({ ...prev, [name]: undefined }));
-    }
+    const { name, value, type, checked } = e.target;
+    setForm((prev) => ({ ...prev, [name]: type === 'checkbox' ? checked : value }));
+    if (fieldErrors[name]) setFieldErrors((prev) => ({ ...prev, [name]: undefined }));
     if (errorMsg) setErrorMsg('');
+  };
+
+  const handlePinBlur = async () => {
+    const pin = form.pin_code.trim();
+    if (!/^\d{6}$/.test(pin)) return;
+    setPinLoading(true);
+    try {
+      const res = await utilsApi.lookupPincode(pin);
+      setForm((prev) => ({ ...prev, city: res.city || prev.city, state: res.state || prev.state }));
+    } catch {
+      // user can fill manually
+    } finally {
+      setPinLoading(false);
+    }
   };
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
     setErrorMsg('');
     setFieldErrors({});
-    if (nextMode === 'register') {
-      setSearchParams({ mode: 'register' });
-    } else {
-      setSearchParams({});
+    setSearchParams(nextMode === 'register' ? { mode: 'register' } : {});
+  };
+
+  const handleGoogleSignIn = async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      setErrorMsg('Google Sign-In is not configured.');
+      return;
+    }
+    setErrorMsg('');
+    setGoogleLoading(true);
+    localStorage.setItem('rightpro_oauth_role', config.role);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (error) {
+        setErrorMsg(error.message);
+        setGoogleLoading(false);
+      }
+    } catch {
+      setErrorMsg('Unable to start Google Sign-In. Please try again.');
+      setGoogleLoading(false);
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitting(true);
     setErrorMsg('');
     setFieldErrors({});
 
+    if (mode === 'register') {
+      if (!form.consent_accepted) {
+        setErrorMsg('Please accept the Privacy Policy, User Agreement, and Terms & Conditions to continue.');
+        return;
+      }
+      if (form.password.length < 8) {
+        setErrorMsg('Password must be at least 8 characters.');
+        return;
+      }
+    }
+
+    setSubmitting(true);
     try {
       if (mode === 'login') {
         const res = await login({
@@ -110,28 +161,23 @@ function RoleLoginView({ portalKey }) {
         });
         navigate(getDashboardPathForRole(res.user.role), { replace: true });
       } else {
-        const payload = {
+        const res = await register({
           role: config.role,
           full_name: form.full_name.trim(),
           email: form.email.trim(),
           password: form.password,
+          consent_accepted: true,
           ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
-          ...(config.role === 'professional' && form.qualification.trim()
-            ? { qualification: form.qualification.trim() }
-            : {}),
-          ...(config.role === 'professional' && form.city.trim()
-            ? { city: form.city.trim() }
-            : {}),
-        };
-        const res = await register(payload);
+          ...(form.pin_code.trim() ? { pin_code: form.pin_code.trim() } : {}),
+          ...(form.city.trim() ? { city: form.city.trim() } : {}),
+          ...(form.state.trim() ? { state: form.state.trim() } : {}),
+        });
         navigate(getDashboardPathForRole(res.user.role), { replace: true });
       }
     } catch (err) {
       if (err instanceof ApiClientError) {
         setErrorMsg(err.message);
-        if (err.details) {
-          setFieldErrors(err.details);
-        }
+        if (err.details) setFieldErrors(err.details);
       } else {
         setErrorMsg('Unable to reach the server. Please try again.');
       }
@@ -140,33 +186,36 @@ function RoleLoginView({ portalKey }) {
     }
   };
 
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    setForgotMsg('');
+    try {
+      const res = await authApi.forgotPassword(forgotEmail.trim());
+      setForgotMsg(
+        res.demoResetUrl
+          ? `${res.message} Dev link: ${res.demoResetUrl}`
+          : res.message
+      );
+    } catch (err) {
+      setForgotMsg(err instanceof ApiClientError ? err.message : 'Unable to send reset link.');
+    }
+  };
+
   return (
     <div className={`auth-page ${config.accentClass}`}>
       <div className="auth-shell">
-        {/* Portal Switcher */}
-        <div className="auth-portal-tabs" role="tablist" aria-label="Select login portal">
-          <Link
-            to="/login/business"
-            className={`auth-portal-tab ${portalKey === 'business' ? 'is-active' : ''}`}
-          >
-            <span className="tab-dot dot-business" />
-            Business
-          </Link>
-          <Link
-            to="/login/professional"
-            className={`auth-portal-tab ${portalKey === 'professional' ? 'is-active' : ''}`}
-          >
-            <span className="tab-dot dot-professional" />
-            Professional
-          </Link>
-          <Link
-            to="/login/admin"
-            className={`auth-portal-tab ${portalKey === 'admin' ? 'is-active' : ''}`}
-          >
-            <span className="tab-dot dot-admin" />
-            Admin
-          </Link>
-        </div>
+        {showPortalTabs && (
+          <div className="auth-portal-tabs" style={{ gridTemplateColumns: '1fr 1fr' }}>
+            <Link to="/login/business" className={`auth-portal-tab ${portalKey === 'business' ? 'is-active' : ''}`}>
+              <span className="tab-dot dot-business" />
+              Business (Hire)
+            </Link>
+            <Link to="/login/professional" className={`auth-portal-tab ${portalKey === 'professional' ? 'is-active' : ''}`}>
+              <span className="tab-dot dot-professional" />
+              Professional (Work)
+            </Link>
+          </div>
+        )}
 
         <div className="auth-card">
           <div className="auth-card-header">
@@ -175,24 +224,14 @@ function RoleLoginView({ portalKey }) {
             <p>{mode === 'register' ? config.registerSubtitle : config.subtitle}</p>
           </div>
 
-          {config.allowRegister && (
-            <div className="auth-mode-switch">
-              <button
-                type="button"
-                className={mode === 'login' ? 'is-active' : ''}
-                onClick={() => switchMode('login')}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                className={mode === 'register' ? 'is-active' : ''}
-                onClick={() => switchMode('register')}
-              >
-                Register
-              </button>
-            </div>
-          )}
+          <div className="auth-mode-switch">
+            <button type="button" className={mode === 'login' ? 'is-active' : ''} onClick={() => switchMode('login')}>
+              Sign In
+            </button>
+            <button type="button" className={mode === 'register' ? 'is-active' : ''} onClick={() => switchMode('register')}>
+              Register
+            </button>
+          </div>
 
           {errorMsg && (
             <div className="auth-alert" role="alert">
@@ -200,103 +239,52 @@ function RoleLoginView({ portalKey }) {
             </div>
           )}
 
+          <button type="button" className="auth-google-btn" onClick={handleGoogleSignIn} disabled={googleLoading || submitting}>
+            <GoogleIcon />
+            <span>{googleLoading ? 'Redirecting to Google...' : 'Continue with Google'}</span>
+          </button>
+
+          <div className="auth-or-divider" aria-hidden="true">
+            <span>or continue with email</span>
+          </div>
+
           <form className="auth-form" onSubmit={handleSubmit} noValidate>
             {mode === 'register' && (
               <div className="auth-field">
-                <label htmlFor="full_name">Full Name</label>
-                <input
-                  id="full_name"
-                  name="full_name"
-                  type="text"
-                  value={form.full_name}
-                  onChange={handleChange}
-                  placeholder={
-                    config.role === 'professional' ? 'CA Rahul Jain' : 'Apex Enterprises / Priya Sharma'
-                  }
-                  required
-                />
-                {fieldErrors.full_name && (
-                  <span className="auth-field-error">{fieldErrors.full_name[0]}</span>
-                )}
+                <label htmlFor="full_name">Full Name *</label>
+                <input id="full_name" name="full_name" type="text" value={form.full_name} onChange={handleChange} placeholder="Enter your full name" required />
+                {fieldErrors.full_name && <span className="auth-field-error">{fieldErrors.full_name[0]}</span>}
               </div>
             )}
 
             <div className="auth-field">
-              <label htmlFor="email">Email Address</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                value={form.email}
-                onChange={handleChange}
-                placeholder={config.emailPlaceholder}
-                required
-              />
-              {fieldErrors.email && (
-                <span className="auth-field-error">{fieldErrors.email[0]}</span>
-              )}
+              <label htmlFor="email">Email Address *</label>
+              <input id="email" name="email" type="email" autoComplete="email" value={form.email} onChange={handleChange} placeholder={config.emailPlaceholder} required />
+              {fieldErrors.email && <span className="auth-field-error">{fieldErrors.email[0]}</span>}
             </div>
 
             {mode === 'register' && (
-              <div className="auth-field">
-                <label htmlFor="phone">
-                  Phone Number <span className="auth-optional">(optional)</span>
-                </label>
-                <input
-                  id="phone"
-                  name="phone"
-                  type="tel"
-                  value={form.phone}
-                  onChange={handleChange}
-                  placeholder="+91 9876543210"
-                />
-                {fieldErrors.phone && (
-                  <span className="auth-field-error">{fieldErrors.phone[0]}</span>
-                )}
-              </div>
-            )}
-
-            {mode === 'register' && config.role === 'professional' && (
-              <div className="auth-field-row">
+              <>
                 <div className="auth-field">
-                  <label htmlFor="qualification">
-                    Qualification <span className="auth-optional">(optional)</span>
-                  </label>
-                  <input
-                    id="qualification"
-                    name="qualification"
-                    type="text"
-                    value={form.qualification}
-                    onChange={handleChange}
-                    placeholder="Chartered Accountant"
-                  />
-                  {fieldErrors.qualification && (
-                    <span className="auth-field-error">{fieldErrors.qualification[0]}</span>
-                  )}
+                  <label htmlFor="phone">Mobile Number</label>
+                  <input id="phone" name="phone" type="tel" value={form.phone} onChange={handleChange} placeholder="+91 9876543210" />
+                  {fieldErrors.phone && <span className="auth-field-error">{fieldErrors.phone[0]}</span>}
                 </div>
-
-                <div className="auth-field">
-                  <label htmlFor="city">
-                    City <span className="auth-optional">(optional)</span>
-                  </label>
-                  <input
-                    id="city"
-                    name="city"
-                    type="text"
-                    value={form.city}
-                    onChange={handleChange}
-                    placeholder="Mumbai"
-                  />
-                  {fieldErrors.city && (
-                    <span className="auth-field-error">{fieldErrors.city[0]}</span>
-                  )}
+                <div className="auth-field-row">
+                  <div className="auth-field">
+                    <label htmlFor="pin_code">PIN Code {pinLoading ? '(detecting...)' : ''}</label>
+                    <input id="pin_code" name="pin_code" type="text" maxLength={6} value={form.pin_code} onChange={handleChange} onBlur={handlePinBlur} placeholder="400001" />
+                  </div>
+                  <div className="auth-field">
+                    <label htmlFor="city">City / State</label>
+                    <input id="city" name="city" type="text" value={[form.city, form.state].filter(Boolean).join(', ')} onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))} placeholder="Auto-filled from PIN" />
+                  </div>
                 </div>
-              </div>
+              </>
             )}
 
             <div className="auth-field">
-              <label htmlFor="password">Password</label>
+              <label htmlFor="password">Password *</label>
               <div className="auth-password-wrap">
                 <input
                   id="password"
@@ -305,56 +293,102 @@ function RoleLoginView({ portalKey }) {
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   value={form.password}
                   onChange={handleChange}
-                  placeholder={mode === 'login' ? 'Enter your password' : 'Minimum 6 characters'}
+                  placeholder={mode === 'login' ? 'Enter your password' : 'Minimum 8 characters (no special char required)'}
                   required
                 />
-                <button
-                  type="button"
-                  className="auth-toggle-pw"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                >
+                <button type="button" className="auth-toggle-pw" onClick={() => setShowPassword((prev) => !prev)}>
                   {showPassword ? 'Hide' : 'Show'}
                 </button>
               </div>
-              {fieldErrors.password && (
-                <span className="auth-field-error">{fieldErrors.password[0]}</span>
-              )}
+              {fieldErrors.password && <span className="auth-field-error">{fieldErrors.password[0]}</span>}
             </div>
 
-            <button type="submit" className="auth-submit-btn" disabled={submitting}>
-              {submitting
-                ? mode === 'login'
-                  ? 'Signing in...'
-                  : 'Creating account...'
-                : mode === 'login'
-                ? `Sign In as ${portalKey.charAt(0).toUpperCase() + portalKey.slice(1)}`
-                : `Register as ${portalKey.charAt(0).toUpperCase() + portalKey.slice(1)}`}
+            {mode === 'login' && (
+              <div style={{ textAlign: 'right', marginTop: '-8px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotEmail(form.email);
+                    setForgotMsg('');
+                    setShowForgot(true);
+                  }}
+                  style={{ background: 'none', border: 'none', color: '#0b1d3a', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Forgot Password?
+                </button>
+              </div>
+            )}
+
+            {mode === 'register' && (
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '0.8rem', color: '#475569', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  name="consent_accepted"
+                  checked={form.consent_accepted}
+                  onChange={handleChange}
+                  style={{ width: 'auto', marginTop: '2px' }}
+                />
+                <span>
+                  I agree to RightPro&apos;s <a href="/#contact-us">Privacy Policy</a>,{' '}
+                  <a href="/#contact-us">User Agreement</a>, and <a href="/#contact-us">Terms &amp; Conditions</a>.
+                </span>
+              </label>
+            )}
+
+            <button
+              type="submit"
+              className="auth-submit-btn"
+              disabled={submitting || googleLoading || (mode === 'register' && !form.consent_accepted)}
+            >
+              {submitting ? (mode === 'login' ? 'Signing in...' : 'Creating account...') : mode === 'login' ? 'Sign In' : 'Create Account'}
             </button>
           </form>
 
-          {!config.allowRegister && (
-            <p className="auth-admin-note">
-              Admin accounts are provisioned internally. Contact system operations if you need access.
+          {portalKey === 'professional' && (
+            <p className="auth-portal-footer">
+              Want to hire instead? <Link to="/login/business">Go to Business Login →</Link>
             </p>
           )}
         </div>
       </div>
+
+      {showForgot && (
+        <div className="rp-modal-backdrop" role="dialog" aria-modal="true">
+          <div className="rp-modal-card" style={{ maxWidth: '430px' }}>
+            <h2 style={{ margin: '0 0 8px' }}>Reset Password</h2>
+            <p style={{ margin: '0 0 14px', color: '#64748b', fontSize: '0.88rem' }}>
+              Enter your email to receive a password reset link and unlock your account.
+            </p>
+            <form onSubmit={handleForgotSubmit}>
+              <div className="rp-form-field">
+                <label htmlFor="forgot-email">Email Address</label>
+                <input id="forgot-email" type="email" required value={forgotEmail} onChange={(e) => setForgotEmail(e.target.value)} />
+              </div>
+              {forgotMsg && (
+                <div className="rp-alert rp-alert-success" style={{ marginTop: '12px', wordBreak: 'break-all' }}>
+                  <span>{forgotMsg}</span>
+                </div>
+              )}
+              <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+                <button type="button" className="rp-btn-outline" onClick={() => setShowForgot(false)}>Close</button>
+                <button type="submit" className="rp-btn-gold">Send Reset Link</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
 
 export function BusinessLoginScreen() {
-  return <RoleLoginView portalKey="business" />;
+  return <RoleLoginView portalKey="business" showPortalTabs={false} />;
 }
 
 export function ProfessionalLoginScreen() {
-  return <RoleLoginView portalKey="professional" />;
-}
-
-export function AdminLoginScreen() {
-  return <RoleLoginView portalKey="admin" />;
+  return <RoleLoginView portalKey="professional" showPortalTabs={false} />;
 }
 
 export default function Login() {
-  return <RoleLoginView portalKey="business" />;
+  return <RoleLoginView portalKey="business" showPortalTabs />;
 }

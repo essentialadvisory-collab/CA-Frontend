@@ -10,13 +10,13 @@ import {
 const AuthContext = createContext(null);
 
 export function getDashboardPathForRole(role) {
-  switch (role) {
+  switch (role?.toLowerCase()) {
     case 'business':
-      return '/business';
+      return '/business/dashboard';
     case 'professional':
-      return '/service-provider';
+      return '/professional/dashboard';
     case 'admin':
-      return '/admin';
+      return '/admin/dashboard';
     default:
       return '/';
   }
@@ -54,28 +54,44 @@ export function AuthProvider({ children }) {
   }, [logout]);
 
   useEffect(() => {
-    if (token) {
+    if (getStoredToken()) {
       refreshUser();
     } else {
       setLoading(false);
     }
-  }, [token, refreshUser]);
+  }, [refreshUser]);
 
-  const login = async ({ email, password, expected_role }) => {
+  const login = useCallback(async ({ email, password, expected_role }) => {
     const data = await authApi.login({ email, password, expected_role });
     setStoredSession(data.token, data.user);
     setToken(data.token);
     setUser(data.user);
     return data;
-  };
+  }, []);
 
-  const register = async (payload) => {
+  const register = useCallback(async (payload) => {
     const data = await authApi.register(payload);
     setStoredSession(data.token, data.user);
     setToken(data.token);
     setUser(data.user);
     return data;
-  };
+  }, []);
+
+  const googleLogin = useCallback(async ({ access_token, expected_role }) => {
+    const data = await authApi.googleLogin({ access_token, expected_role });
+    setStoredSession(data.token, data.user);
+    setToken(data.token);
+    setUser(data.user);
+    return data;
+  }, []);
+
+  const switchRole = useCallback(async (mode) => {
+    const data = await authApi.switchRole(mode);
+    setStoredSession(data.token, data.user);
+    setToken(data.token);
+    setUser(data.user);
+    return data;
+  }, []);
 
   const value = {
     user,
@@ -84,6 +100,8 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(token && user),
     login,
     register,
+    googleLogin,
+    switchRole,
     logout,
     refreshUser,
   };

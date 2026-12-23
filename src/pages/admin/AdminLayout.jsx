@@ -1,0 +1,259 @@
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { adminApi } from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
+import '../../styles/Portal.css';
+import './AdminLayout.css';
+
+const PAGE_LABELS = {
+  '/admin/dashboard': 'Dashboard Overview',
+  '/admin/kyc': 'KYC Verification Queue',
+  '/admin/users': 'User Management',
+  '/admin/categories': 'Service Categories',
+  '/admin/requirements': 'Requirements Oversight',
+  '/admin/ai-analyst': 'AI Data Analyst & Operations',
+};
+
+function SidebarIcon({ name }) {
+  switch (name) {
+    case 'grid':
+      return (
+        <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
+          <rect x="3" y="3" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.6" />
+          <rect x="11" y="3" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.6" />
+          <rect x="3" y="11" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.6" />
+          <rect x="11" y="11" width="6" height="6" rx="1.2" stroke="currentColor" strokeWidth="1.6" />
+        </svg>
+      );
+    case 'shield':
+      return (
+        <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
+          <path
+            d="M10 2.5L4 5V9.5C4 13.3 6.55 16.75 10 17.75C13.45 16.75 16 13.3 16 9.5V5L10 2.5Z"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+          <path d="M7.5 10L9.2 11.7L12.7 8.2" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'users':
+      return (
+        <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
+          <circle cx="8" cy="7" r="2.8" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M3.5 16C4 13.6 5.8 12.2 8 12.2C10.2 12.2 12 13.6 12.5 16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <circle cx="14" cy="8" r="2" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M13.5 12.5C15.2 12.8 16.4 13.9 16.8 16" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      );
+    case 'layers':
+      return (
+        <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
+          <path d="M10 3L17 6.5L10 10L3 6.5L10 3Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M3 10L10 13.5L17 10" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M3 13.5L10 17L17 13.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    default:
+      return (
+        <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
+          <path d="M5.5 3.5H12L15.5 7V16.5H5.5V3.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M8 10.5H13M8 13.5H11.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+      );
+  }
+}
+
+export default function AdminLayout({ children }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [counts, setCounts] = useState({ pending_kyc: 0, open_requirements: 0 });
+
+  useEffect(() => {
+    let active = true;
+    adminApi
+      .getStats()
+      .then((res) => {
+        if (active && res?.stats) {
+          setCounts({
+            pending_kyc: res.stats.pending_kyc ?? 0,
+            open_requirements: res.stats.open_requirements ?? 0,
+          });
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [location.pathname]);
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login/admin', { replace: true });
+  };
+
+  const displayName = user?.full_name || 'Admin';
+  const initials = displayName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('') || 'AD';
+
+  const currentPageLabel = PAGE_LABELS[location.pathname] || 'Admin Control Panel';
+
+  return (
+    <div className="adm-shell">
+      {sidebarOpen && (
+        <div
+          className="adm-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside className={`adm-sidebar ${sidebarOpen ? 'is-open' : ''}`}>
+        <div className="adm-sidebar-top">
+          <Link to="/admin/dashboard" className="adm-brand" onClick={() => setSidebarOpen(false)}>
+            <svg className="adm-brand-logo" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+              <path
+                d="M8 6H23C29.075 6 33 9.7 33 15.2C33 19.6 30.2 22.8 25.8 23.9L33.5 34H26.2L19.4 24.4H14.5V34H8V6ZM14.5 11.4V19.2H22.4C25.2 19.2 26.8 17.7 26.8 15.3C26.8 12.9 25.2 11.4 22.4 11.4H14.5Z"
+                fill="#FFFFFF"
+              />
+              <path d="M8 6H14.5V34H8V6Z" fill="#C89B3C" />
+            </svg>
+            <div>
+              <span className="adm-brand-title">RIGHTPRO</span>
+              <span className="adm-brand-sub">ADMIN CONSOLE</span>
+            </div>
+          </Link>
+
+          <div className="adm-nav-group">
+            <p className="adm-nav-heading">Operations</p>
+            <nav className="adm-nav-list" aria-label="Admin operations">
+              <NavLink
+                to="/admin/dashboard"
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
+              >
+                <span className="adm-nav-left">
+                  <SidebarIcon name="grid" />
+                  <span>Overview</span>
+                </span>
+              </NavLink>
+
+              <NavLink
+                to="/admin/kyc"
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
+              >
+                <span className="adm-nav-left">
+                  <SidebarIcon name="shield" />
+                  <span>KYC Verification</span>
+                </span>
+                {counts.pending_kyc > 0 && (
+                  <span className="adm-nav-badge">{counts.pending_kyc}</span>
+                )}
+              </NavLink>
+
+              <NavLink
+                to="/admin/users"
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
+              >
+                <span className="adm-nav-left">
+                  <SidebarIcon name="users" />
+                  <span>User Management</span>
+                </span>
+              </NavLink>
+            </nav>
+          </div>
+
+          <div className="adm-nav-group">
+            <p className="adm-nav-heading">Marketplace</p>
+            <nav className="adm-nav-list" aria-label="Marketplace management">
+              <NavLink
+                to="/admin/categories"
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
+              >
+                <span className="adm-nav-left">
+                  <SidebarIcon name="layers" />
+                  <span>Service Categories</span>
+                </span>
+              </NavLink>
+
+              <NavLink
+                to="/admin/requirements"
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
+              >
+                <span className="adm-nav-left">
+                  <SidebarIcon name="file" />
+                  <span>Requirements</span>
+                </span>
+                {counts.open_requirements > 0 && (
+                  <span className="adm-nav-badge">{counts.open_requirements}</span>
+                )}
+              </NavLink>
+            </nav>
+          </div>
+
+          <div className="adm-nav-group">
+            <p className="adm-nav-heading">Intelligence</p>
+            <nav className="adm-nav-list" aria-label="AI operations">
+              <NavLink
+                to="/admin/ai-analyst"
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
+              >
+                <span className="adm-nav-left">
+                  <SidebarIcon name="grid" />
+                  <span>AI Data Analyst</span>
+                </span>
+              </NavLink>
+            </nav>
+          </div>
+        </div>
+
+        <div className="adm-sidebar-bottom">
+          <div className="adm-user-card">
+            <div className="adm-avatar">{initials}</div>
+            <div className="adm-user-meta">
+              <strong>{displayName}</strong>
+              <span>{user?.email || 'Administrator'}</span>
+            </div>
+          </div>
+          <button type="button" className="adm-logout-btn" onClick={handleLogout}>
+            Log Out
+          </button>
+        </div>
+      </aside>
+
+      <div className="adm-workspace">
+        <header className="adm-topbar">
+          <div className="adm-topbar-left">
+            <button
+              type="button"
+              className="adm-menu-btn"
+              onClick={() => setSidebarOpen((p) => !p)}
+              aria-label="Toggle admin sidebar"
+            >
+              <span />
+              <span />
+              <span />
+            </button>
+            <div className="adm-topbar-crumbs">
+              Admin Console / <strong>{currentPageLabel}</strong>
+            </div>
+          </div>
+          <span className="rp-badge badge-gold">Admin Session</span>
+        </header>
+
+        <main className="adm-content">{children}</main>
+      </div>
+    </div>
+  );
+}
