@@ -327,3 +327,18 @@
     animation: none;
   }
 }
+
+@media (max-width: 480px) {
+  .rp-ai-fab {
+    right: 12px;
+    bottom: 14px;
+  }
+  .rp-ai-drawer {
+    left: 10px;
+    right: 10px;
+    bottom: 70px;
+    width: auto;
+    max-width: none;
+    max-height: calc(100dvh - 90px);
+  }
+}
