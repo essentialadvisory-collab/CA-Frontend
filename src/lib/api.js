@@ -68,6 +68,15 @@ export async function uploadDocument(file, folder) {
   return apiRequest('/storage/upload', { method: 'POST', body: formData });
 }
 
+/** Short-lived URL for a private file (e.g. the user's own profile photo), without opening it. */
+export async function getSignedUrl(filePath) {
+  const data = await apiRequest('/storage/signed-url', {
+    method: 'POST',
+    body: JSON.stringify({ filePath }),
+  });
+  return data?.signedUrl || '';
+}
+
 export async function getSignedDocumentUrl(filePath) {
   const data = await apiRequest('/storage/signed-url', {
     method: 'POST',
@@ -106,6 +115,8 @@ export const authApi = {
     apiRequest('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, new_password }) }),
   changePassword: (payload) =>
     apiRequest('/auth/change-password', { method: 'POST', body: JSON.stringify(payload) }),
+  updateProfile: (payload) =>
+    apiRequest('/auth/profile', { method: 'PATCH', body: JSON.stringify(payload) }),
   updateTaxInfo: (payload) =>
     apiRequest('/auth/tax-info', { method: 'PATCH', body: JSON.stringify(payload) }),
   connectTrust: (provider, connected) =>
@@ -165,6 +176,7 @@ export const proposalsApi = {
   forRequirement: (requirementId) =>
     apiRequest(`/proposals/requirement/${encodeURIComponent(requirementId)}`, { method: 'GET' }),
   accept: (id) => apiRequest(`/proposals/${encodeURIComponent(id)}/accept`, { method: 'PATCH' }),
+  receivedForBusiness: () => apiRequest('/proposals/business/received', { method: 'GET' }),
 };
 
 export const assignmentsApi = {

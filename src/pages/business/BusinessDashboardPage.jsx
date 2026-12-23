@@ -1,372 +1,310 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ApiClientError,
-  getSignedDocumentUrl,
-  proposalsApi,
-  requirementsApi,
-} from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
 import BusinessLayout from './BusinessLayout';
+import RequirementDetail from './RequirementDetail';
+import { daysLeft, effectiveStatus, formatINR, timeAgo, useBusinessData } from './businessData';
+import { NavIcon, StatusPill } from './portalUi';
 
-function StatusBadge({ status }) {
-  if (status === 'completed') return <span className="rp-badge badge-green">Completed</span>;
-  if (status === 'in_progress') return <span className="rp-badge badge-gold">In Progress</span>;
-  if (status === 'cancelled') return <span className="rp-badge badge-red">Cancelled</span>;
-  return <span className="rp-badge badge-navy">Open</span>;
+function greeting() {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+/** What a business should do next, based on where it is in the hiring pipeline. */
+function nextStep({ requirements, proposals, assignments }) {
+  const newBids = proposals.filter((p) => p.status === 'submitted').length;
+  if (requirements.length === 0)
+    return {
+      title: 'Post your first requirement',
+      text: 'Describe what you need in your own words. RightPro AI writes the brief and matches experienced professionals.',
+      to: '/post-requirement',
+      cta: 'Post a requirement',
+    };
+  if (newBids > 0)
+    return {
+      title: `You have ${newBids} new proposal${newBids === 1 ? '' : 's'} to review`,
+      text: 'Compare quotes, timelines, experience and ratings, then hire the right professional in one click.',
+      to: '/business/proposals',
+      cta: 'Review proposals',
+    };
+  const delivered = assignments.filter((a) => a.status === 'delivered').length;
+  if (delivered > 0)
+    return {
+      title: `${delivered} engagement${delivered === 1 ? ' is' : 's are'} marked delivered`,
+      text: 'Check the work, mark it complete and rate the professional.',
+      to: '/business/engagements',
+      cta: 'Review deliveries',
+    };
+  const expiring = requirements.filter((r) => {
+    const d = daysLeft(r.expires_at);
+    return effectiveStatus(r) === 'expired' || (r.status === 'open' && d !== null && d <= 5);
+  }).length;
+  if (expiring > 0)
+    return {
+      title: `${expiring} requirement${expiring === 1 ? ' is' : 's are'} expiring`,
+      text: 'Renew in one click to keep receiving proposals for another 30 days.',
+      to: '/business/requirements',
+      cta: 'Renew now',
+    };
+  return {
+    title: 'Professionals are reviewing your requirements',
+    text: 'You will get an alert as soon as a new proposal arrives. Meanwhile, complete your company profile to attract better bids.',
+    to: '/business/profile',
+    cta: 'Complete profile',
+  };
+}
+
+function profileChecklist(user) {
+  return [
+    { label: 'Company details', done: Boolean(user?.company_name && user?.industry), to: '/business/profile' },
+    { label: 'Mobile number', done: Boolean(user?.phone), to: '/business/profile' },
+    { label: 'Location (PIN code)', done: Boolean(user?.pin_code), to: '/business/profile' },
+    { label: 'Email verified', done: Boolean(user?.email_verified), to: '/settings' },
+    { label: 'PAN / GSTIN or GST exempt', done: Boolean(user?.gst_number || user?.gst_exempt), to: '/settings' },
+    { label: 'Profile photo', done: Boolean(user?.profile_photo_path), to: '/business/profile' },
+  ];
 }
 
 export default function BusinessDashboardPage() {
-  const [requirements, setRequirements] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [errorMsg, setErrorMsg] = useState('');
+  const { user } = useAuth();
+  const { requirements, proposals, assignments, loading, error, reload } = useBusinessData();
+  const [openId, setOpenId] = useState(null);
 
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [selectedDetail, setSelectedDetail] = useState(null);
-  const [proposals, setProposals] = useState([]);
-  const [statusUpdating, setStatusUpdating] = useState(false);
-  const [successMsg, setSuccessMsg] = useState('');
+  const active = requirements.filter((r) => effectiveStatus(r) === 'open');
+  const newBids = proposals.filter((p) => p.status === 'submitted');
+  const matched = requirements.reduce((sum, r) => sum + (r.matched_count || 0), 0);
+  const hiredActive = assignments.filter((a) => ['active', 'delivered'].includes(a.status));
+  const completed = assignments.filter((a) => a.status === 'completed');
+  const committed = assignments
+    .filter((a) => a.status !== 'cancelled')
+    .reduce((sum, a) => sum + Number(a.agreed_amount || 0), 0);
 
-  const loadRequirements = async () => {
-    setLoading(true);
-    try {
-      const res = await requirementsApi.getMyBusinessRequirements();
-      setRequirements(res.requirements || []);
-    } catch (err) {
-      setErrorMsg(
-        err instanceof ApiClientError ? err.message : 'Unable to load your requirements.'
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
+  const step = nextStep({ requirements, proposals, assignments });
+  const checklist = profileChecklist(user);
+  const checklistDone = checklist.filter((c) => c.done).length;
+  const checklistPct = Math.round((checklistDone / checklist.length) * 100);
 
-  useEffect(() => {
-    loadRequirements();
-  }, []);
+  const stats = [
+    { label: 'Active requirements', value: active.length, hint: `${requirements.length} posted in total`, icon: 'file', to: '/business/requirements' },
+    { label: 'Proposals received', value: proposals.length, hint: newBids.length ? `${newBids.length} new to review` : 'All reviewed', icon: 'inbox', to: '/business/proposals', highlight: newBids.length > 0 },
+    { label: 'Professionals matched', value: matched, hint: 'Across all requirements', icon: 'user', to: '/business/requirements' },
+    { label: 'Hired professionals', value: hiredActive.length, hint: `${formatINR(committed)} committed`, icon: 'handshake', to: '/business/engagements' },
+  ];
 
-  const openDetail = async (id) => {
-    setDetailLoading(true);
-    setErrorMsg('');
-    setSuccessMsg('');
-    try {
-      const [res, propRes] = await Promise.all([
-        requirementsApi.getRequirementById(id),
-        proposalsApi.forRequirement(id).catch(() => ({ proposals: [] })),
-      ]);
-      setSelectedDetail({ requirement: res.requirement, matches: res.matches || [] });
-      setProposals(propRes.proposals || []);
-    } catch (err) {
-      setErrorMsg(
-        err instanceof ApiClientError ? err.message : 'Unable to load requirement details.'
-      );
-    } finally {
-      setDetailLoading(false);
-    }
-  };
+  const pipeline = [
+    { label: 'Posted', value: requirements.length, text: 'Requirements you published' },
+    { label: 'Matched', value: matched, text: 'Experienced professionals notified' },
+    { label: 'Proposals', value: proposals.length, text: 'Quotes received to compare' },
+    { label: 'Hired', value: assignments.length, text: 'Professionals engaged' },
+    { label: 'Completed', value: completed.length, text: 'Work delivered and closed' },
+  ];
+  const currentStage = pipeline.findIndex((p) => p.value === 0);
 
-  const handleRenew = async (id) => {
-    setErrorMsg('');
-    try {
-      const res = await requirementsApi.renewRequirement(id);
-      setSuccessMsg(res.message);
-      await loadRequirements();
-    } catch (err) {
-      setErrorMsg(err instanceof ApiClientError ? err.message : 'Unable to renew requirement.');
-    }
-  };
-
-  const handleAcceptProposal = async (proposalId) => {
-    setErrorMsg('');
-    try {
-      const res = await proposalsApi.accept(proposalId);
-      setSuccessMsg(res.message);
-      await loadRequirements();
-      setSelectedDetail(null);
-    } catch (err) {
-      setErrorMsg(err instanceof ApiClientError ? err.message : 'Unable to accept proposal.');
-    }
-  };
-
-  const handleStatusChange = async (newStatus) => {
-    if (!selectedDetail?.requirement) return;
-    setStatusUpdating(true);
-    try {
-      const res = await requirementsApi.updateRequirementStatus(
-        selectedDetail.requirement.id,
-        newStatus
-      );
-      setSelectedDetail((prev) => ({ ...prev, requirement: res.requirement }));
-      setRequirements((prev) =>
-        prev.map((r) => (r.id === res.requirement.id ? { ...r, status: res.requirement.status } : r))
-      );
-    } catch (err) {
-      setErrorMsg(
-        err instanceof ApiClientError ? err.message : 'Unable to update requirement status.'
-      );
-    } finally {
-      setStatusUpdating(false);
-    }
-  };
+  const recentReqs = requirements.slice(0, 5);
+  const latestBids = proposals.slice(0, 5);
 
   return (
     <BusinessLayout>
-      <div className="rp-page-head">
+      <section className="bp-hero">
         <div>
-          <h1>My Requirements</h1>
-          <p>Track posted requirements, view matched professionals, and manage engagement status.</p>
+          <h1>
+            {greeting()}, {user?.full_name?.split(' ')[0] || 'there'}
+          </h1>
+          <p>Here&apos;s an overview of your hiring on RightPro.</p>
         </div>
         <Link to="/post-requirement" className="rp-btn-gold">
-          + Post New Requirement
+          + Post a requirement
         </Link>
-      </div>
+      </section>
 
-      {errorMsg && (
-        <div className="rp-alert rp-alert-error" role="alert">
-          <span>{errorMsg}</span>
-        </div>
-      )}
+      {error && <div className="rp-alert rp-alert-error">{error}</div>}
 
-      {successMsg && (
-        <div className="rp-alert rp-alert-success" role="status">
-          <span>{successMsg}</span>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="rp-cards-list">
-          <div className="rp-skeleton" />
-          <div className="rp-skeleton" />
-        </div>
-      ) : requirements.length === 0 ? (
-        <div className="rp-card-box" style={{ textAlign: 'center', padding: '42px 24px' }}>
-          <h3 style={{ margin: '0 0 8px' }}>No requirements posted yet</h3>
-          <p style={{ margin: '0 0 18px', color: '#64748b' }}>
-            Post your first requirement to get matched with verified CAs and legal professionals.
-          </p>
-          <Link to="/post-requirement" className="rp-btn-gold">
-            Post a Requirement
+      <section className="bp-stats" aria-label="Key numbers">
+        {stats.map((s) => (
+          <Link key={s.label} to={s.to} className={`bp-stat ${s.highlight ? 'is-highlight' : ''}`}>
+            <span className="bp-stat-icon">
+              <NavIcon name={s.icon} />
+            </span>
+            <span className="bp-stat-label">{s.label}</span>
+            <strong className="bp-stat-value">{loading ? '–' : s.value}</strong>
+            <span className="bp-stat-hint">{loading ? ' ' : s.hint}</span>
           </Link>
+        ))}
+      </section>
+
+      <section className="bp-next">
+        <div>
+          <span className="bp-eyebrow">Next step</span>
+          <h2>{loading ? 'Loading your workspace…' : step.title}</h2>
+          {!loading && <p>{step.text}</p>}
         </div>
-      ) : (
-        <div className="rp-cards-list">
-          {requirements.map((req) => (
-            <article key={req.id} className="rp-lead-card">
-              <div className="rp-lead-top">
-                <StatusBadge status={req.status} />
-                <span className="rp-badge badge-gold">{req.matched_count ?? 0} Matched</span>
-              </div>
+        {!loading && (
+          <Link to={step.to} className="rp-btn-gold">
+            {step.cta} →
+          </Link>
+        )}
+      </section>
 
-              <div>
-                <h3>{req.title}</h3>
-                <p className="rp-lead-meta">
-                  {req.category_name || 'Category'} • {req.city || 'Pan-India'} •{' '}
-                  {req.proposals_count ?? 0} Proposal(s)
-                </p>
-              </div>
-
-              <div
-                style={{
-                  marginTop: 'auto',
-                  paddingTop: '12px',
-                  borderTop: '1px solid #f1f5f9',
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                }}
-              >
-                <span style={{ fontSize: '0.8rem', color: '#64748b', textTransform: 'capitalize' }}>
-                  Urgency: {req.urgency}
-                </span>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <button
-                    type="button"
-                    className="rp-btn-outline"
-                    onClick={() => handleRenew(req.id)}
-                    title="Extend expiry by 30 days"
-                  >
-                    +30d
-                  </button>
-                  <button
-                    type="button"
-                    className="rp-btn-outline"
-                    onClick={() => openDetail(req.id)}
-                    disabled={detailLoading}
-                  >
-                    View Details
-                  </button>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
-
-      {selectedDetail && (
-        <div
-          className="rp-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Requirement details"
-        >
-          <div className="rp-modal-card">
-            <div className="rp-lead-top" style={{ marginBottom: '12px' }}>
-              <div>
-                <h2 style={{ margin: '0 0 4px', fontSize: '1.3rem' }}>
-                  {selectedDetail.requirement.title}
-                </h2>
-                <p className="rp-lead-meta">
-                  {selectedDetail.requirement.category_name || 'General'} •{' '}
-                  {selectedDetail.requirement.city || 'Pan-India'}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="rp-btn-outline"
-                onClick={() => setSelectedDetail(null)}
-              >
-                Close
-              </button>
-            </div>
-
-            <p style={{ fontSize: '0.92rem', color: '#334155', lineHeight: 1.55 }}>
-              {selectedDetail.requirement.description}
-            </p>
-
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '12px',
-                flexWrap: 'wrap',
-                margin: '16px 0',
-                padding: '12px',
-                background: '#f8fafc',
-                borderRadius: '10px',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <label htmlFor="req-status-select" style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-                  Status:
-                </label>
-                <select
-                  id="req-status-select"
-                  value={selectedDetail.requirement.status}
-                  onChange={(e) => handleStatusChange(e.target.value)}
-                  disabled={statusUpdating}
-                  style={{
-                    padding: '6px 10px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                  }}
-                >
-                  <option value="open">Open</option>
-                  <option value="in_progress">In Progress</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
-              </div>
-
-              {selectedDetail.requirement.document_path && (
-                <button
-                  type="button"
-                  className="rp-btn-outline"
-                  onClick={() => getSignedDocumentUrl(selectedDetail.requirement.document_path)}
-                >
-                  View Attached Document
-                </button>
-              )}
-            </div>
-
-            <h3 style={{ margin: '18px 0 10px', fontSize: '1rem' }}>
-              Submitted Proposals / Bids ({proposals.length})
-            </h3>
-            {proposals.length === 0 ? (
-              <p style={{ color: '#64748b', fontSize: '0.88rem' }}>No bids received yet.</p>
-            ) : (
-              <div className="rp-table-wrap" style={{ marginBottom: '18px' }}>
-                <table className="rp-table">
-                  <thead>
-                    <tr>
-                      <th>Professional</th>
-                      <th>Quote</th>
-                      <th>Days</th>
-                      <th>Status</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {proposals.map((pr) => (
-                      <tr key={pr.id}>
-                        <td>
-                          <strong>{pr.professional_name}</strong>
-                          <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                            ★ {Number(pr.rating_avg || 3).toFixed(1)} • {pr.cover_note}
-                          </div>
-                        </td>
-                        <td>₹{Number(pr.quoted_amount).toLocaleString('en-IN')}</td>
-                        <td>{pr.delivery_days || '—'}</td>
-                        <td><span className="rp-badge badge-gold">{pr.status}</span></td>
-                        <td>
-                          {pr.status === 'submitted' && (
-                            <button
-                              type="button"
-                              className="rp-btn-gold"
-                              style={{ padding: '5px 10px', fontSize: '0.78rem' }}
-                              onClick={() => handleAcceptProposal(pr.id)}
-                            >
-                              Accept &amp; Assign
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            <h3 style={{ margin: '18px 0 10px', fontSize: '1rem' }}>
-              Matched Professionals ({selectedDetail.matches.length})
-            </h3>
-
-            {selectedDetail.matches.length === 0 ? (
-              <p style={{ color: '#64748b', fontSize: '0.88rem' }}>
-                No professionals matched yet.
-              </p>
-            ) : (
-              <div className="rp-table-wrap">
-                <table className="rp-table">
-                  <thead>
-                    <tr>
-                      <th>Name</th>
-                      <th>Qualification</th>
-                      <th>Experience</th>
-                      <th>City</th>
-                      <th>Score</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {selectedDetail.matches.map((m) => (
-                      <tr key={m.match_id}>
-                        <td>
-                          <strong>{m.full_name}</strong>
-                        </td>
-                        <td>{m.qualification || '—'}</td>
-                        <td>{m.experience_years ?? 0} yrs</td>
-                        <td>{m.city || '—'}</td>
-                        <td>
-                          <span className="rp-badge badge-gold">{m.match_score}%</span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
+      <section className="bp-panel">
+        <div className="bp-panel-head">
+          <div>
+            <h2>How hiring works on RightPro</h2>
+            <p>One requirement, multiple experienced professional options.</p>
           </div>
         </div>
-      )}
+        <ol className="bp-pipeline">
+          {pipeline.map((p, i) => (
+            <li
+              key={p.label}
+              className={
+                currentStage === -1 || i < currentStage ? 'is-done' : i === currentStage ? 'is-current' : ''
+              }
+            >
+              <span className="bp-pipeline-num">{currentStage === -1 || i < currentStage ? '✓' : i + 1}</span>
+              <strong>
+                {p.label} <em>{loading ? '–' : p.value}</em>
+              </strong>
+              <span>{p.text}</span>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <div className="bp-grid-2">
+        <section className="bp-panel">
+          <div className="bp-panel-head">
+            <h2>Recent requirements</h2>
+            <Link to="/business/requirements" className="bp-link">
+              View all →
+            </Link>
+          </div>
+          {loading ? (
+            <div className="bp-skeleton-block" />
+          ) : recentReqs.length === 0 ? (
+            <p className="bp-muted">
+              Nothing posted yet. <Link to="/post-requirement">Post your first requirement</Link> — it&apos;s free.
+            </p>
+          ) : (
+            <ul className="bp-list">
+              {recentReqs.map((r) => {
+                const st = effectiveStatus(r);
+                const d = daysLeft(r.expires_at);
+                return (
+                  <li key={r.id}>
+                    <button type="button" className="bp-list-row" onClick={() => setOpenId(r.id)}>
+                      <span className="bp-list-main">
+                        <strong>{r.title}</strong>
+                        <span className="bp-muted">
+                          {r.category_name || 'General'} · {r.proposals_count ?? 0} proposals · {r.matched_count ?? 0}{' '}
+                          matched
+                          {st === 'open' && d !== null ? ` · ${d}d left` : ''}
+                        </span>
+                      </span>
+                      <StatusPill status={st} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        <section className="bp-panel">
+          <div className="bp-panel-head">
+            <h2>Latest proposals</h2>
+            <Link to="/business/proposals" className="bp-link">
+              Compare all →
+            </Link>
+          </div>
+          {loading ? (
+            <div className="bp-skeleton-block" />
+          ) : latestBids.length === 0 ? (
+            <p className="bp-muted">Proposals from matched professionals will appear here.</p>
+          ) : (
+            <ul className="bp-list">
+              {latestBids.map((p) => (
+                <li key={p.id}>
+                  <Link to="/business/proposals" className="bp-list-row">
+                    <span className="bp-list-main">
+                      <strong>{p.professional_name}</strong>
+                      <span className="bp-muted">
+                        ★ {Number(p.rating_avg || 3).toFixed(1)} · {p.requirement_title} · {timeAgo(p.created_at)}
+                      </span>
+                    </span>
+                    <span className="bp-list-side">
+                      <strong>{formatINR(p.quoted_amount)}</strong>
+                      <StatusPill status={p.status} />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      </div>
+
+      <div className="bp-grid-2">
+        <section className="bp-panel">
+          <div className="bp-panel-head">
+            <h2>Hired professionals</h2>
+            <Link to="/business/engagements" className="bp-link">
+              Manage →
+            </Link>
+          </div>
+          {loading ? (
+            <div className="bp-skeleton-block" />
+          ) : assignments.length === 0 ? (
+            <p className="bp-muted">When you accept a proposal, the engagement is tracked here until completion.</p>
+          ) : (
+            <ul className="bp-list">
+              {assignments.slice(0, 4).map((a) => (
+                <li key={a.id}>
+                  <Link to="/business/engagements" className="bp-list-row">
+                    <span className="bp-list-main">
+                      <strong>{a.professional_name}</strong>
+                      <span className="bp-muted">{a.requirement_title}</span>
+                    </span>
+                    <span className="bp-list-side">
+                      <strong>{formatINR(a.agreed_amount)}</strong>
+                      <StatusPill status={a.status} />
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="bp-panel">
+          <div className="bp-panel-head">
+            <h2>Company profile</h2>
+            <span className="bp-pct">{checklistPct}% complete</span>
+          </div>
+          <div className="bp-progress">
+            <div style={{ width: `${checklistPct}%` }} />
+          </div>
+          <p className="bp-muted">A complete profile builds trust and attracts stronger proposals.</p>
+          <ul className="bp-checklist">
+            {checklist.map((c) => (
+              <li key={c.label} className={c.done ? 'is-done' : ''}>
+                <span className="bp-check" aria-hidden="true">
+                  {c.done ? '✓' : ''}
+                </span>
+                {c.done ? (
+                  <span>{c.label}</span>
+                ) : (
+                  <Link to={c.to}>{c.label}</Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
+      {openId && <RequirementDetail requirementId={openId} onClose={() => setOpenId(null)} onChanged={reload} />}
     </BusinessLayout>
   );
 }

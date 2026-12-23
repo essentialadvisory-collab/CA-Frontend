@@ -1,14 +1,68 @@
-import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { authApi } from '../../lib/api';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { authApi, notificationsApi } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
+import { Avatar, NavIcon } from './portalUi';
 import '../../styles/Portal.css';
+import './BusinessPortal.css';
+
+const NAV = [
+  {
+    heading: 'Hiring',
+    items: [
+      { to: '/business/dashboard', label: 'Overview', icon: 'grid' },
+      { to: '/business/requirements', label: 'My Requirements', icon: 'file' },
+      { to: '/business/proposals', label: 'Proposals & Bids', icon: 'inbox' },
+      { to: '/business/engagements', label: 'Hired Professionals', icon: 'handshake' },
+    ],
+  },
+  {
+    heading: 'Account',
+    items: [
+      { to: '/notifications', label: 'Alerts', icon: 'bell', badge: 'unread' },
+      { to: '/membership', label: 'Membership & Billing', icon: 'card' },
+      { to: '/business/profile', label: 'My Profile', icon: 'user' },
+      { to: '/settings', label: 'Settings', icon: 'gear' },
+    ],
+  },
+];
+
+const TITLES = {
+  '/business/dashboard': 'Overview',
+  '/business/requirements': 'My Requirements',
+  '/business/proposals': 'Proposals & Bids',
+  '/business/engagements': 'Hired Professionals',
+  '/business/profile': 'My Profile',
+  '/post-requirement': 'Post a Requirement',
+  '/notifications': 'Alerts',
+  '/membership': 'Membership & Billing',
+  '/settings': 'Settings',
+};
 
 export default function BusinessLayout({ children }) {
   const { user, logout, switchRole } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [switching, setSwitching] = useState(false);
   const [verifyMsg, setVerifyMsg] = useState('');
+  const [unread, setUnread] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // Refresh the unread alerts count whenever the page changes.
+  useEffect(() => {
+    let active = true;
+    notificationsApi
+      .list()
+      .then((res) => {
+        if (active) setUnread(res.unreadCount || 0);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [location.pathname]);
+
+  const closeMenu = () => setMenuOpen(false);
 
   const handleLogout = () => {
     logout();
@@ -30,71 +84,122 @@ export default function BusinessLayout({ children }) {
       const res = await authApi.sendVerification();
       setVerifyMsg(res.demoVerifyUrl ? `${res.message} Link: ${res.demoVerifyUrl}` : res.message);
     } catch {
-      setVerifyMsg('Could not send verification email right now.');
+      setVerifyMsg('Could not send the verification email right now.');
     }
   };
 
+  const title = TITLES[location.pathname] || 'Business Portal';
+  const rating = Number(user?.rating_avg ?? 3).toFixed(1);
+
   return (
-    <div className="rp-portal-shell">
-      <header className="rp-portal-header">
-        <div className="rp-portal-brand-wrap">
-          <Link to="/" className="rp-portal-brand">
-            <span>RIGHTPRO</span>
-            <span className="rp-portal-pill">Hiring</span>
-          </Link>
+    <div className="bp-shell">
+      <aside className={`bp-sidebar ${menuOpen ? 'is-open' : ''}`} aria-label="Business portal navigation">
+        <Link to="/" className="bp-brand" onClick={closeMenu}>
+          <span className="bp-brand-mark">R</span>
+          <span className="bp-brand-text">
+            RIGHTPRO
+            <small>Hiring workspace</small>
+          </span>
+        </Link>
 
-          <nav className="rp-portal-nav" aria-label="Business portal navigation">
-            <NavLink to="/business/dashboard" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>
-              My Requirements
-            </NavLink>
-            <NavLink to="/post-requirement" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>
-              Post Requirement
-            </NavLink>
-            <NavLink to="/notifications" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>
-              Alerts
-            </NavLink>
-            <NavLink to="/membership" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>
-              Membership
-            </NavLink>
-            <NavLink to="/settings" className={({ isActive }) => `rp-portal-nav-link ${isActive ? 'is-active' : ''}`}>
-              Settings
-            </NavLink>
-          </nav>
-        </div>
-
-        <div className="rp-portal-actions">
-          <button type="button" className="rp-btn-gold" style={{ padding: '7px 12px', fontSize: '0.8rem' }} onClick={handleSwitch} disabled={switching}>
-            {switching ? 'Switching...' : 'Switch to Work ⇄'}
-          </button>
-          <span className="rp-portal-user">@{user?.username || user?.full_name}</span>
-          <button type="button" className="rp-btn-logout" onClick={handleLogout}>
-            Log Out
-          </button>
-        </div>
-      </header>
-
-      <main className="rp-portal-main">
-        {user && !user.email_verified && (
-          <div className="rp-alert rp-alert-warn">
+        <Link to="/business/profile" className="bp-me" onClick={closeMenu}>
+          <Avatar user={user} size={42} />
+          <span className="bp-me-text">
+            <strong>{user?.company_name || user?.full_name || 'My Business'}</strong>
             <span>
-              <strong>Verify your email</strong> ({user.email}) to activate full notifications and earn +5 Trust points.
-              {verifyMsg && <div style={{ marginTop: '4px', fontSize: '0.82rem', wordBreak: 'break-all' }}>{verifyMsg}</div>}
+              ★ {rating} · @{user?.username || 'user'}
             </span>
-            <button type="button" className="rp-btn-navy" onClick={handleSendVerify}>
-              Send Verification Email
-            </button>
-          </div>
-        )}
-        {user && !user.gst_number && !user.gst_exempt && (
-          <div className="rp-alert rp-alert-warn">
+          </span>
+        </Link>
+
+        <NavLink to="/post-requirement" className="bp-post-btn" onClick={closeMenu}>
+          <NavIcon name="plus" />
+          Post a Requirement
+        </NavLink>
+
+        <nav className="bp-nav">
+          {NAV.map((group) => (
+            <div key={group.heading} className="bp-nav-group">
+              <span className="bp-nav-heading">{group.heading}</span>
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) => `bp-nav-link ${isActive ? 'is-active' : ''}`}
+                  onClick={closeMenu}
+                >
+                  <NavIcon name={item.icon} />
+                  <span>{item.label}</span>
+                  {item.badge === 'unread' && unread > 0 && <span className="bp-nav-badge">{unread}</span>}
+                </NavLink>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="bp-sidebar-foot">
+          <button type="button" className="bp-switch" onClick={handleSwitch} disabled={switching}>
+            <NavIcon name="swap" />
             <span>
-              <strong>Tax Info Reminder:</strong> Update your PAN / GSTIN (or mark GST Exempt).
+              {switching ? 'Switching…' : 'Switch to Work mode'}
+              <small>Find work as a professional</small>
             </span>
-            <Link to="/settings" className="rp-btn-outline">Update Tax Info</Link>
+          </button>
+          <button type="button" className="bp-nav-link bp-logout" onClick={handleLogout}>
+            <NavIcon name="logout" />
+            <span>Log out</span>
+          </button>
+        </div>
+      </aside>
+
+      {menuOpen && <button type="button" className="bp-overlay" aria-label="Close menu" onClick={closeMenu} />}
+
+      <div className="bp-main">
+        <header className="bp-topbar">
+          <button type="button" className="bp-menu-btn" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
+            <NavIcon name="menu" />
+          </button>
+          <div className="bp-topbar-title">
+            <span>Hiring workspace</span>
+            <strong>{title}</strong>
           </div>
-        )}
-        {children}
-      </main>
+          <div className="bp-topbar-actions">
+            <Link to="/notifications" className="bp-icon-btn" aria-label={`Alerts${unread ? `, ${unread} unread` : ''}`}>
+              <NavIcon name="bell" />
+              {unread > 0 && <span className="bp-dot">{unread > 9 ? '9+' : unread}</span>}
+            </Link>
+            <Link to="/business/profile" className="bp-topbar-user">
+              <Avatar user={user} size={34} />
+              <span>{user?.full_name?.split(' ')[0] || 'Account'}</span>
+            </Link>
+          </div>
+        </header>
+
+        <main className="bp-content">
+          {user && !user.email_verified && (
+            <div className="bp-banner">
+              <span>
+                <strong>Verify your email</strong> ({user.email}) to get proposal alerts and earn +5 trust points.
+                {verifyMsg && <em>{verifyMsg}</em>}
+              </span>
+              <button type="button" className="rp-btn-navy" onClick={handleSendVerify}>
+                Send verification email
+              </button>
+            </div>
+          )}
+          {user && !user.gst_number && !user.gst_exempt && location.pathname !== '/settings' && (
+            <div className="bp-banner bp-banner-soft">
+              <span>
+                <strong>Tax info:</strong> add your PAN / GSTIN for invoices, or mark yourself GST exempt.
+              </span>
+              <Link to="/settings" className="rp-btn-outline">
+                Update tax info
+              </Link>
+            </div>
+          )}
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

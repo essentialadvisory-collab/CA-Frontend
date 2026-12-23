@@ -14,6 +14,12 @@ import NotificationsPage from './pages/NotificationsPage';
 import MatchedLeadsPage from './pages/professional/MatchedLeadsPage';
 import ServiceProviderInquiryPage from './pages/professional/ServiceProviderInquiryPage';
 import BusinessDashboardPage from './pages/business/BusinessDashboardPage';
+import BusinessLayout from './pages/business/BusinessLayout';
+import MyRequirementsPage from './pages/business/MyRequirementsPage';
+import ProposalsPage from './pages/business/ProposalsPage';
+import EngagementsPage from './pages/business/EngagementsPage';
+import BusinessProfilePage from './pages/business/BusinessProfilePage';
+import { useAuth } from './context/AuthContext';
 import PostRequirementFlow from './pages/flows/PostRequirementFlow';
 import JoinProfessionalFlow from './pages/flows/JoinProfessionalFlow';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -34,6 +40,32 @@ function MainLayout() {
   );
 }
 
+// Logged-in businesses post from inside their workspace; visitors see the public site header.
+function PostRequirementRoute() {
+  const { user, isAuthenticated } = useAuth();
+  if (isAuthenticated && user?.role === 'business') {
+    return (
+      <BusinessLayout>
+        <PostRequirementFlow />
+      </BusinessLayout>
+    );
+  }
+  return (
+    <>
+      <Navbar />
+      <PostRequirementFlow />
+    </>
+  );
+}
+
+function businessRoute(element) {
+  return (
+    <ProtectedRoute allowedRoles={['business']} redirectTo="/login/business">
+      {element}
+    </ProtectedRoute>
+  );
+}
+
 function App() {
   return (
     <>
@@ -47,11 +79,11 @@ function App() {
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           {/* AI-guided public flows: describe first, sign up at the end */}
-          <Route path="/post-requirement" element={<PostRequirementFlow />} />
           <Route path="/join-professional" element={<JoinProfessionalFlow />} />
         </Route>
 
         <Route path="/login/admin" element={<AdminLoginPage />} />
+        <Route path="/post-requirement" element={<PostRequirementRoute />} />
 
         {/* Shared Authenticated Account Routes (Dual-Role Users) */}
         <Route
@@ -116,6 +148,10 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route path="/business/requirements" element={businessRoute(<MyRequirementsPage />)} />
+        <Route path="/business/proposals" element={businessRoute(<ProposalsPage />)} />
+        <Route path="/business/engagements" element={businessRoute(<EngagementsPage />)} />
+        <Route path="/business/profile" element={businessRoute(<BusinessProfilePage />)} />
         {/* Old posting form: now handled by the AI flow (kept for saved notification links) */}
         <Route path="/business/requirements/new" element={<Navigate to="/post-requirement" replace />} />
 
