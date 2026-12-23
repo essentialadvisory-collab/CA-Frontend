@@ -213,7 +213,7 @@ function LandingSections() {
             <h2 className="fp-section-title">
               Explore Key <span className="fp-gold">Professional Services</span>
             </h2>
-            <Link to="/login/business" className="fp-view-all-link">
+            <Link to="/post-requirement" className="fp-view-all-link">
               View all services →
             </Link>
           </div>
@@ -222,7 +222,7 @@ function LandingSections() {
             {SERVICES.map((service) => (
               <Link
                 key={service.id}
-                to={`/login/business?service=${encodeURIComponent(service.title)}`}
+                to={`/post-requirement?q=${encodeURIComponent(`I need help with ${service.title}: `)}`}
                 className="fp-service-card"
               >
                 <span className="fp-service-icon" aria-hidden="true">
@@ -324,7 +324,7 @@ function LandingSections() {
               Expertise.
             </h2>
             <p>Get connected with the right professional through RIGHTPRO.</p>
-            <Link to="/login/business" className="fp-cta-btn">
+            <Link to="/post-requirement" className="fp-cta-btn">
               <span>Post Your Requirement Today</span>
               <span aria-hidden="true">→</span>
             </Link>

@@ -43,12 +43,19 @@ function GoogleIcon() {
   );
 }
 
+// Only same-site paths are allowed as a post-login destination.
+function getSafeNext(searchParams) {
+  const next = searchParams.get('next') || '';
+  return next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '';
+}
+
 function RoleLoginView({ portalKey, showPortalTabs = false }) {
   const config = PORTAL_CONFIG[portalKey] || PORTAL_CONFIG.business;
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { login, register, isAuthenticated, user } = useAuth();
 
+  const nextPath = getSafeNext(searchParams);
   const initialMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
   const [mode, setMode] = useState(initialMode);
   const [form, setForm] = useState({
@@ -80,9 +87,9 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
 
   useEffect(() => {
     if (isAuthenticated && user?.role) {
-      navigate(getDashboardPathForRole(user.role), { replace: true });
+      navigate(nextPath || getDashboardPathForRole(user.role), { replace: true });
     }
-  }, [isAuthenticated, user, navigate]);
+  }, [isAuthenticated, user, navigate, nextPath]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -109,7 +116,10 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
     setMode(nextMode);
     setErrorMsg('');
     setFieldErrors({});
-    setSearchParams(nextMode === 'register' ? { mode: 'register' } : {});
+    setSearchParams({
+      ...(nextMode === 'register' ? { mode: 'register' } : {}),
+      ...(nextPath ? { next: nextPath } : {}),
+    });
   };
 
   const handleGoogleSignIn = async () => {
@@ -120,6 +130,8 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
     setErrorMsg('');
     setGoogleLoading(true);
     localStorage.setItem('rightpro_oauth_role', config.role);
+    if (nextPath) localStorage.setItem('rightpro_oauth_next', nextPath);
+    else localStorage.removeItem('rightpro_oauth_next');
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
@@ -159,7 +171,7 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
           password: form.password,
           expected_role: config.role,
         });
-        navigate(getDashboardPathForRole(res.user.role), { replace: true });
+        navigate(nextPath || getDashboardPathForRole(res.user.role), { replace: true });
       } else {
         const res = await register({
           role: config.role,
@@ -172,7 +184,7 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
           ...(form.city.trim() ? { city: form.city.trim() } : {}),
           ...(form.state.trim() ? { state: form.state.trim() } : {}),
         });
-        navigate(getDashboardPathForRole(res.user.role), { replace: true });
+        navigate(nextPath || getDashboardPathForRole(res.user.role), { replace: true });
       }
     } catch (err) {
       if (err instanceof ApiClientError) {

@@ -73,8 +73,8 @@ function Hero() {
   const handleSearch = (e) => {
     e.preventDefault();
     const target = searchQuery.trim()
-      ? `/login/business?service=${encodeURIComponent(searchQuery.trim())}`
-      : "/login/business";
+      ? `/post-requirement?q=${encodeURIComponent(searchQuery.trim())}`
+      : "/post-requirement";
     navigate(target);
   };
 
@@ -145,7 +145,7 @@ function Hero() {
                 Showcase your expertise, get relevant B2B opportunities and
                 grow your practice.
               </p>
-              <Link to="/login/professional?mode=register" className="fp-role-btn fp-btn-gold">
+              <Link to="/join-professional" className="fp-role-btn fp-btn-gold">
                 <span>Join as Professional</span>
                 <span aria-hidden="true">→</span>
               </Link>
@@ -173,7 +173,7 @@ function Hero() {
                 Post your requirement, receive proposals from experienced
                 professionals and choose the right one.
               </p>
-              <Link to="/login/business" className="fp-role-btn fp-btn-outline">
+              <Link to="/post-requirement" className="fp-role-btn fp-btn-outline">
                 <span>Post Your Requirement</span>
                 <span aria-hidden="true">→</span>
               </Link>

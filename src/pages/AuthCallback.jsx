@@ -65,7 +65,10 @@ export default function AuthCallback() {
     exchangePromiseRef.current
       .then((res) => {
         if (isMounted) {
-          navigate(getDashboardPathForRole(res.user.role, res.user), { replace: true });
+          const storedNext = localStorage.getItem('rightpro_oauth_next') || '';
+          localStorage.removeItem('rightpro_oauth_next');
+          const safeNext = storedNext.startsWith('/') && !storedNext.startsWith('//') ? storedNext : '';
+          navigate(safeNext || getDashboardPathForRole(res.user.role, res.user), { replace: true });
         }
       })
       .catch((err) => {

@@ -15,6 +15,8 @@ import MatchedLeadsPage from './pages/professional/MatchedLeadsPage';
 import ServiceProviderInquiryPage from './pages/professional/ServiceProviderInquiryPage';
 import BusinessDashboardPage from './pages/business/BusinessDashboardPage';
 import PostRequirementPage from './pages/business/PostRequirementPage';
+import PostRequirementFlow from './pages/flows/PostRequirementFlow';
+import JoinProfessionalFlow from './pages/flows/JoinProfessionalFlow';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
 import AdminKycPage from './pages/admin/AdminKycPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
@@ -45,6 +47,9 @@ function App() {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          {/* AI-guided public flows: describe first, sign up at the end */}
+          <Route path="/post-requirement" element={<PostRequirementFlow />} />
+          <Route path="/join-professional" element={<JoinProfessionalFlow />} />
         </Route>
 
         <Route path="/login/admin" element={<AdminLoginPage />} />

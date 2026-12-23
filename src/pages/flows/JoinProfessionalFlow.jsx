@@ -1,0 +1,555 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { aiApi, ApiClientError, getStoredToken, profilesApi } from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
+import { AiThinking, FlowAside, FlowError, FlowProgress, QuestionCard, SkillChips } from './flowShared';
+import {
+  answerText,
+  clearFlow,
+  loadFlow,
+  onCtrlEnter,
+  resolveCategoryId,
+  saveFlow,
+  useCategories,
+} from './flowUtils';
+import './AiFlow.css';
+
+const FLOW_KEY = 'rightpro_flow_professional';
+const RETURN_PATH = '/join-professional';
+
+const STEPS = [
+  { id: 'describe', label: 'Your expertise' },
+  { id: 'questions', label: 'Quick questions' },
+  { id: 'profile', label: 'Your profile' },
+  { id: 'review', label: 'Create account' },
+];
+
+const EXAMPLES = [
+  'CA with 8 years in GST, income tax and statutory audits for SMEs in Pune',
+  'Company Secretary handling ROC filings and incorporations for startups',
+  'Corporate lawyer drafting contracts and handling NCLT matters in Delhi',
+  'CMA offering cost audits and MIS reporting for manufacturing companies',
+];
+
+const ASIDE_POINTS = [
+  { title: 'Free to join', text: 'Create your profile and receive matched leads at no cost.' },
+  { title: 'Relevant B2B work', text: 'Requirements are matched to your category and skills.' },
+  { title: 'Profile in minutes', text: 'RightPro AI writes a client-ready profile from your answers.' },
+  { title: 'One email, two modes', text: 'Switch between working and hiring in one click.' },
+];
+
+function freshState() {
+  return {
+    step: 'describe',
+    description: '',
+    items: [],
+    itemsFor: '',
+    answers: [],
+    qIndex: 0,
+    bio: '',
+    draftFor: '',
+    suggestedSlug: '',
+    categoryId: '',
+    skillOptions: [],
+    skills: [],
+    qualification: '',
+    experienceYears: '',
+    city: '',
+    confirmed: false,
+    submitAfterAuth: false,
+  };
+}
+
+export default function JoinProfessionalFlow() {
+  const navigate = useNavigate();
+  const { user, isAuthenticated, loading: authLoading, switchRole } = useAuth();
+  const categories = useCategories();
+
+  const [state, setState] = useState(() => {
+    const saved = loadFlow(FLOW_KEY);
+    if (!saved?.description) return freshState();
+    // Only auto-save after sign-up if the visitor actually came back logged in.
+    return { ...freshState(), ...saved, submitAfterAuth: Boolean(saved.submitAfterAuth && getStoredToken()) };
+  });
+  const [busy, setBusy] = useState(''); // '', 'questions', 'draft', 'saving'
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+  const autoSaved = useRef(false);
+
+  useEffect(() => {
+    if (!done) saveFlow(FLOW_KEY, state);
+  }, [state, done]);
+
+
+  const categoryId = resolveCategoryId(state, categories);
+
+  const update = (patch) => {
+    setState((s) => ({ ...s, ...patch }));
+    setError('');
+  };
+  const goTo = (step) => update({ step });
+
+  /* ---------- Step 1: expertise → AI questions ---------- */
+  const submitDescription = async () => {
+    const description = state.description.trim();
+    if (description.length < 15) {
+      setError('Please tell us a little more (at least 15 characters).');
+      return;
+    }
+    if (state.itemsFor === description && state.items.length) {
+      goTo('questions');
+      return;
+    }
+    setBusy('questions');
+    setError('');
+    try {
+      const res = await aiApi.profileQuestions(description);
+      const items = (res.items || []).filter((i) => i.options?.length);
+      if (items.length === 0) {
+        update({ items: [], itemsFor: description, answers: [], qIndex: 0 });
+        await generateProfile({ ...state, description, items: [], answers: [] });
+        return;
+      }
+      update({
+        items,
+        itemsFor: description,
+        answers: items.map(() => ({ choice: '', other: '' })),
+        qIndex: 0,
+        step: 'questions',
+      });
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Could not reach RightPro AI. Please try again.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  /* ---------- Step 2: answers → AI profile ---------- */
+  const generateProfile = async (snapshot, { force = false } = {}) => {
+    const qa = snapshot.items
+      .map((item, i) => ({ question: item.question, answer: answerText(snapshot.answers[i]) }))
+      .filter((x) => x.answer);
+    const key = JSON.stringify([snapshot.description.trim(), qa]);
+    if (!force && snapshot.draftFor === key && snapshot.bio) {
+      goTo('profile');
+      return;
+    }
+    setBusy('draft');
+    setError('');
+    try {
+      const res = await aiApi.generateProfile({ text: snapshot.description.trim(), qa });
+      const aiSkills = (res.skills || []).slice(0, 10);
+      // Pre-fill years of experience when the user stated it (e.g. "8 years").
+      const years = snapshot.description.match(/(\d{1,2})\s*\+?\s*(?:years|yrs)/i)?.[1] || '';
+      setState((s) => ({
+        ...s,
+        step: 'profile',
+        bio: (res.draft || s.description).slice(0, 2000),
+        draftFor: key,
+        suggestedSlug: res.suggestedCategorySlug || '',
+        categoryId: '',
+        skillOptions: aiSkills,
+        skills: aiSkills,
+        experienceYears: s.experienceYears || years,
+      }));
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Could not write your profile. Please try again.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const setAnswer = (value) => {
+    const answers = [...state.answers];
+    answers[state.qIndex] = value;
+    update({ answers });
+  };
+
+  const nextQuestion = (skip = false) => {
+    let answers = state.answers;
+    if (skip) {
+      answers = [...state.answers];
+      answers[state.qIndex] = { choice: '', other: '' };
+    }
+    if (state.qIndex < state.items.length - 1) {
+      update({ answers, qIndex: state.qIndex + 1 });
+    } else {
+      const snapshot = { ...state, answers };
+      update({ answers });
+      generateProfile(snapshot);
+    }
+  };
+
+  const prevQuestion = () => {
+    if (state.qIndex > 0) update({ qIndex: state.qIndex - 1 });
+    else goTo('describe');
+  };
+
+  /* ---------- Step 3 validation ---------- */
+  const submitProfile = () => {
+    if (state.bio.trim().length < 30) return setError('Please write a profile summary (at least 30 characters).');
+    if (!categoryId) return setError('Please choose your professional category.');
+    if (state.skills.length === 0) return setError('Please select at least one skill.');
+    const years = state.experienceYears === '' ? null : Number(state.experienceYears);
+    if (years !== null && (!Number.isInteger(years) || years < 0 || years > 60)) {
+      return setError('Years of experience must be a whole number between 0 and 60.');
+    }
+    if (state.qualification.trim() && state.qualification.trim().length < 2) {
+      return setError('Please enter a valid qualification.');
+    }
+    if (state.city.trim() && state.city.trim().length < 2) return setError('Please enter a valid city.');
+    goTo('review');
+  };
+
+  /* ---------- Step 4: account + save ---------- */
+  const saveProfile = useCallback(
+    async (snapshot) => {
+      setBusy('saving');
+      setError('');
+      try {
+        if (user?.role === 'admin') {
+          throw new ApiClientError('Admin accounts cannot create a professional profile.', 403);
+        }
+        if (user?.role !== 'professional') await switchRole('professional');
+
+        const bio = snapshot.bio.trim().slice(0, 2000);
+        await profilesApi.updateMyProfessionalProfile({
+          category_id: Number(resolveCategoryId(snapshot, categories)),
+          bio,
+          services_description: bio,
+          experience_overview: bio,
+          services_skills: snapshot.skills,
+          suggested_skills: snapshot.skills,
+          ...(snapshot.experienceYears !== '' ? { experience_years: Number(snapshot.experienceYears) } : {}),
+          ...(snapshot.qualification.trim() ? { qualification: snapshot.qualification.trim() } : {}),
+          ...(snapshot.city.trim() ? { city: snapshot.city.trim() } : {}),
+        });
+        clearFlow(FLOW_KEY);
+        setDone(true);
+      } catch (err) {
+        setState((s) => ({ ...s, step: 'review', submitAfterAuth: false }));
+        setError(err instanceof ApiClientError ? err.message : 'Failed to save your profile. Please try again.');
+      } finally {
+        setBusy('');
+      }
+    },
+    [user, switchRole, categories]
+  );
+
+  const handleCreate = () => {
+    if (!state.confirmed) {
+      setError('Please confirm the details and accept the Terms & Conditions.');
+      return;
+    }
+    if (!isAuthenticated) {
+      saveFlow(FLOW_KEY, { ...state, submitAfterAuth: true });
+      navigate(`/login/professional?mode=register&next=${encodeURIComponent(RETURN_PATH)}`);
+      return;
+    }
+    saveProfile(state);
+  };
+
+  // Back from sign-up/login: save the drafted profile automatically.
+  useEffect(() => {
+    if (authLoading || !isAuthenticated || !state.submitAfterAuth || autoSaved.current) return;
+    autoSaved.current = true;
+    const snapshot = { ...state, submitAfterAuth: false, step: 'review' };
+    setState(snapshot);
+    saveProfile(snapshot);
+  }, [authLoading, isAuthenticated, state, saveProfile]);
+
+  const startOver = () => {
+    clearFlow(FLOW_KEY);
+    setState(freshState());
+    setError('');
+  };
+
+  const stepIndex = STEPS.findIndex((s) => s.id === state.step);
+  const selectedCategory = categories.find((c) => String(c.id) === categoryId);
+
+  if (done) {
+    return (
+      <div className="af-page">
+        <div className="af-done">
+          <div className="af-done-icon" aria-hidden="true">
+            ✓
+          </div>
+          <h1>Your professional profile is ready!</h1>
+          <p>
+            One last step: complete KYC verification so businesses can trust your profile and you start receiving
+            matched requirements.
+          </p>
+          <div className="af-done-actions">
+            <Link to="/professional/profile" className="af-btn af-btn-gold">
+              Complete KYC verification →
+            </Link>
+            <Link to="/professional/dashboard" className="af-btn af-btn-ghost">
+              Go to my dashboard
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="af-page">
+      <div className="af-wrap">
+        <main className="af-card">
+          <FlowProgress index={stepIndex} total={STEPS.length} label={STEPS[stepIndex]?.label} />
+
+          {state.step !== 'describe' && !busy && (
+            <div className="af-notice af-notice-quiet">
+              Not you, or want a fresh start?{' '}
+              <button type="button" className="af-link" onClick={startOver}>
+                Start over
+              </button>
+            </div>
+          )}
+
+          {busy === 'questions' && <AiThinking text="Reading about your expertise and preparing 3 quick questions…" />}
+          {busy === 'draft' && <AiThinking text="Writing your client-ready profile and picking your skills…" />}
+          {busy === 'saving' && <AiThinking text="Saving your professional profile…" />}
+
+          {!busy && state.step === 'describe' && (
+            <section>
+              <h1 className="af-title">Tell us about your expertise.</h1>
+              <p className="af-sub">
+                Your qualification, years of experience, services and the clients you serve. RightPro AI will turn it
+                into a profile that wins work.
+              </p>
+              <textarea
+                className="af-textarea"
+                autoFocus
+                value={state.description}
+                maxLength={2000}
+                placeholder="e.g. I'm a Chartered Accountant with 8 years of experience in GST, income tax and statutory audits for manufacturing SMEs in Pune."
+                onChange={(e) => update({ description: e.target.value })}
+                onKeyDown={onCtrlEnter(submitDescription)}
+              />
+              <div className="af-textarea-meta">
+                <span>{state.description.length}/2000</span>
+              </div>
+              <div className="af-examples">
+                <span>Try:</span>
+                {EXAMPLES.map((ex) => (
+                  <button key={ex} type="button" className="af-example" onClick={() => update({ description: ex })}>
+                    {ex}
+                  </button>
+                ))}
+              </div>
+              <FlowError message={error} />
+              <div className="af-actions">
+                <span className="af-hint">
+                  Press <kbd>Ctrl</kbd> + <kbd>Enter</kbd>
+                </span>
+                <button type="button" className="af-btn af-btn-gold" onClick={submitDescription}>
+                  Next →
+                </button>
+              </div>
+            </section>
+          )}
+
+          {!busy && state.step === 'questions' && state.items[state.qIndex] && (
+            <section>
+              <h1 className="af-title">A few quick questions</h1>
+              <p className="af-sub">Your answers help us build a stronger profile and match better leads.</p>
+              <blockquote className="af-quote">{state.description}</blockquote>
+              <QuestionCard
+                item={state.items[state.qIndex]}
+                index={state.qIndex}
+                total={state.items.length}
+                answer={state.answers[state.qIndex] || { choice: '', other: '' }}
+                onChange={setAnswer}
+              />
+              <FlowError message={error} />
+              <div className="af-actions">
+                <button type="button" className="af-btn af-btn-ghost" onClick={prevQuestion}>
+                  ← Back
+                </button>
+                <div className="af-actions-right">
+                  <button type="button" className="af-btn af-btn-text" onClick={() => nextQuestion(true)}>
+                    Skip
+                  </button>
+                  <button
+                    type="button"
+                    className="af-btn af-btn-gold"
+                    disabled={!answerText(state.answers[state.qIndex])}
+                    onClick={() => nextQuestion(false)}
+                  >
+                    {state.qIndex < state.items.length - 1 ? 'Next →' : 'Build my profile →'}
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {!busy && state.step === 'profile' && (
+            <section>
+              <h1 className="af-title">Here&apos;s your professional profile!</h1>
+              <p className="af-sub">RightPro AI wrote this from your answers. Edit anything you like.</p>
+
+              <label className="af-label" htmlFor="af-bio">
+                Profile summary
+              </label>
+              <textarea
+                id="af-bio"
+                className="af-textarea af-textarea-md"
+                value={state.bio}
+                maxLength={2000}
+                onChange={(e) => update({ bio: e.target.value })}
+              />
+              <div className="af-textarea-meta">
+                <button type="button" className="af-link" onClick={() => generateProfile(state, { force: true })}>
+                  ↻ Rewrite with AI
+                </button>
+                <span>{state.bio.length}/2000</span>
+              </div>
+
+              <label className="af-label" htmlFor="af-category">
+                Professional category
+              </label>
+              <select
+                id="af-category"
+                className="af-input"
+                value={categoryId}
+                onChange={(e) => update({ categoryId: e.target.value })}
+              >
+                <option value="">Select a category</option>
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+
+              <span className="af-label">Your skills</span>
+              <SkillChips
+                options={state.skillOptions}
+                selected={state.skills}
+                onChange={(skills) => update({ skills })}
+              />
+
+              <div className="af-row af-row-3">
+                <div>
+                  <label className="af-label" htmlFor="af-qual">
+                    Qualification <small>(optional)</small>
+                  </label>
+                  <input
+                    id="af-qual"
+                    className="af-input"
+                    value={state.qualification}
+                    maxLength={150}
+                    placeholder="e.g. CA, B.Com"
+                    onChange={(e) => update({ qualification: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="af-label" htmlFor="af-years">
+                    Years of experience
+                  </label>
+                  <input
+                    id="af-years"
+                    className="af-input"
+                    type="number"
+                    min="0"
+                    max="60"
+                    value={state.experienceYears}
+                    onChange={(e) => update({ experienceYears: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label className="af-label" htmlFor="af-city">
+                    City <small>(optional)</small>
+                  </label>
+                  <input
+                    id="af-city"
+                    className="af-input"
+                    value={state.city}
+                    maxLength={100}
+                    placeholder="e.g. Pune"
+                    onChange={(e) => update({ city: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <FlowError message={error} />
+              <div className="af-actions">
+                <button type="button" className="af-btn af-btn-ghost" onClick={() => goTo(state.items.length ? 'questions' : 'describe')}>
+                  ← Back
+                </button>
+                <button type="button" className="af-btn af-btn-gold" onClick={submitProfile}>
+                  Next →
+                </button>
+              </div>
+            </section>
+          )}
+
+          {!busy && state.step === 'review' && (
+            <section>
+              <h1 className="af-title">{isAuthenticated ? 'Save your profile' : 'Create your professional account'}</h1>
+              <p className="af-sub">Here&apos;s how businesses will see you.</p>
+
+              <div className="af-review">
+                <div className="af-review-row">
+                  <div className="af-review-head">
+                    <span>{selectedCategory?.name || 'Professional'}</span>
+                    <button type="button" className="af-link" onClick={() => goTo('profile')}>
+                      Edit
+                    </button>
+                  </div>
+                  <div className="af-review-body">
+                    <p className="af-meta">
+                      {[
+                        state.qualification.trim(),
+                        state.experienceYears !== '' ? `${state.experienceYears} years experience` : '',
+                        state.city.trim(),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                    <span className="af-pre">{state.bio}</span>
+                    <div className="af-chip-row af-chip-row-static">
+                      {state.skills.map((s) => (
+                        <span key={s} className="af-chip is-on">
+                          {s}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <label className="af-check">
+                <input
+                  type="checkbox"
+                  checked={state.confirmed}
+                  onChange={(e) => update({ confirmed: e.target.checked })}
+                />
+                <span>I confirm these details are accurate and I agree to the Terms &amp; Conditions.</span>
+              </label>
+
+              {!isAuthenticated && (
+                <p className="af-note">
+                  Next, create your free account (or log in). Your profile is saved and will be added right after.
+                </p>
+              )}
+
+              <FlowError message={error} />
+              <div className="af-actions">
+                <button type="button" className="af-btn af-btn-ghost" onClick={() => goTo('profile')}>
+                  ← Back
+                </button>
+                <button type="button" className="af-btn af-btn-gold" onClick={handleCreate}>
+                  {isAuthenticated ? 'Save my profile →' : 'Create my account →'}
+                </button>
+              </div>
+            </section>
+          )}
+        </main>
+
+        <FlowAside title="Why join RightPro?" points={ASIDE_POINTS} />
+      </div>
+    </div>
+  );
+}
