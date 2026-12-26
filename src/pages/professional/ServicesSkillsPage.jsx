@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { profilesApi } from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
+import GstPromptDialog from '../portal/GstPromptDialog';
+import { useGstPrompt } from '../portal/gstPrompt';
 import ProfessionalLayout from './ProfessionalLayout';
 import { errorText, invalidate, skillsInDemand, useProData } from './proData';
 
@@ -17,6 +20,8 @@ function formFrom(profile) {
 }
 
 export default function ServicesSkillsPage() {
+  const { user } = useAuth();
+  const gst = useGstPrompt();
   const { profile, matches, loading, error, reload } = useProData(['profile', 'matches']);
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(null);
@@ -72,6 +77,7 @@ export default function ServicesSkillsPage() {
       await reload();
       setForm(null);
       setNotice('Your services and skills are saved. New matches will use them.');
+      gst.ask(user);
     } catch (err) {
       setSaveError(errorText(err, 'Could not save your changes.'));
     } finally {
@@ -224,6 +230,7 @@ export default function ServicesSkillsPage() {
           </div>
         </form>
       )}
+      <GstPromptDialog open={gst.open} onClose={gst.close} />
     </ProfessionalLayout>
   );
 }

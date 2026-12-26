@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { authApi, uploadDocument, utilsApi } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import BusinessLayout from './BusinessLayout';
+import GstPromptDialog from '../portal/GstPromptDialog';
+import { useGstPrompt } from '../portal/gstPrompt';
 import { errorText, formatDate } from './businessData';
 import { Avatar } from './portalUi';
 
@@ -50,6 +52,7 @@ function fromUser(user) {
 
 export default function BusinessProfilePage() {
   const { user, refreshUser } = useAuth();
+  const gst = useGstPrompt();
   const [form, setForm] = useState(() => fromUser(user));
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -83,8 +86,9 @@ export default function BusinessProfilePage() {
     try {
       const payload = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, String(v).trim()]));
       const res = await authApi.updateProfile(payload);
-      await refreshUser();
+      const fresh = await refreshUser();
       setMessage({ ok: true, text: res.message || 'Profile saved.' });
+      gst.ask(fresh || user);
     } catch (err) {
       if (err.details) setFieldErrors(err.details);
       setMessage({ ok: false, text: errorText(err, 'Could not save your profile.') });
@@ -273,6 +277,7 @@ export default function BusinessProfilePage() {
           </button>
         </div>
       </form>
+      <GstPromptDialog open={gst.open} onClose={gst.close} />
     </BusinessLayout>
   );
 }

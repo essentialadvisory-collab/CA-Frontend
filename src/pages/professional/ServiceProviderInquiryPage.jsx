@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ApiClientError,
@@ -7,6 +7,8 @@ import {
   uploadDocument,
 } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
+import GstPromptDialog from '../portal/GstPromptDialog';
+import { useGstPrompt } from '../portal/gstPrompt';
 import ProfessionalLayout from './ProfessionalLayout';
 import './ServiceProviderInquiry.css';
 
@@ -33,6 +35,13 @@ const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
 export default function ServiceProviderInquiryPage() {
   const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
+  const gst = useGstPrompt();
+  // After a final submit, go to the dashboard once the GST pop-up is dismissed.
+  const redirectAfterGst = useRef(false);
+  const closeGst = (choice) => {
+    gst.close();
+    if (redirectAfterGst.current && !choice) navigate('/professional/dashboard', { replace: true });
+  };
 
   const [step, setStep] = useState(1);
   const [maxUnlockedStep, setMaxUnlockedStep] = useState(1);
@@ -214,6 +223,12 @@ export default function ServiceProviderInquiryPage() {
       if (!data.pan_number?.trim() || !/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/.test(data.pan_number.trim())) {
         return 'Please enter a valid 10-character PAN Number (e.g. ABCDE1234F).';
       }
+      if (
+        data.gst_number?.trim() &&
+        !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(data.gst_number.trim().toUpperCase())
+      ) {
+        return 'Please enter a valid 15-character GSTIN (e.g. 27ABCDE1234F1Z5), or leave it empty.';
+      }
       if (!data.city?.trim() || data.city.trim().length < 2) {
         return 'Please enter your Location / City.';
       }
@@ -287,10 +302,17 @@ export default function ServiceProviderInquiryPage() {
     setSuccessMsg('');
     try {
       await profilesApi.updateMyProfessionalProfile(buildPayload(submitInquiry));
-      await refreshUser();
+      const fresh = (await refreshUser()) || user;
+      // Step 1 holds the GST field; ask about GST after it is saved, or on final submit.
+      const gstAsked = (submitInquiry || step === 1) && gst.ask(fresh);
       if (submitInquiry) {
-        setSuccessMsg('Service Provider Inquiry submitted! Redirecting to your Matched Leads...');
-        setTimeout(() => navigate('/professional/dashboard', { replace: true }), 900);
+        if (gstAsked) {
+          redirectAfterGst.current = true;
+          setSuccessMsg('Service Provider Inquiry submitted!');
+        } else {
+          setSuccessMsg('Service Provider Inquiry submitted! Redirecting to your dashboard...');
+          setTimeout(() => navigate('/professional/dashboard', { replace: true }), 900);
+        }
       } else if (nextStep) {
         setMaxUnlockedStep((prev) => Math.max(prev, nextStep));
         setStep(nextStep);
@@ -1303,6 +1325,7 @@ export default function ServiceProviderInquiryPage() {
           </aside>
         </div>
       )}
+      <GstPromptDialog open={gst.open} onClose={closeGst} />
     </ProfessionalLayout>
   );
 }

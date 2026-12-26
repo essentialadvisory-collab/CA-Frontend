@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ApiClientError,
   authApi,
@@ -28,13 +28,19 @@ const PREF_LABELS = [
 export default function AccountSettingsPage() {
   const { user, refreshUser, switchRole, logout } = useAuth();
   const navigate = useNavigate();
+  // ?tax=update or ?tax=exempt arrives from the GST pop-up shown after a profile save.
+  const [searchParams] = useSearchParams();
+  const taxIntent = ['update', 'exempt'].includes(searchParams.get('tax')) ? searchParams.get('tax') : '';
+  const taxRef = useRef(null);
+  const gstInputRef = useRef(null);
+  const exemptReasonRef = useRef(null);
 
   const [username, setUsername] = useState(user?.username || '');
   const [userAvailMsg, setUserAvailMsg] = useState('');
   const [tax, setTax] = useState({
     pan_number: user?.pan_number || '',
     gst_number: user?.gst_number || '',
-    gst_exempt: Boolean(user?.gst_exempt),
+    gst_exempt: Boolean(user?.gst_exempt) || taxIntent === 'exempt',
     gst_exempt_reason: user?.gst_exempt_reason || 'turnover_below_limit',
   });
   const [pw, setPw] = useState({ current_password: '', new_password: '', confirm_password: '' });
@@ -42,6 +48,14 @@ export default function AccountSettingsPage() {
   const [setupKey, setSetupKey] = useState('');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+
+  // Bring the Tax Information section into view and focus the field the user chose to fill.
+  useEffect(() => {
+    if (!taxIntent) return;
+    taxRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const field = taxIntent === 'exempt' ? exemptReasonRef.current : gstInputRef.current;
+    field?.focus({ preventScroll: true });
+  }, [taxIntent]);
 
   useEffect(() => {
     notificationsApi.getPreferences().then((res) => setPrefs(res.preferences || {})).catch(() => {});
@@ -230,8 +244,21 @@ export default function AccountSettingsPage() {
         </section>
 
         {/* Tax Information */}
-        <section className="rp-card-box">
+        <section
+          id="tax-info"
+          ref={taxRef}
+          className={`rp-card-box ${taxIntent ? 'tax-info-focus' : ''}`}
+          style={{ scrollMarginTop: '90px' }}
+        >
           <h3 style={{ marginTop: 0 }}>Tax Information (PAN &amp; GSTIN)</h3>
+          {taxIntent === 'exempt' && (
+            <p className="tax-info-hint">
+              <strong>Exempt from GSTIN as of now</strong> is selected. Choose a reason, then click Save Tax Info.
+            </p>
+          )}
+          {taxIntent === 'update' && (
+            <p className="tax-info-hint">Enter your 15-character GSTIN (and PAN), then click Save Tax Info.</p>
+          )}
           <form onSubmit={saveTax} className="rp-form-field" style={{ gap: '10px' }}>
             <input placeholder="PAN Number (ABCDE1234F)" value={tax.pan_number} onChange={(e) => setTax((t) => ({ ...t, pan_number: e.target.value.toUpperCase() }))} />
             <label style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -239,13 +266,13 @@ export default function AccountSettingsPage() {
               Exempt from GSTIN as of now
             </label>
             {tax.gst_exempt ? (
-              <select value={tax.gst_exempt_reason} onChange={(e) => setTax((t) => ({ ...t, gst_exempt_reason: e.target.value }))}>
+              <select ref={exemptReasonRef} aria-label="Reason for GST exemption" value={tax.gst_exempt_reason} onChange={(e) => setTax((t) => ({ ...t, gst_exempt_reason: e.target.value }))}>
                 <option value="turnover_below_limit">Aggregate turnover is less than threshold</option>
                 <option value="exempt_service">Service is exempt</option>
                 <option value="others">Others</option>
               </select>
             ) : (
-              <input placeholder="GSTIN (15 characters)" value={tax.gst_number} onChange={(e) => setTax((t) => ({ ...t, gst_number: e.target.value.toUpperCase() }))} />
+              <input ref={gstInputRef} aria-label="GSTIN" placeholder="GSTIN (15 characters)" value={tax.gst_number} onChange={(e) => setTax((t) => ({ ...t, gst_number: e.target.value.toUpperCase() }))} />
             )}
             <button type="submit" className="rp-btn-navy">Save Tax Info</button>
           </form>

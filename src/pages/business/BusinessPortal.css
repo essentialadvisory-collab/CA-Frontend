@@ -1493,3 +1493,38 @@ button.bp-link {
   cursor: pointer;
   font-family: inherit;
 }
+
+/* GST pop-up after a profile save */
+.gst-dialog {
+  position: relative;
+}
+.gst-dialog p {
+  margin: 8px 0 18px;
+  color: #334155;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  padding-right: 24px;
+}
+.gst-dialog-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+}
+.gst-dialog-actions {
+  flex-wrap: wrap;
+}
+
+/* Settings > Tax Information, when opened from the GST pop-up */
+.tax-info-focus {
+  border-color: #c89b3c !important;
+  box-shadow: 0 0 0 3px rgba(200, 155, 60, 0.18);
+}
+.tax-info-hint {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #fffaf0;
+  border: 1px solid #f1d9a4;
+  color: #6b5317;
+  font-size: 0.86rem;
+}
