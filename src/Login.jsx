@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiClientError, authApi, utilsApi } from './lib/api';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { getDashboardPathForRole, useAuth } from './context/AuthContext';
+import PasswordChecklist from './Components/PasswordChecklist';
+import { PASSWORD_HINT, passwordError } from './lib/passwordPolicy';
 import './Login.css';
 
 const PORTAL_CONFIG = {
@@ -157,8 +159,10 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
         setErrorMsg('Please accept the Privacy Policy, User Agreement, and Terms & Conditions to continue.');
         return;
       }
-      if (form.password.length < 8) {
-        setErrorMsg('Password must be at least 8 characters.');
+      const pwProblem = passwordError(form.password);
+      if (pwProblem) {
+        setErrorMsg(pwProblem);
+        setFieldErrors({ password: [pwProblem] });
         return;
       }
     }
@@ -305,13 +309,15 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   value={form.password}
                   onChange={handleChange}
-                  placeholder={mode === 'login' ? 'Enter your password' : 'Minimum 8 characters (no special char required)'}
+                  placeholder={mode === 'login' ? 'Enter your password' : PASSWORD_HINT}
+                  aria-describedby={mode === 'register' ? 'register-pw-rules' : undefined}
                   required
                 />
                 <button type="button" className="auth-toggle-pw" onClick={() => setShowPassword((prev) => !prev)}>
                   {showPassword ? 'Hide' : 'Show'}
                 </button>
               </div>
+              {mode === 'register' && <PasswordChecklist password={form.password} id="register-pw-rules" />}
               {fieldErrors.password && <span className="auth-field-error">{fieldErrors.password[0]}</span>}
             </div>
 

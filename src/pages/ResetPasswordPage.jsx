@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiClientError, authApi } from '../lib/api';
+import PasswordChecklist from '../Components/PasswordChecklist';
+import { passwordError } from '../lib/passwordPolicy';
 import '../Login.css';
 
 export default function ResetPasswordPage() {
@@ -15,7 +17,8 @@ export default function ResetPasswordPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setErr('');
-    if (password.length < 8) return setErr('Password must be at least 8 characters.');
+    const pwProblem = passwordError(password);
+    if (pwProblem) return setErr(pwProblem);
     if (password !== confirm) return setErr('Passwords do not match.');
     try {
       const res = await authApi.resetPassword({ token, new_password: password });
@@ -43,8 +46,9 @@ export default function ResetPasswordPage() {
           ) : (
             <form className="auth-form" onSubmit={handleSubmit}>
               <div className="auth-field">
-                <label htmlFor="npw">New Password (min 8 chars)</label>
-                <input id="npw" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                <label htmlFor="npw">New Password</label>
+                <input id="npw" type="password" autoComplete="new-password" required aria-describedby="reset-pw-rules" value={password} onChange={(e) => setPassword(e.target.value)} />
+                <PasswordChecklist password={password} id="reset-pw-rules" />
               </div>
               <div className="auth-field">
                 <label htmlFor="cpw">Repeat Password</label>

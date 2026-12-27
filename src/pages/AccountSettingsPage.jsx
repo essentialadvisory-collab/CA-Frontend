@@ -9,6 +9,8 @@ import {
 } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import BusinessLayout from './business/BusinessLayout';
+import PasswordChecklist from '../Components/PasswordChecklist';
+import { passwordError } from '../lib/passwordPolicy';
 import ProfessionalLayout from './professional/ProfessionalLayout';
 
 const PREF_LABELS = [
@@ -120,6 +122,9 @@ export default function AccountSettingsPage() {
 
   const handlePasswordChange = async (e) => {
     e.preventDefault();
+    const pwProblem = passwordError(pw.new_password);
+    if (pwProblem) return flash(false, pwProblem);
+    if (pw.new_password !== pw.confirm_password) return flash(false, 'New password and repeat password do not match.');
     try {
       const res = await authApi.changePassword(pw);
       setPw({ current_password: '', new_password: '', confirm_password: '' });
@@ -283,7 +288,8 @@ export default function AccountSettingsPage() {
           <h3 style={{ marginTop: 0 }}>Security (Password &amp; 2FA)</h3>
           <form onSubmit={handlePasswordChange} className="rp-form-field" style={{ gap: '8px', marginBottom: '16px' }}>
             <input type="password" placeholder="Current password" value={pw.current_password} onChange={(e) => setPw((p) => ({ ...p, current_password: e.target.value }))} required />
-            <input type="password" placeholder="New password (min 8 chars)" value={pw.new_password} onChange={(e) => setPw((p) => ({ ...p, new_password: e.target.value }))} required />
+            <input type="password" placeholder="New password" autoComplete="new-password" aria-describedby="settings-pw-rules" value={pw.new_password} onChange={(e) => setPw((p) => ({ ...p, new_password: e.target.value }))} required />
+            <PasswordChecklist password={pw.new_password} id="settings-pw-rules" />
             <input type="password" placeholder="Repeat new password" value={pw.confirm_password} onChange={(e) => setPw((p) => ({ ...p, confirm_password: e.target.value }))} required />
             <button type="submit" className="rp-btn-gold">Change Password</button>
           </form>
