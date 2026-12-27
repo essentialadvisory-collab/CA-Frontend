@@ -11,6 +11,66 @@ const TRUST_ITEMS = [
   { icon: "headset", label: "Ongoing Support" },
 ];
 
+const PROVIDER_POINTS = [
+  "Create Your Profile",
+  "Get Matched with Relevant Requirements",
+  "Grow Your Business",
+];
+
+const RECEIVER_POINTS = [
+  "Describe Your Requirement",
+  "Get Matched with Top Professionals",
+  "Compare, Connect & Hire",
+];
+
+function ProviderIcon() {
+  return (
+    <svg viewBox="0 0 40 40" fill="none">
+      <circle cx="20" cy="12" r="5.5" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M11 26C11 21.6 15 19 20 19C25 19 29 21.6 29 26" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      {[11, 20, 29].map((cx) => (
+        <path
+          key={cx}
+          d={`M${cx} 29.2L${cx + 1.25} 31.7L${cx + 4} 32.1L${cx + 2} 34L${cx + 2.5} 36.7L${cx} 35.4L${cx - 2.5} 36.7L${cx - 2} 34L${cx - 4} 32.1L${cx - 1.25} 31.7Z`}
+          stroke="#d4a24c"
+          strokeWidth="1.3"
+          strokeLinejoin="round"
+        />
+      ))}
+    </svg>
+  );
+}
+
+function ReceiverIcon() {
+  return (
+    <svg viewBox="0 0 40 40" fill="none">
+      <circle cx="18" cy="18" r="11" stroke="currentColor" strokeWidth="1.9" />
+      <path d="M26 26L33 33" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+      <circle cx="18" cy="14.5" r="3" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M12.5 23C13.3 20.4 15.4 19 18 19C20.6 19 22.7 20.4 23.5 23" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+      <circle cx="11.5" cy="16" r="2" stroke="currentColor" strokeWidth="1.4" />
+      <circle cx="24.5" cy="16" r="2" stroke="currentColor" strokeWidth="1.4" />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg className="fp-role-check" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <circle cx="10" cy="10" r="8" stroke="currentColor" strokeWidth="1.6" />
+      <path d="M6.6 10.2L8.9 12.4L13.4 7.8" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ArrowIcon() {
+  return (
+    <svg className="fp-role-arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+      <path d="M4 10H16M11 5L16 10L11 15" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function TrustIcon({ name }) {
   switch (name) {
     case "shield":
@@ -128,26 +188,27 @@ function Hero() {
 
           <div className="fp-role-cards">
             <article className="fp-role-card fp-role-navy">
-              <div className="fp-role-head">
-                <span className="fp-role-icon fp-icon-gold" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <rect x="3.5" y="7" width="17" height="12" rx="2" stroke="currentColor" strokeWidth="1.8" />
-                    <path d="M8.5 7V5.2C8.5 4.5 9.1 4 9.8 4H14.2C14.9 4 15.5 4.5 15.5 5.2V7" stroke="currentColor" strokeWidth="1.8" />
-                    <path d="M3.5 12H20.5" stroke="currentColor" strokeWidth="1.6" />
-                  </svg>
-                </span>
-                <div>
-                  <h2>I am a Professional</h2>
-                  <span>(Service Provider)</span>
-                </div>
-              </div>
-              <p>
-                Showcase your expertise, get relevant B2B opportunities and
-                grow your practice.
+              <span className="fp-role-badge fp-badge-navy" aria-hidden="true">
+                <ProviderIcon />
+              </span>
+              <h2 className="fp-role-title">
+                <span>I am a</span>
+                <strong>Service Provider</strong>
+              </h2>
+              <p className="fp-role-text">
+                Join RightPro and grow your professional practice with quality opportunities.
               </p>
+              <ul className="fp-role-points">
+                {PROVIDER_POINTS.map((point) => (
+                  <li key={point}>
+                    <CheckIcon />
+                    {point}
+                  </li>
+                ))}
+              </ul>
               <Link to="/join-professional" className="fp-role-btn fp-btn-gold">
-                <span>Join as Professional</span>
-                <span aria-hidden="true">→</span>
+                <span>Join as Service Provider</span>
+                <ArrowIcon />
               </Link>
             </article>
 
@@ -156,26 +217,27 @@ function Hero() {
             </div>
 
             <article className="fp-role-card fp-role-white">
-              <div className="fp-role-head">
-                <span className="fp-role-icon fp-icon-navy" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none">
-                    <rect x="4" y="4" width="10" height="16" rx="1.2" stroke="currentColor" strokeWidth="1.8" />
-                    <path d="M14 9H19C19.55 9 20 9.45 20 10V20H14" stroke="currentColor" strokeWidth="1.8" />
-                    <path d="M7.5 8H10.5M7.5 11.5H10.5M7.5 15H10.5" stroke="#C89B3C" strokeWidth="1.6" strokeLinecap="round" />
-                  </svg>
-                </span>
-                <div>
-                  <h2>I Need a Service</h2>
-                  <span>(Service Receiver)</span>
-                </div>
-              </div>
-              <p>
-                Post your requirement, receive proposals from experienced
-                professionals and choose the right one.
+              <span className="fp-role-badge fp-badge-gold" aria-hidden="true">
+                <ReceiverIcon />
+              </span>
+              <h2 className="fp-role-title">
+                <span>I am looking for</span>
+                <strong>A Service</strong>
+              </h2>
+              <p className="fp-role-text">
+                Post your requirement and connect with the best-suited professionals.
               </p>
-              <Link to="/post-requirement" className="fp-role-btn fp-btn-outline">
-                <span>Post Your Requirement</span>
-                <span aria-hidden="true">→</span>
+              <ul className="fp-role-points">
+                {RECEIVER_POINTS.map((point) => (
+                  <li key={point}>
+                    <CheckIcon />
+                    {point}
+                  </li>
+                ))}
+              </ul>
+              <Link to="/post-requirement" className="fp-role-btn fp-btn-navy">
+                <span>Find a Professional</span>
+                <ArrowIcon />
               </Link>
             </article>
           </div>
