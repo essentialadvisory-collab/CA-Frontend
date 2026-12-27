@@ -12,6 +12,7 @@ const PAGE_LABELS = {
   '/admin/categories': 'Service Categories',
   '/admin/requirements': 'Requirements Oversight',
   '/admin/ai-analyst': 'AI Data Analyst & Operations',
+  '/admin/support': 'Support Tickets',
 };
 
 function SidebarIcon({ name }) {
@@ -54,6 +55,15 @@ function SidebarIcon({ name }) {
           <path d="M3 13.5L10 17L17 13.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       );
+    case 'support':
+      return (
+        <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
+          <path d="M4 9.5V9C4 5.7 6.7 3 10 3C13.3 3 16 5.7 16 9V9.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          <rect x="3" y="9" width="3" height="5" rx="1.3" stroke="currentColor" strokeWidth="1.6" />
+          <rect x="14" y="9" width="3" height="5" rx="1.3" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M15.5 14C15.5 15.8 13.6 17 11 17" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
     default:
       return (
         <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
@@ -69,7 +79,7 @@ export default function AdminLayout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [counts, setCounts] = useState({ pending_kyc: 0, open_requirements: 0 });
+  const [counts, setCounts] = useState({ pending_kyc: 0, open_requirements: 0, support: 0 });
 
   useEffect(() => {
     let active = true;
@@ -80,6 +90,7 @@ export default function AdminLayout({ children }) {
           setCounts({
             pending_kyc: res.stats.pending_kyc ?? 0,
             open_requirements: res.stats.open_requirements ?? 0,
+            support: res.stats.unread_support_tickets ?? 0,
           });
         }
       })
@@ -196,6 +207,27 @@ export default function AdminLayout({ children }) {
                 </span>
                 {counts.open_requirements > 0 && (
                   <span className="adm-nav-badge">{counts.open_requirements}</span>
+                )}
+              </NavLink>
+            </nav>
+          </div>
+
+          <div className="adm-nav-group">
+            <p className="adm-nav-heading">Support</p>
+            <nav className="adm-nav-list" aria-label="Support">
+              <NavLink
+                to="/admin/support"
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
+              >
+                <span className="adm-nav-left">
+                  <SidebarIcon name="support" />
+                  <span>Support Tickets</span>
+                </span>
+                {counts.support > 0 && (
+                  <span className="adm-nav-badge" aria-label={`${counts.support} tickets need a reply`}>
+                    {counts.support}
+                  </span>
                 )}
               </NavLink>
             </nav>

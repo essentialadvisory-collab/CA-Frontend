@@ -37,9 +37,12 @@ export default function HelpPage() {
     <ProfessionalLayout>
       <section className="bp-hero">
         <div>
-          <h1>Help &amp; support</h1>
+          <h1>FAQs</h1>
           <p>Answers to common questions about working on RightPro.</p>
         </div>
+        <Link to="/support?new=1" className="rp-btn-gold">
+          Raise a support ticket
+        </Link>
       </section>
 
       <div className="pp-grid-main">
@@ -62,6 +65,12 @@ export default function HelpPage() {
             <h2>Still need help?</h2>
           </div>
           <ul className="pp-help-list">
+            <li>
+              <strong>Raise a support ticket</strong>
+              <span>
+                Our team replies in <Link to="/support">Help &amp; Support</Link> and by email.
+              </span>
+            </li>
             <li>
               <strong>Ask RightPro AI</strong>
               <span>Tap &ldquo;Ask RightPro AI&rdquo; at the bottom right for instant answers, by typing or by voice.</span>

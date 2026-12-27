@@ -9,6 +9,8 @@ import AuthCallback from './pages/AuthCallback';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import LegalPage from './pages/legal/LegalPage';
+import SupportPage from './pages/support/SupportPage';
+import AdminSupportPage from './pages/admin/AdminSupportPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
 import MembershipPage from './pages/MembershipPage';
 import NotificationsPage from './pages/NotificationsPage';
@@ -107,6 +109,14 @@ function App() {
         <Route path="/post-requirement" element={<PostRequirementRoute />} />
 
         {/* Shared Authenticated Account Routes (Dual-Role Users) */}
+        <Route
+          path="/support"
+          element={
+            <ProtectedRoute allowedRoles={['business', 'professional']} redirectTo="/login">
+              <SupportPage />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="/settings"
           element={
@@ -213,6 +223,14 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={['admin']} redirectTo="/login/admin">
               <AdminRequirementsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/support"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} redirectTo="/login/admin">
+              <AdminSupportPage />
             </ProtectedRoute>
           }
         />

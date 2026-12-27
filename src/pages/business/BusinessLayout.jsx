@@ -1,5 +1,6 @@
 import { useAuth } from '../../context/AuthContext';
 import PortalShell from '../portal/PortalShell';
+import { useSupportUnread } from '../support/supportMeta';
 
 const NAV = [
   {
@@ -18,6 +19,7 @@ const NAV = [
       { to: '/membership', label: 'Membership & Billing', icon: 'card' },
       { to: '/business/profile', label: 'My Profile', icon: 'user' },
       { to: '/settings', label: 'Settings', icon: 'gear' },
+      { to: '/support', label: 'Help & Support', icon: 'help', badge: 'support' },
     ],
   },
 ];
@@ -32,11 +34,13 @@ const TITLES = {
   '/notifications': 'Alerts',
   '/membership': 'Membership & Billing',
   '/settings': 'Settings',
+  '/support': 'Help & Support',
 };
 
 export default function BusinessLayout({ children }) {
   const { user } = useAuth();
   const rating = Number(user?.rating_avg ?? 3).toFixed(1);
+  const supportUnread = useSupportUnread(Boolean(user));
 
   return (
     <PortalShell
@@ -56,6 +60,7 @@ export default function BusinessLayout({ children }) {
         hint: 'Find work as a professional',
       }}
       loginPath="/login/business"
+      badges={{ support: supportUnread }}
     >
       {children}
     </PortalShell>

@@ -215,6 +215,33 @@ export const notificationsApi = {
     apiRequest('/notifications/preferences', { method: 'PUT', body: JSON.stringify(payload) }),
 };
 
+const qs = (params = {}) => {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') search.set(k, v);
+  });
+  const str = search.toString();
+  return str ? `?${str}` : '';
+};
+
+export const supportApi = {
+  list: () => apiRequest('/support/tickets', { method: 'GET' }),
+  get: (id) => apiRequest(`/support/tickets/${encodeURIComponent(id)}`, { method: 'GET' }),
+  create: (payload) => apiRequest('/support/tickets', { method: 'POST', body: JSON.stringify(payload) }),
+  reply: (id, body) =>
+    apiRequest(`/support/tickets/${encodeURIComponent(id)}/messages`, { method: 'POST', body: JSON.stringify({ body }) }),
+  close: (id) => apiRequest(`/support/tickets/${encodeURIComponent(id)}/close`, { method: 'POST' }),
+  adminList: (filters) => apiRequest(`/support/admin/tickets${qs(filters)}`, { method: 'GET' }),
+  adminGet: (id) => apiRequest(`/support/admin/tickets/${encodeURIComponent(id)}`, { method: 'GET' }),
+  adminReply: (id, body, status) =>
+    apiRequest(`/support/admin/tickets/${encodeURIComponent(id)}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ body, ...(status ? { status } : {}) }),
+    }),
+  adminUpdate: (id, changes) =>
+    apiRequest(`/support/admin/tickets/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(changes) }),
+};
+
 export const disputesApi = {
   create: (payload) => apiRequest('/disputes', { method: 'POST', body: JSON.stringify(payload) }),
   my: () => apiRequest('/disputes/my', { method: 'GET' }),

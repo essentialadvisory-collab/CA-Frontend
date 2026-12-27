@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext';
 import { NavIcon } from '../business/portalUi';
 import PortalShell from '../portal/PortalShell';
 import { ACTIVE_PROJECT, isNewOpportunity, isPremium, useProData } from './proData';
+import { useSupportUnread } from '../support/supportMeta';
 import './ProPortal.css';
 
 const NAV = [
@@ -32,7 +33,8 @@ const NAV = [
     items: [
       { to: '/membership', label: 'Membership & Billing', icon: 'card' },
       { to: '/settings', label: 'Settings', icon: 'gear' },
-      { to: '/professional/help', label: 'Help & Support', icon: 'help' },
+      { to: '/support', label: 'Help & Support', icon: 'help', badge: 'support' },
+      { to: '/professional/help', label: 'FAQs', icon: 'chat' },
     ],
   },
 ];
@@ -49,7 +51,8 @@ const TITLES = {
   '/professional/reviews': 'Reviews & Ratings',
   '/professional/saved': 'Saved Requirements',
   '/professional/reports': 'Reports & Insights',
-  '/professional/help': 'Help & Support',
+  '/professional/help': 'FAQs',
+  '/support': 'Help & Support',
   '/notifications': 'Alerts',
   '/membership': 'Membership & Billing',
   '/settings': 'Settings',
@@ -61,7 +64,9 @@ export default function ProfessionalLayout({ children }) {
   const premium = isPremium(billing);
   const rating = Number(user?.rating_avg ?? 3).toFixed(1);
 
+  const supportUnread = useSupportUnread(Boolean(user));
   const badges = {
+    support: supportUnread,
     opportunities: matches.filter(isNewOpportunity).length,
     projects: assignments.filter((a) => ACTIVE_PROJECT.includes(a.status)).length,
   };
