@@ -1,0 +1,364 @@
+RIGHTPRO
+
+USER AGREEMENT
+
+Website: https://www.rightpro.co
+Operated by: Essential Advisory Services Private Limited
+CIN: U74999MH2018PTC306002
+Registered Office: The Jai Hind Estate, Building No. 1, Office No. 3, 2nd Floor, Dr. A. M. Road, Bhuleshwar, Mumbai – 400002, Maharashtra, India.
+Effective Date: [Insert Date]
+Last Updated: 19 December 2026
+
+IMPORTANT NOTICE
+
+This User Agreement governs access to and use of the RIGHTPRO website, platform, portals, applications and related services.
+
+By registering, accessing or using RIGHTPRO, you acknowledge that you have read, understood and agreed to this User Agreement, Privacy Policy, Code of Conduct, applicable fee schedule and other policies published by RIGHTPRO.
+
+If you do not agree with these terms, you must not register or use the platform.
+
+PART A – DEFINITIONS AND GENERAL PROVISIONS
+
+1. Definitions
+
+For the purpose of this Agreement:
+
+1.1 "Company" means Essential Advisory Services Private Limited, operating the RIGHTPRO platform.
+
+1.2 "RIGHTPRO" or "Platform" means the online marketplace operated by the Company through its website, applications, portals and associated technology infrastructure.
+
+1.3 "User" means any individual, company, partnership, LLP, proprietorship, professional entity or other organisation accessing or using RIGHTPRO.
+
+1.4 "Business User" or "Service Receiver" means a User who posts requirements, seeks professional assistance, invites proposals or engages a Professional through the Platform.
+
+1.5 "Professional User" or "Service Provider" means an independent professional, consultant, firm, agency, service provider or other eligible entity that registers to offer professional or business services through RIGHTPRO.
+
+1.6 "Requirement" means a project, assignment, service request, business problem, consultancy requirement or other work opportunity posted by a Business User.
+
+1.7 "Proposal" or "Bid" means an offer submitted by a Professional in response to a Requirement, including the proposed fees, scope, methodology, timeline and deliverables.
+
+1.8 "Assignment" or "Project" means a professional engagement arising when a Business User selects a Professional and the Professional accepts the engagement.
+
+1.9 "Platform Services" means the technology, listing, discovery, matching, communication, proposal management, assignment tracking and related facilities provided by RIGHTPRO.
+
+1.10 "Professional Services" means the actual services supplied by a Professional to a Business User.
+
+1.11 "Platform Fees" means membership charges, subscription charges, listing charges, proposal charges, facilitation charges or other fees expressly disclosed by RIGHTPRO.
+
+1.12 "User Content" means information, documents, photographs, messages, proposals, reviews, business information, professional profiles and other material uploaded or submitted by a User.
+
+1.13 "Confidential Information" means non-public business, financial, technical, personal, commercial or professional information disclosed by one User to another or to RIGHTPRO.
+
+1.14 "Assignment Terms" means the mutually agreed scope, fees, deliverables, milestones, timelines, payment terms and other conditions applicable to a particular Assignment.
+
+1.15 "Applicable Law" means the laws, rules, regulations, notifications and directions applicable in India and any other jurisdiction relevant to the User or transaction.
+
+2. Overview and Nature of RIGHTPRO
+
+2.1 RIGHTPRO is a technology-enabled marketplace designed to connect businesses, entrepreneurs, individuals and organisations with suitable professionals and service providers.
+
+2.2 The Platform may enable Users to:
+
+(a) Register and create professional or business profiles.
+(b) Post service requirements and business problems.
+(c) Search and discover professionals.
+(d) Receive service recommendations and professional matches.
+(e) Submit and receive proposals and quotations.
+(f) Compare proposals and shortlist professionals.
+(g) Communicate through available Platform facilities.
+(h) Select professionals and create Assignments.
+(i) Track assignment progress and deliverables.
+(j) Provide ratings, reviews and feedback.
+(k) Access membership and other Platform facilities.
+
+2.3 RIGHTPRO acts as a technology platform and marketplace facilitator. Unless expressly agreed otherwise in writing, RIGHTPRO does not itself provide the Professional Services offered by Users.
+
+2.4 RIGHTPRO is not the employer, principal, partner, agent or joint venture participant of any Professional User or Business User merely because they use the Platform.
+
+2.5 The professional engagement is between the Business User and the selected Professional User. The Company is not ordinarily a party to that engagement.
+
+2.6 RIGHTPRO is neither an agent nor guarantor to any Professional User or Business User, and RIGHTPRO shall not be liable for any pecuniary or non-pecuniary liability arises by act or promise or breach of promise of any USER, Professional or Business, of this Platform.
+
+2.7 The Company does not guarantee that:
+
+(a) A Requirement will receive proposals.
+(b) A particular Professional will be available.
+(c) A Business User will select any Professional.
+(d) A Proposal will be accepted.
+(e) An Assignment will be completed successfully.
+(f) A Professional will receive any minimum volume of work.
+(g) A Business User will obtain any particular commercial or professional outcome.
+
+2.8 RIGHTPRO may introduce new services, features, categories, technology tools and functionality from time to time.
+
+3. Scope and Acceptance of Agreement
+
+3.1 This Agreement applies to all Users accessing or using RIGHTPRO.
+
+3.2 The following documents, where published or separately accepted, shall form part of the contractual framework:
+
+(a) Privacy Policy.
+(b) Code of Conduct.
+(c) Platform Fee and Subscription Schedule.
+(d) Refund and Cancellation Policy.
+(e) Professional User Terms.
+(f) Business User Terms.
+(g) Assignment Terms.
+(h) Any additional policy expressly accepted by the User.
+
+3.3 In the event of inconsistency, the following order shall generally apply:
+
+(a) Applicable mandatory law.
+(b) Specific written Assignment Terms mutually accepted by the concerned parties, for matters relating to that Assignment.
+(c) This User Agreement.
+(d) Other applicable Platform policies.
+
+3.4 Any amendment to this Agreement will be published on the Platform or communicated through an appropriate channel. The revised terms will apply from the notified effective date, subject to applicable law.
+
+PART B – REGISTRATION, ELIGIBILITY AND VERIFICATION
+
+4. Eligibility
+
+4.1 A User must be legally competent to enter into a binding contract under applicable Indian law.
+
+4.2 Individuals below 18 years of age shall not independently register or enter into professional engagements through RIGHTPRO.
+
+4.3 A User registering on behalf of a company, LLP, partnership, proprietorship or other organisation represents that they are authorised to act for that entity.
+
+4.4 The User must provide a valid mobile number and email address and complete the prescribed verification process.
+
+4.5 RIGHTPRO may reject registration or restrict access where:
+
+(a) The User provides false or misleading information.
+(b) The User is legally prohibited from using the Platform.
+(c) The User has previously been suspended for serious misconduct.
+(d) The User fails the required verification process.
+(e) RIGHTPRO identifies a reasonable security, fraud or compliance risk.
+
+5. User Registration and Account Security
+
+5.1 Users must provide accurate, complete and current information during registration.
+
+5.2 Users must keep their account credentials confidential and must not share them with unauthorised persons.
+
+5.3 Users are responsible for activities conducted through their accounts, subject to applicable law and demonstrable unauthorised access.
+
+5.4 Users must promptly inform RIGHTPRO of suspected account compromise, unauthorised access or misuse.
+
+5.5 RIGHTPRO may implement OTP verification, email verification, device authentication, multi-factor authentication or other security measures.
+
+5.6 Users must update their profiles when their contact details, business information, qualifications, licences or other material particulars change.
+
+5.7 A User must not create multiple accounts to manipulate ratings, proposals, membership benefits, referrals or Platform processes.
+
+6. Professional Verification and KYC
+
+6.1 Professional Users may be required to submit documents and information including:
+
+(a) PAN.
+(b) GSTIN, where applicable.
+(c) Aadhaar or other identity verification, where lawfully required.
+(d) Professional qualifications and membership details.
+(e) Registration certificates and licences.
+(f) Business registration documents.
+(g) Address proof.
+(h) Bank account details, where required for a permitted payment process.
+(i) Experience and professional credentials.
+
+6.2 RIGHTPRO may conduct identity, business, credential and document verification directly or through authorised third-party service providers.
+
+6.3 Verification may be conducted through professional registers, government databases, document checks or other lawful methods.
+
+6.4 A verification badge, if provided, indicates only the level of verification actually completed. It is not a guarantee of professional competence, service quality or future performance.
+
+6.5 Professionals must not claim qualifications, licences, memberships or authorisations they do not possess.
+
+6.6 RIGHTPRO may suspend or remove a professional listing if credentials are found to be false, expired, misleading or otherwise unacceptable.
+
+6.7 Verification by RIGHTPRO does not replace the Business User's responsibility to conduct its own due diligence.
+
+7. Professional Independence and Eligibility
+
+7.1 Professional Users are independent service providers and are responsible for their own professional practice and operations.
+
+7.2 Professionals must maintain all registrations, licences, qualifications, insurance and statutory permissions required for the services they offer.
+
+7.3 Professionals must comply with applicable professional standards, ethical codes, confidentiality requirements and regulatory obligations.
+
+7.4 A Professional User must not accept work beyond their competence, qualification or legal authority.
+
+7.5 RIGHTPRO may restrict the listing, promotion or monetisation of services where applicable professional rules, licensing conditions or regulatory restrictions require such action.
+
+7.6 Listing a service on RIGHTPRO does not constitute a certification, endorsement or authorisation by the Company.
+
+PART C – USE OF THE PLATFORM
+
+8. Business User Obligations
+
+8.1 Business Users must provide genuine, lawful and sufficiently clear Requirements.
+
+8.2 A Business User must not:
+
+(a) Post fictitious or misleading Requirements.
+(b) Publish confidential information without appropriate authority.
+(c) Post illegal, fraudulent or prohibited assignments.
+(d) Use the Platform to collect information for unauthorised purposes.
+(e) Engage Professionals with no genuine intention of appointing them.
+(f) Misrepresent the budget, scope or nature of work.
+(g) Refuse payment for properly completed and accepted work in breach of agreed Assignment Terms.
+
+8.3 Business Users must evaluate Proposals independently and confirm the Professional's suitability before selection.
+
+8.4 Business Users must provide reasonable cooperation, documents, approvals and information necessary for the Assignment.
+
+8.5 Business Users must not demand unlawful, unethical or professionally prohibited services.
+
+9. Professional User Obligations
+
+9.1 Professional Users must provide genuine, accurate and updated professional information.
+
+9.2 A Professional must submit Proposals only for services they are competent and authorised to provide.
+
+9.3 A Professional must clearly disclose:
+
+(a) Scope of services.
+(b) Professional fees.
+(c) Applicable taxes.
+(d) Deliverables.
+(e) Expected timelines.
+(f) Assumptions and exclusions.
+(g) Dependencies on the Business User.
+(h) Any additional charges.
+
+9.4 Professionals must not submit fake credentials, fabricated experience, false testimonials or misleading quotations.
+
+9.5 Professionals must perform accepted Assignments with reasonable skill, care, diligence and professional standards.
+
+9.6 Professionals must maintain confidentiality and comply with applicable laws and professional obligations.
+
+9.7 Professionals must not use the Platform to solicit illegal payments, manipulate reviews or engage in fraudulent transactions.
+
+10. Posting of Requirements
+
+10.1 Business Users may post Requirements through the prescribed Platform workflow.
+
+10.2 Requirements may include:
+
+(a) Requirement title and description.
+(b) Category, subcategory and service.
+(c) Required skills and expertise.
+(d) Project scope.
+(e) Estimated budget or budget range.
+(f) Preferred location.
+(g) Online or on-site work preference.
+(h) Urgency and expected completion date.
+(i) Documents and attachments.
+(j) Additional instructions.
+
+10.3 RIGHTPRO may use automated tools, AI-based analysis or predefined parameters to categorise Requirements and suggest relevant skills or Professionals.
+
+10.4 AI-generated recommendations are indicative only and must be reviewed by the User.
+
+10.5 Business Users remain responsible for confirming the accuracy of the Requirement before publication.
+
+10.6 RIGHTPRO may reject, remove, suspend or request modification of incomplete, unlawful, misleading or inappropriate Requirements.
+
+11. Matching and Professional Recommendations
+
+11.1 RIGHTPRO may recommend Professionals using factors such as:
+
+(a) Service category and selected skills.
+(b) Qualifications and credentials.
+(c) Professional experience.
+(d) Location and work preferences.
+(e) Availability.
+(f) Profile verification status.
+(g) Past performance and ratings.
+(h) Proposal history and other relevant parameters.
+
+11.2 Matching scores and recommendations are indicative and do not constitute a guarantee of suitability.
+
+11.3 RIGHTPRO may change its matching methodology, ranking criteria and recommendation systems from time to time.
+
+11.4 The final decision to shortlist, appoint or reject a Professional rests with the Business User.
+
+11.5 Professionals must not manipulate Platform algorithms, rankings, matching systems or review mechanisms.
+
+12. Proposals and Bidding
+
+12.1 Professionals may submit Proposals against eligible Requirements.
+
+12.2 A Proposal may include:
+
+(a) Proposed professional fees.
+(b) Scope of work.
+(c) Methodology.
+(d) Deliverables.
+(e) Completion timeline.
+(f) Milestone details.
+(g) Terms and conditions.
+(h) Supporting documents.
+
+12.3 Professionals must ensure that submitted Proposals are genuine and commercially reasonable.
+
+12.4 Business Users may accept, reject, shortlist or seek clarification on Proposals.
+
+12.5 Submission of a Proposal does not automatically create a professional engagement.
+
+12.6 The Assignment will be considered confirmed when the Business User selects the Professional and the Professional accepts the Assignment, subject to the applicable Assignment Terms.
+
+12.7 RIGHTPRO may impose proposal limits based on the Professional's membership plan or other disclosed Platform rules.
+
+13. Selection and Assignment Creation
+
+13.1 Once a Business User selects a Professional, the Platform may generate an Assignment reference number or work order.
+
+13.2 The parties should confirm the following in writing before commencing work:
+
+(a) Final scope.
+(b) Agreed professional fees.
+(c) Payment schedule.
+(d) Deliverables.
+(e) Start and completion dates.
+(f) Milestones, if any.
+(g) Revision limits.
+(h) Responsibilities of each party.
+(i) Applicable taxes.
+(j) Cancellation and termination conditions.
+
+13.3 Any material change in scope, fees or timelines must be mutually agreed in writing.
+
+13.4 RIGHTPRO may provide digital records of the accepted Proposal and Assignment details.
+
+13.5 The Business User and Professional are responsible for ensuring that their Assignment Terms are legally valid and enforceable.
+
+14. Assignment Management and Completion
+
+14.1 RIGHTPRO may provide workflow tracking, milestone updates, document exchange and completion status facilities.
+
+14.2 Assignment statuses may include:
+
+(a) New.
+(b) Matched.
+(c) Proposals Received.
+(d) Shortlisted.
+(e) Discussion.
+(f) Selected.
+(g) Assignment Offered.
+(h) Accepted.
+(i) In Progress.
+(j) Work Submitted.
+(k) Revision Requested.
+(l) Approved.
+(m) Completed.
+(n) Closed.
+(o) Cancelled.
+(p) Rejected.
+(q) On Hold.
+(r) Disputed.
+
+14.3 Professionals must update the assignment status accurately and within a reasonable time.
+
+14.4 Business Users must review submitted work and communicate any material deficiencies within a reasonable period.
+
+14.5 Business Users must communicate Approval of work, reconfirm payment terms, and make payments as per the agreed terms with the Professional.

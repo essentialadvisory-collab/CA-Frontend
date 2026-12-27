@@ -347,8 +347,10 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
                   style={{ width: 'auto', marginTop: '2px' }}
                 />
                 <span>
-                  I agree to RightPro&apos;s <a href="/#contact-us">Privacy Policy</a>,{' '}
-                  <a href="/#contact-us">User Agreement</a>, and <a href="/#contact-us">Terms &amp; Conditions</a>.
+                  I agree to RightPro&apos;s{' '}
+                  <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>,{' '}
+                  <a href="/user-agreement" target="_blank" rel="noopener noreferrer">User Agreement</a>, and{' '}
+                  <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a>.
                 </span>
               </label>
             )}

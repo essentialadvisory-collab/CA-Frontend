@@ -8,6 +8,7 @@ import AdminLoginPage from './pages/admin/AdminLoginPage';
 import AuthCallback from './pages/AuthCallback';
 import VerifyEmailPage from './pages/VerifyEmailPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
+import LegalPage from './pages/legal/LegalPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
 import MembershipPage from './pages/MembershipPage';
 import NotificationsPage from './pages/NotificationsPage';
@@ -95,6 +96,9 @@ function App() {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/verify-email" element={<VerifyEmailPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/terms-and-conditions" element={<LegalPage key="terms" docKey="terms-and-conditions" />} />
+          <Route path="/privacy-policy" element={<LegalPage key="privacy" docKey="privacy-policy" />} />
+          <Route path="/user-agreement" element={<LegalPage key="agreement" docKey="user-agreement" />} />
           {/* AI-guided public flows: describe first, sign up at the end */}
           <Route path="/join-professional" element={<JoinProfessionalFlow />} />
         </Route>

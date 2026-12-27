@@ -377,10 +377,10 @@ function LandingSections() {
             <div className="fp-footer-col">
               <h4>Legal</h4>
               <ul>
-                <li><a href="#contact-us">Terms &amp; Conditions</a></li>
-                <li><a href="#contact-us">Privacy Policy</a></li>
+                <li><Link to="/terms-and-conditions">Terms &amp; Conditions</Link></li>
+                <li><Link to="/privacy-policy">Privacy Policy</Link></li>
                 <li><a href="#contact-us">Refund Policy</a></li>
-                <li><a href="#contact-us">User Agreement</a></li>
+                <li><Link to="/user-agreement">User Agreement</Link></li>
               </ul>
             </div>
 

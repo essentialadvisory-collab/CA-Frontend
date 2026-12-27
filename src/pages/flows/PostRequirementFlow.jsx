@@ -310,7 +310,7 @@ export default function PostRequirementFlow() {
 
   const handlePost = () => {
     if (!state.confirmed) {
-      setError('Please confirm the details and accept the Terms & Conditions.');
+      setError('Please confirm the details and accept the User Agreement, Terms & Conditions and Privacy Policy.');
       return;
     }
     if (!isAuthenticated) {
@@ -708,7 +708,12 @@ export default function PostRequirementFlow() {
                   checked={state.confirmed}
                   onChange={(e) => update({ confirmed: e.target.checked })}
                 />
-                <span>I confirm these details are correct and I agree to the Terms &amp; Conditions.</span>
+                <span>
+                  I confirm these details are correct and I agree to RightPro&apos;s{' '}
+                  <a href="/user-agreement" target="_blank" rel="noopener noreferrer">User Agreement</a>,{' '}
+                  <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a> and{' '}
+                  <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>.
+                </span>
               </label>
 
               {!isAuthenticated && (

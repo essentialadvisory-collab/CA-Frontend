@@ -1,0 +1,487 @@
+RIGHTPRO
+
+PRIVACY POLICY
+
+Website: https://www.rightpro.co
+Operated by: Essential Advisory Services Private Limited
+CIN: U74999MH2018PTC306002
+Registered Office: The Jai Hind Estate, Building No. 1, Office No. 3, 2nd Floor, Dr. A. M. Road, Bhuleshwar, Mumbai – 400002, Maharashtra, India.
+Effective Date: [Insert Date]
+Last Updated: 19 December 2026
+
+1. OUR PRIVACY OBLIGATIONS
+
+1.1 Introduction
+
+Essential Advisory Services Private Limited ("Company", "we", "us" or "our"), operating under the brand name RIGHTPRO, respects the privacy of individuals who access or use our website, portals, applications and related services.
+
+This Privacy Policy explains how RIGHTPRO collects, receives, uses, stores, processes, discloses and protects personal information in connection with its professional services marketplace.
+
+This Policy applies to:
+
+(a) Visitors to the RIGHTPRO website.
+(b) Registered Business Users or Service Receivers.
+(c) Registered Professional Users or Service Providers.
+(d) Individuals who communicate with RIGHTPRO.
+(e) Individuals whose information is submitted by registered Users in connection with a Requirement or Assignment.
+(f) Other persons whose personal information is processed in connection with the operation of RIGHTPRO.
+
+1.2 Applicable Privacy Laws
+
+RIGHTPRO intends to handle personal data in accordance with applicable Indian laws, including:
+
+(a) Digital Personal Data Protection Act, 2023 (DPDP Act), as and when the relevant provisions become applicable.
+(b) Digital Personal Data Protection Rules, 2025, according to their respective commencement dates.
+(c) Information Technology Act, 2000 and applicable rules, to the extent relevant.
+(d) Other applicable laws and regulatory directions concerning privacy, data security and electronic records.
+
+The DPDP Act and Rules have a phased commencement framework. References in this Policy to obligations under those provisions shall apply when the respective provisions come into force.
+
+1.3 Personal Information
+
+For this Policy, personal information means information relating to an identifiable individual, including digital personal data protected under applicable law.
+
+Information relating solely to a company or other legal entity may not itself be personal data, but information relating to its directors, employees, representatives or contact persons may constitute personal data.
+
+1.4 Changes to This Policy
+
+We may update this Privacy Policy from time to time to reflect changes in our business operations, technology, services or legal requirements.
+
+The revised version will be published on the RIGHTPRO website with an updated date. Where required, we will provide appropriate notice and obtain consent.
+
+2. HOW WE COLLECT PERSONAL INFORMATION
+
+RIGHTPRO may collect personal information directly from Users, through their use of the Platform and from authorised third-party sources.
+
+2.1 Information Provided by Users
+
+We may collect the following categories of information:
+
+A. Account and Registration Information
+
+(a) Full name.
+(b) Username and account ID.
+(c) Email address.
+(d) Mobile number.
+(e) Login and authentication details.
+(f) Profile photograph.
+(g) Account type and registration details.
+
+B. Business Information
+
+(a) Business or organisation name.
+(b) Business type and nature of activity.
+(c) Registered and business address.
+(d) Contact person details.
+(e) PAN and GSTIN, where required.
+(f) Company, LLP, partnership or proprietorship registration details.
+(g) Business profile and industry information.
+
+C. Professional Information
+
+(a) Professional name or firm name.
+(b) Professional qualifications.
+(c) Membership and registration numbers.
+(d) Professional licences and certifications.
+(e) Areas of expertise and service categories.
+(f) Work experience and specialisations.
+(g) Portfolio and previous work details.
+(h) Professional address and service locations.
+(i) Availability and work preferences.
+(j) Verification documents.
+
+D. Identity and Verification Information
+
+(a) PAN details.
+(b) Aadhaar or other identity documents, where lawfully required and appropriately collected.
+(c) Address proof.
+(d) Business registration documents.
+(e) Professional membership certificates.
+(f) Other documents required for identity, business or professional verification.
+
+E. Requirement and Project Information
+
+(a) Requirement title and description.
+(b) Business problems and service requests.
+(c) Project scope and specifications.
+(d) Budget and expected professional fees.
+(e) Location and work preferences.
+(f) Timelines and urgency.
+(g) Documents and attachments uploaded by Users.
+(h) Proposal and quotation details.
+(i) Assignment progress and deliverables.
+
+F. Financial and Transaction Information
+
+(a) Subscription and membership details.
+(b) Payment transaction references.
+(c) Billing information.
+(d) Invoice and receipt details.
+(e) Refund and payment status.
+(f) Tax identification details, where required.
+
+RIGHTPRO does not intend to collect or store complete card numbers, CVV or internet banking passwords. Such payment credentials, where applicable, are handled by the relevant payment service provider.
+
+G. Communication and User-generated Content
+
+(a) Messages exchanged through the Platform.
+(b) Uploaded documents and attachments.
+(c) Customer support communications.
+(d) Feedback and complaints.
+(e) Ratings and reviews.
+(f) Assignment-related discussions.
+(g) Audio or video call metadata, where such features are used.
+
+RIGHTPRO will not record audio or video calls by default. If recording is introduced, it will be subject to appropriate notice, consent and applicable law.
+
+2.2 Information Collected Automatically
+
+When Users access RIGHTPRO, certain technical and usage information may be collected automatically, including:
+
+(a) IP address.
+(b) Browser type and version.
+(c) Device type and operating system.
+(d) Device identifiers.
+(e) Login date and time.
+(f) Website pages visited.
+(g) Search queries and navigation activity.
+(h) Session and usage information.
+(i) Referral source.
+(j) Cookies and similar technologies.
+(k) Security and error logs.
+
+Where location-based services are used, approximate or precise location information may be collected depending on the feature and permissions granted by the User.
+
+2.3 Information Received from Third Parties
+
+Where permitted by law, RIGHTPRO may receive information from:
+
+(a) Identity and document verification providers.
+(b) Professional regulatory or membership databases.
+(c) Payment gateways and payment service providers.
+(d) Business verification service providers.
+(e) Publicly available government records.
+(f) Technology and communication service providers.
+(g) Other Users who provide information in connection with a Requirement or Assignment.
+
+We may also receive information from a User about another individual, such as an employee, representative or project contact. The User submitting such information is responsible for ensuring that they have the necessary authority or lawful basis to provide it.
+
+2.4 Information Not Required
+
+Users should not upload unnecessary sensitive personal information, passwords, banking credentials, confidential third-party records or identity documents unless specifically required for a legitimate Platform purpose.
+
+2.5 RIGHTPRO is Not liable for Breach of Privacy
+
+RIGHTPRO takes all possible care to protect the personal information of the Users, Business or Professional or otherwise; if there is any breach of privacy or any act forbidden by law done by any user, RIGHTPRO shall be indemnified from any liability arises out of any breach of privacy, data leakages or abuse of data by any natural or artificial person, or by malware or artificial intelligence attack.
+
+3. LINKS TO OTHER WEBSITES AND THIRD-PARTY SERVICES
+
+3.1 RIGHTPRO may contain links to third-party websites, applications, payment gateways and external service providers.
+
+3.2 These third-party services may have their own privacy policies, terms and data-handling practices.
+
+3.3 RIGHTPRO does not control independent third-party websites and is not responsible for their privacy practices or content, subject to applicable law.
+
+3.4 Users should review the privacy policies of external websites before providing personal information.
+
+3.5 RIGHTPRO may integrate third-party services for:
+
+(a) Cloud hosting and data storage.
+(b) OTP and email verification.
+(c) SMS and WhatsApp notifications.
+(d) Payment processing.
+(e) AI and automated services.
+(f) Audio and video communication.
+(g) Analytics and website performance.
+(h) Security and identity verification.
+
+3.6 Such service providers may process information on behalf of RIGHTPRO under applicable contractual arrangements and instructions, subject to applicable law.
+
+4. HOW WE USE PERSONAL INFORMATION
+
+RIGHTPRO may collect, use and process personal information for the following purposes:
+
+4.1 Account Creation and Management
+
+(a) Creating and maintaining User accounts.
+(b) Authenticating Users.
+(c) Managing registration and login.
+(d) Maintaining business and professional profiles.
+(e) Providing account-related support.
+
+4.2 Marketplace Operations
+
+(a) Enabling Business Users to post Requirements.
+(b) Allowing Professionals to register and list their services.
+(c) Facilitating professional discovery.
+(d) Matching Requirements with relevant Professionals.
+(e) Enabling Proposals and quotations.
+(f) Facilitating shortlisting and selection.
+(g) Managing Assignments and project updates.
+(h) Enabling ratings and reviews.
+
+4.3 Professional Verification
+
+(a) Verifying identity and business details.
+(b) Checking professional qualifications and credentials.
+(c) Confirming licences and registrations where required.
+(d) Detecting false, misleading or duplicate profiles.
+(e) Managing verification status.
+
+4.4 Communication and Notifications
+
+(a) Sending OTPs and account verification messages.
+(b) Sending Requirement and Proposal notifications.
+(c) Providing assignment updates.
+(d) Sending membership and subscription reminders.
+(e) Responding to enquiries and complaints.
+(f) Communicating Platform changes and important notices.
+
+4.5 Payments and Billing
+
+(a) Processing membership and subscription payments.
+(b) Maintaining payment transaction records.
+(c) Generating invoices and receipts.
+(d) Managing refunds and failed transactions.
+(e) Preventing payment fraud.
+(f) Meeting applicable tax and accounting requirements.
+
+4.6 AI and Automated Matching
+
+RIGHTPRO may use artificial intelligence, machine learning, predefined rules and automated systems to:
+
+(a) Analyse business Requirements.
+(b) Identify relevant service categories.
+(c) Suggest skills and professional expertise.
+(d) Recommend suitable Professionals.
+(e) Rank or filter matching profiles.
+(f) Improve search and discovery.
+(g) Identify suspicious activity.
+(h) Assist in Platform administration.
+
+AI-generated recommendations are indicative and may not always be accurate or complete. The Business User remains responsible for selecting a Professional.
+
+4.7 Security and Fraud Prevention
+
+(a) Detecting unauthorised access.
+(b) Preventing fraudulent accounts.
+(c) Identifying suspicious transactions.
+(d) Monitoring Platform misuse.
+(e) Enforcing Platform policies.
+(f) Protecting Users and Platform infrastructure.
+
+4.8 Legal and Regulatory Compliance
+
+(a) Complying with applicable laws.
+(b) Responding to lawful requests from authorities.
+(c) Maintaining statutory records.
+(d) Addressing disputes and legal claims.
+(e) Exercising or defending legal rights.
+
+4.9 Platform Improvement and Analytics
+
+(a) Analysing Platform usage.
+(b) Improving user experience.
+(c) Developing new features.
+(d) Testing and maintaining services.
+(e) Measuring Platform performance.
+(f) Conducting internal research and analytics, including aggregated or de-identified analysis where appropriate.
+
+4.10 Marketing and Promotional Communication
+
+Subject to applicable law and consent requirements, RIGHTPRO may send information about:
+
+(a) New Platform features.
+(b) Membership plans.
+(c) Service categories.
+(d) Promotional offers.
+(e) Events and updates.
+(f) Relevant business or professional opportunities.
+
+Users may opt out of promotional communications. Essential account, security, transaction and service-related communications may continue where necessary.
+
+5. USE OF AI AND AUTOMATED DECISION-MAKING
+
+5.1 RIGHTPRO may use automated systems, predefined algorithms, artificial intelligence and machine learning to assist Platform operations.
+
+5.2 Such systems may assist with:
+
+(a) Requirement analysis.
+(b) Service and skill categorisation.
+(c) Professional matching.
+(d) Search results and recommendations.
+(e) Profile visibility and ranking.
+(f) Fraud and risk identification.
+(g) Content moderation.
+(h) Security monitoring.
+
+5.3 The information used for such processes may include:
+
+(a) Professional qualifications and experience.
+(b) Service categories and selected skills.
+(c) Business Requirements.
+(d) Location and work preferences.
+(e) Profile verification status.
+(f) Assignment history and reviews.
+(g) Platform usage and interaction information.
+(h) Security and transaction information.
+
+5.4 Automated recommendations do not constitute a guarantee of suitability, competence or professional quality.
+
+5.5 The final decision to appoint a Professional rests with the Business User.
+
+5.6 RIGHTPRO may use automated systems to flag accounts, content or activities for review. Where appropriate, material adverse actions may be reviewed by authorised personnel.
+
+5.7 Users may contact RIGHTPRO through the designated privacy or grievance channel if they wish to raise a concern regarding the processing of their personal information or an automated recommendation.
+
+6. WHEN WE DISCLOSE PERSONAL INFORMATION
+
+RIGHTPRO may disclose personal information in the following circumstances:
+
+6.1 To Other Users
+
+Information may be shared with other Users where necessary for marketplace activities.
+
+For example:
+
+(a) A Professional's profile, qualifications, skills and service details may be visible to Business Users.
+(b) A Business Requirement may be shared with matched Professionals.
+(c) A selected Professional may receive relevant Business User and Assignment details.
+(d) Ratings and reviews may be displayed to other Users.
+
+The extent of information displayed will depend on Platform functionality, account settings, permissions and the purpose of the relevant interaction.
+
+6.2 To Technology and Service Providers
+
+We may share relevant information with service providers engaged for:
+
+(a) Hosting and cloud infrastructure.
+(b) Database management.
+(c) Identity verification.
+(d) OTP and communication services.
+(e) Email and messaging.
+(f) Payment processing.
+(g) AI and automated tools.
+(h) Cybersecurity and analytics.
+(i) Technical support and maintenance.
+
+Such providers may process information only to the extent required for the services they provide, subject to applicable contractual and legal safeguards.
+
+6.3 To Payment Service Providers and Financial Institutions
+
+Where a payment facility is used, relevant information may be shared with payment gateways, banks and other authorised payment service providers for transaction processing, reconciliation, fraud prevention and refunds.
+
+6.4 To Professional Advisers
+
+We may disclose relevant information to our lawyers, chartered accountants, auditors, consultants, insurers and other professional advisers where reasonably necessary.
+
+6.5 To Government and Regulatory Authorities
+
+We may disclose personal information where required or permitted by law, including to:
+
+(a) Courts and tribunals.
+(b) Government departments.
+(c) Tax authorities.
+(d) Law enforcement agencies.
+(e) Regulatory authorities.
+(f) Other competent statutory bodies.
+
+6.6 Business Transfers
+
+In connection with a merger, restructuring, acquisition, sale or transfer of business or assets, relevant information may be transferred subject to applicable law and appropriate safeguards.
+
+6.7 No Unauthorised Sale of Personal Data
+
+RIGHTPRO does not intend to sell personal data of Users to third parties for their independent marketing purposes.
+
+Information may be shared for the operational, contractual, security and legal purposes described in this Policy.
+
+7. OVERSEAS DISCLOSURE AND CROSS-BORDER DATA TRANSFERS
+
+7.1 RIGHTPRO may use cloud hosting, AI, communication, analytics or other technology services provided by organisations operating outside India.
+
+7.2 Consequently, personal information may be processed or stored outside India, depending on the location of the relevant service provider and infrastructure.
+
+7.3 Such processing or transfer shall be subject to applicable Indian data protection laws, government restrictions and contractual safeguards.
+
+7.4 RIGHTPRO will take reasonable steps to ensure that third-party service providers are required to protect information in accordance with applicable contractual and legal requirements.
+
+7.5 Users should refer to the relevant third-party service provider's privacy policy for additional information about its data-processing practices.
+
+8. ACCESSING, CORRECTING AND CONTROLLING PERSONAL INFORMATION
+
+Subject to applicable law, Users may request access to or correction of personal information held by RIGHTPRO.
+
+8.1 Access and Correction
+
+Users may:
+
+(a) View and update profile information through their accounts.
+(b) Correct inaccurate contact or business details.
+(c) Update professional qualifications and service information.
+(d) Request correction of inaccurate personal information.
+(e) Request information about processing of their personal data, where legally available.
+
+8.2 Withdrawal of Consent
+
+Where processing is based on consent, Users may withdraw their consent through the available Platform facility or by contacting RIGHTPRO.
+
+Withdrawal of consent will not affect the lawfulness of processing carried out before such withdrawal.
+
+RIGHTPRO may be unable to provide certain services if the information necessary for those services is no longer available or cannot lawfully be processed.
+
+8.3 Account Deletion
+
+Users may request deletion or closure of their accounts through the prescribed process.
+
+Certain information may be retained where necessary for:
+
+(a) Legal and regulatory compliance.
+(b) Tax and accounting records.
+(c) Contractual obligations.
+(d) Fraud prevention.
+(e) Security investigations.
+(f) Dispute resolution.
+(g) Establishment, exercise or defence of legal claims.
+
+8.4 Verification of Requests
+
+RIGHTPRO may request reasonable information to verify the identity and authority of a person submitting a privacy request.
+
+8.5 Rights and Grievances
+
+Users may exercise applicable privacy rights and submit grievances through the contact details provided in this Policy, subject to the applicable legal framework and its commencement provisions.
+
+9. DIRECT MARKETING AND COMMUNICATION PREFERENCES
+
+9.1 RIGHTPRO may send service-related and promotional communications through:
+
+(a) Email.
+(b) SMS.
+(c) WhatsApp.
+(d) In-app notifications.
+(e) Telephone, where appropriately permitted.
+
+9.2 Essential communications may include:
+
+(a) OTP and login verification.
+(b) Account security alerts.
+(c) Requirement and Proposal updates.
+(d) Assignment notifications.
+(e) Payment confirmations.
+(f) Subscription and renewal reminders.
+(g) Important policy changes.
+
+9.3 Promotional communications may include:
+
+(a) New service announcements.
+(b) Membership promotions.
+(c) Special offers.
+(d) Marketing campaigns.
+(e) Events and business updates.
+
+9.4 Users may opt out of promotional communications through the unsubscribe facility or by contacting RIGHTPRO.
+
+9.5 Opting out of promotional messages will not necessarily stop essential service-related or legally required communications.
+
+9.6 RIGHTPRO will respect applicable consent and communication requirements, including those governing commercial electronic communications.

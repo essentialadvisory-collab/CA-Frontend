@@ -55,37 +55,37 @@ function Navbar() {
         <div className={`navbar-right ${menuOpen ? "is-open" : ""}`}>
           <ul className="navbar-links">
             <li>
-              <a href="#home" onClick={() => setMenuOpen(false)}>
+              <a href="/#home" onClick={() => setMenuOpen(false)}>
                 Home
               </a>
             </li>
             <li>
-              <a href="#about-us" onClick={() => setMenuOpen(false)}>
+              <a href="/#about-us" onClick={() => setMenuOpen(false)}>
                 About Us
               </a>
             </li>
             <li>
-              <a href="#how-it-works" onClick={() => setMenuOpen(false)}>
+              <a href="/#how-it-works" onClick={() => setMenuOpen(false)}>
                 How It Works
               </a>
             </li>
             <li>
-              <a href="#explore-services" onClick={() => setMenuOpen(false)}>
+              <a href="/#explore-services" onClick={() => setMenuOpen(false)}>
                 Explore Services
               </a>
             </li>
             <li>
-              <a href="#why-rightpro" onClick={() => setMenuOpen(false)}>
+              <a href="/#why-rightpro" onClick={() => setMenuOpen(false)}>
                 Why RIGHTPRO
               </a>
             </li>
             <li>
-              <a href="#testimonials" onClick={() => setMenuOpen(false)}>
+              <a href="/#testimonials" onClick={() => setMenuOpen(false)}>
                 Testimonials
               </a>
             </li>
             <li>
-              <a href="#contact-us" onClick={() => setMenuOpen(false)}>
+              <a href="/#contact-us" onClick={() => setMenuOpen(false)}>
                 Contact Us
               </a>
             </li>
