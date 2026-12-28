@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Outlet, Navigate } from 'react-router-dom';
 import Navbar from './Components/Navbar';
 import ProtectedRoute from './Components/ProtectedRoute';
@@ -5,46 +6,49 @@ import AiChatbot from './Components/AiChatbot';
 import SeoManager from './seo/SeoManager';
 import Home from './Home';
 import Login, { BusinessLoginScreen, ProfessionalLoginScreen } from './Login';
-import AdminLoginPage from './pages/admin/AdminLoginPage';
-import AuthCallback from './pages/AuthCallback';
-import VerifyEmailPage from './pages/VerifyEmailPage';
-import ResetPasswordPage from './pages/ResetPasswordPage';
 import LegalPage from './pages/legal/LegalPage';
-import SupportPage from './pages/support/SupportPage';
-import AssistantPage from './pages/assistant/AssistantPage';
-import AdminSupportPage from './pages/admin/AdminSupportPage';
-import AccountSettingsPage from './pages/AccountSettingsPage';
-import MembershipPage from './pages/MembershipPage';
-import NotificationsPage from './pages/NotificationsPage';
-import ProDashboardPage from './pages/professional/ProDashboardPage';
-import OpportunitiesPage from './pages/professional/OpportunitiesPage';
-import MyBidsPage from './pages/professional/MyBidsPage';
-import ActiveProjectsPage from './pages/professional/ActiveProjectsPage';
-import MessagesPage from './pages/professional/MessagesPage';
-import ServicesSkillsPage from './pages/professional/ServicesSkillsPage';
-import EarningsPage from './pages/professional/EarningsPage';
-import ReviewsPage from './pages/professional/ReviewsPage';
-import ReportsPage from './pages/professional/ReportsPage';
-import HelpPage from './pages/professional/HelpPage';
-import ServiceProviderInquiryPage from './pages/professional/ServiceProviderInquiryPage';
-import BusinessDashboardPage from './pages/business/BusinessDashboardPage';
-import BusinessLayout from './pages/business/BusinessLayout';
-import MyRequirementsPage from './pages/business/MyRequirementsPage';
-import ProposalsPage from './pages/business/ProposalsPage';
-import EngagementsPage from './pages/business/EngagementsPage';
-import BusinessProfilePage from './pages/business/BusinessProfilePage';
+import { GuidePage, GuidesIndexPage, ServicePage, ServicesIndexPage } from './pages/public/ContentPages';
 import { getDashboardPathForRole, useAuth } from './context/AuthContext';
 import PostRequirementFlow from './pages/flows/PostRequirementFlow';
 import JoinProfessionalFlow from './pages/flows/JoinProfessionalFlow';
-import AdminDashboardPage from './pages/admin/AdminDashboardPage';
-import AdminKycPage from './pages/admin/AdminKycPage';
-import AdminUsersPage from './pages/admin/AdminUsersPage';
-import AdminCategoriesPage from './pages/admin/AdminCategoriesPage';
-import AdminRequirementsPage from './pages/admin/AdminRequirementsPage';
-import AdminProfileStrengthPage from './pages/admin/AdminProfileStrengthPage';
-import AdminAiAnalystPage from './pages/admin/AdminAiAnalystPage';
 import './styles/Portal.css';
 import './App.css';
+
+// Signed-in areas load on demand so public pages stay light and fast.
+const AdminLoginPage = lazy(() => import('./pages/admin/AdminLoginPage'));
+const AuthCallback = lazy(() => import('./pages/AuthCallback'));
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
+const SupportPage = lazy(() => import('./pages/support/SupportPage'));
+const AssistantPage = lazy(() => import('./pages/assistant/AssistantPage'));
+const AdminSupportPage = lazy(() => import('./pages/admin/AdminSupportPage'));
+const AccountSettingsPage = lazy(() => import('./pages/AccountSettingsPage'));
+const MembershipPage = lazy(() => import('./pages/MembershipPage'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const ProDashboardPage = lazy(() => import('./pages/professional/ProDashboardPage'));
+const OpportunitiesPage = lazy(() => import('./pages/professional/OpportunitiesPage'));
+const MyBidsPage = lazy(() => import('./pages/professional/MyBidsPage'));
+const ActiveProjectsPage = lazy(() => import('./pages/professional/ActiveProjectsPage'));
+const MessagesPage = lazy(() => import('./pages/professional/MessagesPage'));
+const ServicesSkillsPage = lazy(() => import('./pages/professional/ServicesSkillsPage'));
+const EarningsPage = lazy(() => import('./pages/professional/EarningsPage'));
+const ReviewsPage = lazy(() => import('./pages/professional/ReviewsPage'));
+const ReportsPage = lazy(() => import('./pages/professional/ReportsPage'));
+const HelpPage = lazy(() => import('./pages/professional/HelpPage'));
+const ServiceProviderInquiryPage = lazy(() => import('./pages/professional/ServiceProviderInquiryPage'));
+const BusinessDashboardPage = lazy(() => import('./pages/business/BusinessDashboardPage'));
+const BusinessLayout = lazy(() => import('./pages/business/BusinessLayout'));
+const MyRequirementsPage = lazy(() => import('./pages/business/MyRequirementsPage'));
+const ProposalsPage = lazy(() => import('./pages/business/ProposalsPage'));
+const EngagementsPage = lazy(() => import('./pages/business/EngagementsPage'));
+const BusinessProfilePage = lazy(() => import('./pages/business/BusinessProfilePage'));
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
+const AdminKycPage = lazy(() => import('./pages/admin/AdminKycPage'));
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
+const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage'));
+const AdminRequirementsPage = lazy(() => import('./pages/admin/AdminRequirementsPage'));
+const AdminProfileStrengthPage = lazy(() => import('./pages/admin/AdminProfileStrengthPage'));
+const AdminAiAnalystPage = lazy(() => import('./pages/admin/AdminAiAnalystPage'));
 
 function MainLayout() {
   return (
@@ -103,6 +107,7 @@ function App() {
   return (
     <>
       <SeoManager />
+      <Suspense fallback={<div className="route-loading" role="status" aria-label="Loading" />}>
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<HomeRoute />} />
@@ -115,6 +120,10 @@ function App() {
           <Route path="/terms-and-conditions" element={<LegalPage key="terms" docKey="terms-and-conditions" />} />
           <Route path="/privacy-policy" element={<LegalPage key="privacy" docKey="privacy-policy" />} />
           <Route path="/user-agreement" element={<LegalPage key="agreement" docKey="user-agreement" />} />
+          <Route path="/services" element={<ServicesIndexPage />} />
+          <Route path="/services/:slug" element={<ServicePage />} />
+          <Route path="/guides" element={<GuidesIndexPage />} />
+          <Route path="/guides/:slug" element={<GuidePage />} />
           {/* AI-guided public flows: describe first, sign up at the end */}
           <Route path="/join-professional" element={<JoinProfessionalFlow />} />
         </Route>
@@ -275,6 +284,7 @@ function App() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
       <AiChatbot />
     </>
   );

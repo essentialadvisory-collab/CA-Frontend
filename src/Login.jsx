@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiClientError, authApi, utilsApi } from './lib/api';
-import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { isSupabaseConfigured, getSupabase } from './lib/supabase';
 import { getDashboardPathForRole, useAuth } from './context/AuthContext';
 import PasswordChecklist from './Components/PasswordChecklist';
 import AccountLockedNotice from './Components/AccountLockedNotice';
@@ -164,7 +164,7 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
 
   const handleOAuthSignIn = async (key) => {
     const provider = OAUTH_PROVIDERS[key];
-    if (!isSupabaseConfigured || !supabase) {
+    if (!isSupabaseConfigured) {
       setErrorMsg(`${provider.name} Sign-In is not configured.`);
       return;
     }
@@ -181,6 +181,7 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
     if (nextPath) localStorage.setItem('rightpro_oauth_next', nextPath);
     else localStorage.removeItem('rightpro_oauth_next');
     try {
+      const supabase = await getSupabase();
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider.id,
         options: { redirectTo: `${window.location.origin}/auth/callback` },

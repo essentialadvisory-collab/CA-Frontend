@@ -1,6 +1,6 @@
 # RightPro
 
-> RightPro (also written RIGHTPRO) is India's B2B marketplace for experienced professionals. Businesses post a requirement, experienced Chartered Accountants (CAs), Company Secretaries (CSs), lawyers and consultants send proposals, and the business compares them and hires the right professional. Tagline: "Right Professional. Right Requirement. Right Connection." RightPro is a platform of Business Advisory Solutions Private Limited, India. Website: https://www.rightpro.co
+> RightPro (also written RIGHTPRO) is India's B2B marketplace for experienced professionals. Businesses post a requirement, experienced Chartered Accountants (CAs), Company Secretaries (CSs), lawyers and consultants send proposals, and the business compares them and hires the right professional. Tagline: "Right Professional. Right Requirement. Right Connection." RightPro is a platform of Business Advisory Solutions Private Limited (CIN U74999MH2018PTC306002), registered office in Bhuleshwar, Mumbai – 400002, Maharashtra, India. Website: https://www.rightpro.co
 
 ## For businesses (service receivers)
 
@@ -16,14 +16,24 @@
 
 ## Service categories
 
-- Tax & GST Consulting: GST registration, returns and notices, income tax, audit.
-- Legal Services: legal advisory, contracts, disputes.
-- Company Registration: company, LLP and partnership incorporation; secretarial compliance.
-- Funding & Finance: business funding, loans, valuations, financial planning.
-- HR & Recruitment: hiring, payroll, HR policies.
-- IT & Technology: software, websites, technology consulting.
-- Business Consulting: strategy, operations, growth advisory.
-- Marketing & Branding: brand, digital marketing, promotion.
+- [All services](https://www.rightpro.co/services)
+- [Tax & GST Consulting](https://www.rightpro.co/services/tax-gst-consulting): GST registration, returns and notices, income tax, TDS, audit.
+- [Legal Services](https://www.rightpro.co/services/legal-services): contracts, legal notices, disputes, trademarks.
+- [Company Registration](https://www.rightpro.co/services/company-registration): Private Limited, LLP and OPC incorporation; annual ROC compliance.
+- [Funding & Finance](https://www.rightpro.co/services/funding-finance): business loans, project reports, valuation, virtual CFO.
+- [HR & Recruitment](https://www.rightpro.co/services/hr-recruitment): recruitment, payroll, PF/ESI compliance, HR policies.
+- [IT & Technology](https://www.rightpro.co/services/it-technology): websites, custom software, ERP, cloud, cybersecurity.
+- [Business Consulting](https://www.rightpro.co/services/business-consulting): strategy, operations, market research, startup advisory.
+- [Marketing & Branding](https://www.rightpro.co/services/marketing-branding): branding, digital marketing, SEO, social media.
+
+## Guides
+
+- [How to Reply to a GST Notice](https://www.rightpro.co/guides/how-to-reply-to-gst-notice)
+- [GST Registration in India](https://www.rightpro.co/guides/gst-registration-guide)
+- [Private Limited vs LLP vs OPC](https://www.rightpro.co/guides/private-limited-vs-llp-vs-opc)
+- [How to Register a Private Limited Company in India](https://www.rightpro.co/guides/how-to-register-a-company-in-india)
+- [Annual ROC Compliance Checklist](https://www.rightpro.co/guides/annual-roc-compliance-checklist)
+- [How to Choose the Right Chartered Accountant](https://www.rightpro.co/guides/how-to-choose-a-ca)
 
 ## Trust and security
 

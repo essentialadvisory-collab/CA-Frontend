@@ -1,4 +1,4 @@
-import { isSupabaseConfigured, supabase } from './supabase';
+import { isSupabaseConfigured, getSupabase } from './supabase';
 
 // LinkedIn sign-in must also be enabled in Supabase (provider "LinkedIn (OIDC)").
 export const LINKEDIN_ENABLED = import.meta.env.VITE_ENABLE_LINKEDIN === 'true';
@@ -9,7 +9,8 @@ export const LINKEDIN_ENABLED = import.meta.env.VITE_ENABLE_LINKEDIN === 'true';
  * The user's RightPro session is untouched.
  */
 export async function startLinkedInConnect(returnPath) {
-  if (!LINKEDIN_ENABLED || !isSupabaseConfigured || !supabase) {
+  const supabase = LINKEDIN_ENABLED && isSupabaseConfigured ? await getSupabase() : null;
+  if (!supabase) {
     throw new Error('LinkedIn verification is not available yet.');
   }
   localStorage.setItem('rightpro_oauth_intent', 'link_linkedin');

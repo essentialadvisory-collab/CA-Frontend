@@ -1,24 +1,116 @@
 {
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/post-requirement", "destination": "/post-requirement.html" },
-    { "source": "/join-professional", "destination": "/join-professional.html" },
-    { "source": "/login", "destination": "/login.html" },
-    { "source": "/login/business", "destination": "/login/business.html" },
-    { "source": "/login/professional", "destination": "/login/professional.html" },
-    { "source": "/terms-and-conditions", "destination": "/terms-and-conditions.html" },
-    { "source": "/privacy-policy", "destination": "/privacy-policy.html" },
-    { "source": "/user-agreement", "destination": "/user-agreement.html" },
-    { "source": "/(.*)", "destination": "/app.html" }
+    {
+      "source": "/post-requirement",
+      "destination": "/post-requirement.html"
+    },
+    {
+      "source": "/join-professional",
+      "destination": "/join-professional.html"
+    },
+    {
+      "source": "/login",
+      "destination": "/login.html"
+    },
+    {
+      "source": "/login/business",
+      "destination": "/login/business.html"
+    },
+    {
+      "source": "/login/professional",
+      "destination": "/login/professional.html"
+    },
+    {
+      "source": "/terms-and-conditions",
+      "destination": "/terms-and-conditions.html"
+    },
+    {
+      "source": "/privacy-policy",
+      "destination": "/privacy-policy.html"
+    },
+    {
+      "source": "/user-agreement",
+      "destination": "/user-agreement.html"
+    },
+    {
+      "source": "/services",
+      "destination": "/services.html"
+    },
+    {
+      "source": "/services/tax-gst-consulting",
+      "destination": "/services/tax-gst-consulting.html"
+    },
+    {
+      "source": "/services/legal-services",
+      "destination": "/services/legal-services.html"
+    },
+    {
+      "source": "/services/company-registration",
+      "destination": "/services/company-registration.html"
+    },
+    {
+      "source": "/services/funding-finance",
+      "destination": "/services/funding-finance.html"
+    },
+    {
+      "source": "/services/hr-recruitment",
+      "destination": "/services/hr-recruitment.html"
+    },
+    {
+      "source": "/services/it-technology",
+      "destination": "/services/it-technology.html"
+    },
+    {
+      "source": "/services/business-consulting",
+      "destination": "/services/business-consulting.html"
+    },
+    {
+      "source": "/services/marketing-branding",
+      "destination": "/services/marketing-branding.html"
+    },
+    {
+      "source": "/guides",
+      "destination": "/guides.html"
+    },
+    {
+      "source": "/guides/how-to-reply-to-gst-notice",
+      "destination": "/guides/how-to-reply-to-gst-notice.html"
+    },
+    {
+      "source": "/guides/gst-registration-guide",
+      "destination": "/guides/gst-registration-guide.html"
+    },
+    {
+      "source": "/guides/private-limited-vs-llp-vs-opc",
+      "destination": "/guides/private-limited-vs-llp-vs-opc.html"
+    },
+    {
+      "source": "/guides/how-to-register-a-company-in-india",
+      "destination": "/guides/how-to-register-a-company-in-india.html"
+    },
+    {
+      "source": "/guides/annual-roc-compliance-checklist",
+      "destination": "/guides/annual-roc-compliance-checklist.html"
+    },
+    {
+      "source": "/guides/how-to-choose-a-ca",
+      "destination": "/guides/how-to-choose-a-ca.html"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/app.html"
+    }
   ],
   "headers": [
     {
-      "source": "/app.html",
-      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
-    },
-    {
       "source": "/(robots.txt|llms.txt|sitemap.xml)",
-      "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600" }]
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
     }
   ]
 }

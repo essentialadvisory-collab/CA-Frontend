@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiClientError, authApi } from '../lib/api';
-import { isSupabaseConfigured, supabase } from '../lib/supabase';
+import { getSupabase } from '../lib/supabase';
 import { getDashboardPathForRole, useAuth } from '../context/AuthContext';
 import '../Login.css';
 
@@ -25,7 +25,8 @@ export default function AuthCallback() {
     let isMounted = true;
 
     async function runExchange() {
-      if (!isSupabaseConfigured || !supabase) {
+      const supabase = await getSupabase();
+      if (!supabase) {
         throw new Error('Social sign-in is not configured on the frontend yet.');
       }
 

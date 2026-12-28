@@ -1,5 +1,7 @@
 // One source of truth for page titles, descriptions and indexing rules.
 // Used by the browser (SeoManager) and by the build-time prerender (scripts/prerender.mjs).
+import { SERVICES } from '../content/services';
+import { GUIDES } from '../content/guides';
 
 export const SITE_URL = 'https://www.rightpro.co';
 export const SITE_NAME = 'RightPro';
@@ -11,7 +13,7 @@ const DEFAULT_DESCRIPTION =
 // Public pages: prerendered at build time and listed in the sitemap when `sitemap` is set.
 export const PUBLIC_ROUTES = {
   '/': {
-    title: 'RightPro — Hire CAs, CSs, Lawyers & Consultants | B2B Marketplace India',
+    title: 'RightPro — Hire CAs, CSs, Lawyers & Consultants in India',
     description: DEFAULT_DESCRIPTION,
     sitemap: { priority: '1.0', changefreq: 'weekly' },
   },
@@ -58,6 +60,40 @@ export const PUBLIC_ROUTES = {
     sitemap: { priority: '0.3', changefreq: 'yearly' },
   },
 };
+
+PUBLIC_ROUTES['/services'] = {
+  kind: 'services-hub',
+  title: 'Business Services — CA, CS, Legal, Tax & More | RightPro',
+  description:
+    'Explore the professional services businesses hire on RightPro: tax and GST, legal, company registration, funding, HR, IT, consulting and marketing. Post a requirement and compare proposals.',
+  sitemap: { priority: '0.9', changefreq: 'monthly' },
+};
+for (const service of SERVICES) {
+  PUBLIC_ROUTES[`/services/${service.slug}`] = {
+    kind: 'service',
+    slug: service.slug,
+    title: service.title,
+    description: service.description,
+    sitemap: { priority: '0.8', changefreq: 'monthly' },
+  };
+}
+PUBLIC_ROUTES['/guides'] = {
+  kind: 'guides-hub',
+  title: 'Business Compliance Guides for India | RightPro',
+  description:
+    'Plain-English guides for Indian businesses on GST notices and registration, company and LLP registration, annual ROC compliance and choosing the right CA.',
+  sitemap: { priority: '0.8', changefreq: 'weekly' },
+};
+for (const guide of GUIDES) {
+  PUBLIC_ROUTES[`/guides/${guide.slug}`] = {
+    kind: 'guide',
+    slug: guide.slug,
+    title: guide.title,
+    description: guide.description,
+    lastmod: guide.updated,
+    sitemap: { priority: '0.7', changefreq: 'monthly' },
+  };
+}
 
 const PRIVATE_META = {
   title: 'RightPro',
@@ -116,3 +152,16 @@ export const SOCIAL_LINKS = [
     sameAs: 'https://www.google.com/search?kgmid=/g/11p82lv8pc',
   },
 ];
+
+// Company details as published in the legal documents.
+export const COMPANY = {
+  legalName: 'Business Advisory Solutions Private Limited',
+  cin: 'U74999MH2018PTC306002',
+  address: {
+    streetAddress: 'The Jai Hind Estate, Building No. 1, Office No. 3, 2nd Floor, Dr. A. M. Road, Bhuleshwar',
+    addressLocality: 'Mumbai',
+    addressRegion: 'Maharashtra',
+    postalCode: '400002',
+    addressCountry: 'IN',
+  },
+};

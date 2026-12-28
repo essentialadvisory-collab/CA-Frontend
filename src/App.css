@@ -1,0 +1,5 @@
+
+/* Shown for a moment while a signed-in page loads */
+.route-loading {
+  min-height: 60vh;
+}

@@ -23,7 +23,10 @@ globalThis.localStorage ??= memoryStorage();
 globalThis.sessionStorage ??= memoryStorage();
 
 const ssr = await import(pathToFileURL(join(ssrDir, 'prerender-entry.js')).href);
-const { render, PUBLIC_ROUTES, getRouteMeta, FAQS, SOCIAL_LINKS, SITE_URL, SITE_NAME, DEFAULT_IMAGE } = ssr;
+const {
+  render, PUBLIC_ROUTES, getRouteMeta, FAQS, SOCIAL_LINKS, COMPANY, SITE_URL, SITE_NAME, DEFAULT_IMAGE,
+  SERVICES, SERVICES_BY_SLUG, GUIDES, GUIDES_BY_SLUG, GUIDES_AUTHOR,
+} = ssr;
 
 const template = await readFile(join(dist, 'index.html'), 'utf8');
 
@@ -40,7 +43,9 @@ const organization = {
   '@id': ORG_ID,
   name: SITE_NAME,
   alternateName: 'RIGHTPRO',
-  legalName: 'Business Advisory Solutions Private Limited',
+  legalName: COMPANY.legalName,
+  identifier: { '@type': 'PropertyValue', propertyID: 'CIN', value: COMPANY.cin },
+  address: { '@type': 'PostalAddress', ...COMPANY.address },
   url: `${SITE_URL}/`,
   logo: { '@type': 'ImageObject', url: `${SITE_URL}/icon-512.png`, width: 512, height: 512 },
   image: DEFAULT_IMAGE,
@@ -65,16 +70,6 @@ const website = {
   publisher: { '@id': ORG_ID },
 };
 
-const SERVICES = [
-  ['Tax & GST Consulting', 'GST registration, returns and notices, income tax and audit support.'],
-  ['Legal Services', 'Legal advisory, contracts and business disputes.'],
-  ['Company Registration', 'Company, LLP and partnership incorporation and secretarial compliance.'],
-  ['Funding & Finance', 'Business funding, loans, valuations and financial planning.'],
-  ['HR & Recruitment', 'Hiring, payroll and HR policy support.'],
-  ['IT & Technology', 'Software, websites and technology consulting.'],
-  ['Business Consulting', 'Strategy, operations and growth advisory.'],
-  ['Marketing & Branding', 'Brand, digital marketing and promotion.'],
-];
 
 function structuredData(path, meta) {
   const page = {
@@ -102,9 +97,9 @@ function structuredData(path, meta) {
       hasOfferCatalog: {
         '@type': 'OfferCatalog',
         name: 'Professional services',
-        itemListElement: SERVICES.map(([name, description]) => ({
+        itemListElement: SERVICES.map((svc) => ({
           '@type': 'Offer',
-          itemOffered: { '@type': 'Service', name, description },
+          itemOffered: { '@type': 'Service', name: svc.name, description: svc.description, url: `${SITE_URL}/services/${svc.slug}` },
         })),
       },
     });
@@ -129,15 +124,76 @@ function structuredData(path, meta) {
       })),
     });
   } else {
+    const crumbs = [{ name: 'Home', item: `${SITE_URL}/` }];
+    const faqPage = (faqs) =>
+      faqs?.length && {
+        '@type': 'FAQPage',
+        '@id': `${meta.canonical}#faq`,
+        mainEntity: faqs.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
+      };
+
+    if (meta.kind === 'service') {
+      const svc = SERVICES_BY_SLUG[meta.slug];
+      crumbs.push({ name: 'Services', item: `${SITE_URL}/services` }, { name: svc.name, item: meta.canonical });
+      graph.push({
+        '@type': 'Service',
+        '@id': `${meta.canonical}#service`,
+        name: svc.name,
+        description: svc.description,
+        serviceType: svc.name,
+        url: meta.canonical,
+        provider: { '@id': ORG_ID },
+        areaServed: { '@type': 'Country', name: 'India' },
+        audience: { '@type': 'BusinessAudience', name: 'Businesses in India' },
+        hasOfferCatalog: {
+          '@type': 'OfferCatalog',
+          name: svc.name,
+          itemListElement: svc.includes.map((it) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: it.title, description: it.text } })),
+        },
+      });
+      graph.push(faqPage(svc.faqs));
+    } else if (meta.kind === 'guide') {
+      const g = GUIDES_BY_SLUG[meta.slug];
+      crumbs.push({ name: 'Guides', item: `${SITE_URL}/guides` }, { name: g.h1, item: meta.canonical });
+          graph.push({
+        '@type': 'Article',
+        '@id': `${meta.canonical}#article`,
+        headline: g.h1,
+        description: g.description,
+        abstract: g.answer,
+        datePublished: g.updated,
+        dateModified: g.updated,
+        inLanguage: 'en-IN',
+        mainEntityOfPage: { '@id': `${meta.canonical}#webpage` },
+        author: { '@type': 'Organization', name: GUIDES_AUTHOR, url: `${SITE_URL}/` },
+        publisher: { '@id': ORG_ID },
+        image: DEFAULT_IMAGE,
+        about: SERVICES_BY_SLUG[g.service] ? { '@type': 'Thing', name: SERVICES_BY_SLUG[g.service].name } : undefined,
+      });
+      graph.push(faqPage(g.faqs));
+    } else if (meta.kind === 'services-hub' || meta.kind === 'guides-hub') {
+      const isServices = meta.kind === 'services-hub';
+      crumbs.push({ name: isServices ? 'Services' : 'Guides', item: meta.canonical });
+      page['@type'] = 'CollectionPage';
+      graph.push({
+        '@type': 'ItemList',
+        '@id': `${meta.canonical}#list`,
+        itemListElement: (isServices ? SERVICES : GUIDES).map((x, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          name: isServices ? x.name : x.h1,
+          url: `${SITE_URL}/${isServices ? 'services' : 'guides'}/${x.slug}`,
+        })),
+      });
+    } else {
+      crumbs.push({ name: meta.title.split(' | ')[0].split(' — ')[0], item: meta.canonical });
+    }
     graph.push({
       '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-        { '@type': 'ListItem', position: 2, name: meta.title.split(' | ')[0].split(' — ')[0], item: meta.canonical },
-      ],
+      itemListElement: crumbs.map((c, i) => ({ '@type': 'ListItem', position: i + 1, ...c })),
     });
   }
-  return jsonLd({ '@context': 'https://schema.org', '@graph': graph });
+  return jsonLd({ '@context': 'https://schema.org', '@graph': graph.filter(Boolean) });
 }
 
 function withHead(html, meta, extraHead) {
@@ -161,6 +217,13 @@ const outFile = (path) => (path === '/' ? join(dist, 'index.html') : join(dist, 
 const shellMeta = getRouteMeta('/__app');
 await writeFile(join(dist, 'app.html'), withHead(template, { ...shellMeta, canonical: null }, ''));
 
+// Vercel serves each prerendered page through an explicit rewrite; a missing one would hide the page.
+const vercel = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
+const rewritten = new Set(vercel.rewrites.map((r) => r.source));
+for (const path of Object.keys(PUBLIC_ROUTES)) {
+  if (path !== '/' && !rewritten.has(path)) throw new Error(`prerender: vercel.json has no rewrite for ${path}`);
+}
+
 const rendered = [];
 for (const path of Object.keys(PUBLIC_ROUTES)) {
   const meta = getRouteMeta(path);
@@ -180,7 +243,7 @@ const urls = Object.entries(PUBLIC_ROUTES)
   .filter(([, m]) => m.sitemap)
   .map(([path, m]) => `  <url>
     <loc>${SITE_URL}${path}</loc>
-    <lastmod>${today}</lastmod>
+    <lastmod>${m.lastmod || today}</lastmod>
     <changefreq>${m.sitemap.changefreq}</changefreq>
     <priority>${m.sitemap.priority}</priority>
   </url>`);

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import "./LandingSections.css";
-import { FAQS, SOCIAL_LINKS } from "../seo/routeMeta";
+import { COMPANY, FAQS, SOCIAL_LINKS } from "../seo/routeMeta";
+import { SERVICE_SLUG_BY_ID } from "../content/services";
 
 const SERVICES = [
   { id: "tax", title: "Tax & GST Consulting", icon: "tax" },
@@ -232,7 +233,7 @@ function LandingSections() {
             <h2 className="fp-section-title">
               Explore Key <span className="fp-gold">Professional Services</span>
             </h2>
-            <Link to="/post-requirement" className="fp-view-all-link">
+            <Link to="/services" className="fp-view-all-link">
               View all services →
             </Link>
           </div>
@@ -241,7 +242,7 @@ function LandingSections() {
             {SERVICES.map((service) => (
               <Link
                 key={service.id}
-                to={`/post-requirement?q=${encodeURIComponent(`I need help with ${service.title}: `)}`}
+                to={`/services/${SERVICE_SLUG_BY_ID[service.id]}`}
                 className="fp-service-card"
               >
                 <span className="fp-service-icon" aria-hidden="true">
@@ -398,7 +399,8 @@ function LandingSections() {
               <ul>
                 <li><a href="#about-us">About Us</a></li>
                 <li><a href="#how-it-works">How It Works</a></li>
-                <li><a href="#explore-services">Explore Services</a></li>
+                <li><Link to="/services">Services</Link></li>
+                <li><Link to="/guides">Business Guides</Link></li>
                 <li><a href="#why-rightpro">Why RIGHTPRO</a></li>
               </ul>
             </div>
@@ -441,6 +443,12 @@ function LandingSections() {
               <p className="fp-footer-copy">
                 © 2026 RIGHTPRO | A platform of Business Advisory Solutions Private Limited.
               </p>
+              <address className="fp-footer-address">
+                Registered office: {COMPANY.address.streetAddress}, {COMPANY.address.addressLocality} –{" "}
+                {COMPANY.address.postalCode}, {COMPANY.address.addressRegion}, India
+                <br />
+                CIN: {COMPANY.cin}
+              </address>
             </div>
           </div>
         </div>

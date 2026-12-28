@@ -54,9 +54,9 @@ function Navbar() {
               </a>
             </li>
             <li>
-              <a href="/#explore-services" onClick={() => setMenuOpen(false)}>
-                Explore Services
-              </a>
+              <Link to="/services" onClick={() => setMenuOpen(false)}>
+                Services
+              </Link>
             </li>
             <li>
               <a href="/#why-rightpro" onClick={() => setMenuOpen(false)}>
@@ -64,9 +64,9 @@ function Navbar() {
               </a>
             </li>
             <li>
-              <a href="/#testimonials" onClick={() => setMenuOpen(false)}>
-                Testimonials
-              </a>
+              <Link to="/guides" onClick={() => setMenuOpen(false)}>
+                Guides
+              </Link>
             </li>
             <li>
               <a href="/#contact-us" onClick={() => setMenuOpen(false)}>
