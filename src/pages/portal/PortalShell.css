@@ -1,6 +1,6 @@
 /*
- * Portal shell layout (business + professional): floating rail sidebar that the user expands
- * or collapses (the page content always moves aside, never sits under it), floating topbar card with search, quick stats and an
+ * Portal shell layout (business + professional): floating rail sidebar that opens on hover
+ * or when pinned (the page content always moves aside, never sits under it), floating topbar card with search, quick stats and an
  * account menu. Colours come from the existing RightPro navy/gold tokens in BusinessPortal.css.
  */
 .ps-shell {
@@ -120,8 +120,11 @@
   background: var(--bp-gold-soft);
   border: 1px solid #f1e3c4;
 }
+/* The page title keeps its width (up to a cap); the search box gives up space first. */
 .ps-title {
   min-width: 0;
+  flex-shrink: 0;
+  max-width: 320px;
 }
 .ps-title span {
   font-size: 0.7rem;
@@ -135,11 +138,15 @@
   text-overflow: ellipsis;
 }
 .ps-title strong {
+  display: block;
   font-size: 1.18rem;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ps-actions {
   gap: 10px;
+  min-width: 0;
 }
 
 /* Search */
@@ -149,6 +156,8 @@
   align-items: center;
   gap: 8px;
   width: 300px;
+  min-width: 170px;
+  flex-shrink: 1;
   height: 46px;
   box-sizing: border-box;
   padding: 0 8px 0 14px;
@@ -434,58 +443,49 @@
   border-radius: 18px;
 }
 
-/* ---------- Desktop rail: collapsed unless the user expanded it ---------- */
-.ps-rail-toggle {
-  display: none;
-}
-.ps-collapse .ps-icon svg {
-  transition: transform 0.22s ease;
-}
-.ps-shell:not(.is-expanded) .ps-collapse .ps-icon svg {
-  transform: rotate(180deg);
-}
+/* ---------- Desktop rail ----------
+   Collapsed to icons until the pointer is over it (or keyboard focus is in it), or it's pinned.
+   While it's open the page content moves aside instead of sitting under it; :has() does this in
+   CSS alone. Browsers without :has() keep the full-width margin, so content is never covered. */
 @media (min-width: 901px) {
-  .ps-rail-toggle {
-    display: inline-flex;
-  }
-  .ps-shell:not(.is-expanded) .ps-main {
+  .ps-shell:not(.is-pinned):not(:has(.ps-sidebar:hover, .ps-sidebar :focus-visible)) .ps-main {
     margin-left: calc(var(--ps-rail) + var(--ps-gap) * 2);
   }
-  .ps-shell:not(.is-expanded) .ps-sidebar {
+  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:has(:focus-visible)) {
     width: var(--ps-rail);
   }
-  .ps-shell:not(.is-expanded) .ps-sidebar .ps-label,
-  .ps-shell:not(.is-expanded) .ps-sidebar .ps-promo {
+  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:has(:focus-visible)) .ps-label,
+  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:has(:focus-visible)) .ps-promo {
     display: none;
   }
-  .ps-shell:not(.is-expanded) .ps-sidebar .ps-icon-dot {
+  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:has(:focus-visible)) .ps-icon-dot {
     display: block;
   }
-  .ps-shell:not(.is-expanded) .ps-sidebar .bp-nav-heading {
+  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:has(:focus-visible)) .bp-nav-heading {
     height: 1px;
     padding: 0;
     margin: 4px 12px 8px;
     background: rgba(255, 255, 255, 0.1);
   }
-  .ps-shell:not(.is-expanded) .ps-sidebar .bp-nav-link,
-  .ps-shell:not(.is-expanded) .ps-sidebar .bp-switch,
-  .ps-shell:not(.is-expanded) .ps-sidebar .bp-post-btn {
+  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:has(:focus-visible)) .bp-nav-link,
+  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:has(:focus-visible)) .bp-switch,
+  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:has(:focus-visible)) .bp-post-btn {
     justify-content: center;
     padding-left: 0;
     padding-right: 0;
   }
-  .ps-shell:not(.is-expanded) .ps-sidebar .bp-me {
+  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:has(:focus-visible)) .bp-me {
     justify-content: center;
     padding: 6px 0;
     background: transparent;
     border-color: transparent;
   }
-  .ps-shell:not(.is-expanded) .ps-sidebar .ps-brand {
+  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:has(:focus-visible)) .ps-brand {
     justify-content: center;
     padding-left: 0;
     padding-right: 0;
   }
-  .ps-shell:not(.is-expanded) .ps-sidebar .bp-nav-link.is-active {
+  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:has(:focus-visible)) .bp-nav-link.is-active {
     box-shadow: none;
     background: rgba(212, 162, 62, 0.2);
   }

@@ -156,7 +156,6 @@ const ICONS = {
     </>
   ),
   chevron: <path d="M7 10l5 5 5-5" {...STROKE} />,
-  collapse: <path d="M11 7l-5 5 5 5M18 7l-5 5 5 5" {...STROKE} />,
   sparkle: (
     <>
       <path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z" {...STROKE} />
