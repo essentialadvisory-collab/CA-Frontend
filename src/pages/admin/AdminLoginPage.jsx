@@ -47,7 +47,7 @@ export default function AdminLoginPage() {
     <div className="admin-login-page">
       <div className="admin-login-topbar">
         <Link to="/" className="admin-login-brand">
-          <span>RIGHTPRO</span>
+          <img src="/brand/rightpro-logo-light.png" alt="RightPro" width="150" height="30" />
         </Link>
         <Link to="/" className="admin-login-back">
           ← Back to Site

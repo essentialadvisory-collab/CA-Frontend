@@ -20,6 +20,12 @@
   margin-bottom: 18px;
 }
 
+.admin-login-brand img {
+  display: block;
+  height: 30px;
+  width: auto;
+}
+
 .admin-login-brand {
   display: inline-flex;
   align-items: center;

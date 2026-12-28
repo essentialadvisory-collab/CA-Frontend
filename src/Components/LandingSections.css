@@ -477,17 +477,12 @@
   margin-bottom: 10px;
 }
 
-.fp-footer-logo svg {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-}
-
-.fp-footer-logo strong {
+.fp-footer-logo img {
   display: block;
-  color: #ffffff;
-  font-size: 1.1rem;
-  letter-spacing: 0.04em;
+  align-self: flex-start;
+  height: 30px;
+  width: auto;
+  margin-bottom: 6px;
 }
 
 .fp-footer-logo span {

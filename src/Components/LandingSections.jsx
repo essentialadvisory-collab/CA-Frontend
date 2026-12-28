@@ -338,15 +338,8 @@ function LandingSections() {
           <div className="fp-footer-grid">
             <div className="fp-footer-brand">
               <div className="fp-footer-logo">
-                <svg viewBox="0 0 40 40" fill="none" aria-hidden="true">
-                  <path
-                    d="M8 6H23C29.075 6 33 9.7 33 15.2C33 19.6 30.2 22.8 25.8 23.9L33.5 34H26.2L19.4 24.4H14.5V34H8V6ZM14.5 11.4V19.2H22.4C25.2 19.2 26.8 17.7 26.8 15.3C26.8 12.9 25.2 11.4 22.4 11.4H14.5Z"
-                    fill="#D4A24C"
-                  />
-                  <path d="M8 6H14.5V34H8V6Z" fill="#FFFFFF" />
-                </svg>
                 <div>
-                  <strong>RIGHTPRO</strong>
+                  <img src="/brand/rightpro-logo-light.png" alt="RightPro" width="150" height="30" />
                   <span>A Platform for Every Professional</span>
                 </div>
               </div>

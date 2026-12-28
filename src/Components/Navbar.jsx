@@ -16,24 +16,8 @@ function Navbar() {
     <header className="navbar-wrapper">
       <nav className="navbar" aria-label="Main navigation">
         <Link to="/" className="navbar-brand" onClick={() => setMenuOpen(false)}>
-          <svg
-            className="navbar-logo-icon"
-            viewBox="0 0 40 40"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden="true"
-          >
-            <path
-              d="M8 6H23C29.075 6 33 9.7 33 15.2C33 19.6 30.2 22.8 25.8 23.9L33.5 34H26.2L19.4 24.4H14.5V34H8V6ZM14.5 11.4V19.2H22.4C25.2 19.2 26.8 17.7 26.8 15.3C26.8 12.9 25.2 11.4 22.4 11.4H14.5Z"
-              fill="#0B1D3A"
-            />
-            <path
-              d="M8 6H14.5V34H8V6Z"
-              fill="#C89B3C"
-            />
-          </svg>
           <div className="navbar-brand-text">
-            <span className="navbar-brand-name">RIGHTPRO</span>
+            <img className="navbar-logo" src="/brand/rightpro-logo.png" alt="RightPro" width="189" height="38" />
             <span className="navbar-brand-tagline">
               Right Professional. Right Requirement. Right Connection.
             </span>

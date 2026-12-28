@@ -128,15 +128,9 @@ export default function AdminLayout({ children }) {
       <aside className={`adm-sidebar ${sidebarOpen ? 'is-open' : ''}`}>
         <div className="adm-sidebar-top">
           <Link to="/admin/dashboard" className="adm-brand" onClick={() => setSidebarOpen(false)}>
-            <svg className="adm-brand-logo" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-              <path
-                d="M8 6H23C29.075 6 33 9.7 33 15.2C33 19.6 30.2 22.8 25.8 23.9L33.5 34H26.2L19.4 24.4H14.5V34H8V6ZM14.5 11.4V19.2H22.4C25.2 19.2 26.8 17.7 26.8 15.3C26.8 12.9 25.2 11.4 22.4 11.4H14.5Z"
-                fill="#FFFFFF"
-              />
-              <path d="M8 6H14.5V34H8V6Z" fill="#C89B3C" />
-            </svg>
+            <img className="adm-brand-logo" src="/brand/rightpro-mark-light.png" alt="" width="35" height="40" />
             <div>
-              <span className="adm-brand-title">RIGHTPRO</span>
+              <img className="adm-brand-word" src="/brand/rightpro-wordmark-light.png" alt="RightPro" width="122" height="18" />
               <span className="adm-brand-sub">ADMIN CONSOLE</span>
             </div>
           </Link>

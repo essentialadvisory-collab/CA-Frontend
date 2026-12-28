@@ -44,16 +44,17 @@
 }
 
 .adm-brand-logo {
-  width: 34px;
-  height: 34px;
+  display: block;
+  height: 38px;
+  width: auto;
   flex-shrink: 0;
 }
 
-.adm-brand-title {
+.adm-brand-word {
   display: block;
-  font-size: 1.05rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
+  height: 17px;
+  width: auto;
+  margin-bottom: 4px;
 }
 
 .adm-brand-sub {

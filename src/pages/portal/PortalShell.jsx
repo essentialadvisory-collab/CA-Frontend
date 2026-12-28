@@ -341,9 +341,9 @@ export default function PortalShell({
         aria-label={ariaLabel}
       >
         <Link to="/" className="bp-brand ps-brand" onClick={closeMenu} aria-label="RightPro home">
-          <span className="bp-brand-mark">R</span>
+          <img className="ps-brand-mark" src="/brand/rightpro-mark-light.png" alt="" width="35" height="40" />
           <span className="bp-brand-text ps-label">
-            RIGHTPRO
+            <img className="ps-brand-word" src="/brand/rightpro-wordmark-light.png" alt="RightPro" width="122" height="18" />
             <small>{workspaceLabel}</small>
           </span>
         </Link>
