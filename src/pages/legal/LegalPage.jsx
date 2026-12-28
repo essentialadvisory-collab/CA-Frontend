@@ -52,7 +52,6 @@ export default function LegalPage({ docKey }) {
   const contents = blocks.filter((b) => b.type === 'section' && b.num);
 
   useEffect(() => {
-    document.title = `${doc.label} | RIGHTPRO`;
     if (!window.location.hash) window.scrollTo(0, 0);
   }, [doc.label]);
 

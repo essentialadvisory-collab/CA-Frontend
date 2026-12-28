@@ -1,0 +1,49 @@
+# RightPro — https://www.rightpro.co
+# Public pages are open to search engines and AI assistants. Signed-in areas are private.
+
+User-agent: *
+Allow: /
+Disallow: /business/
+Disallow: /professional/
+Disallow: /admin
+Disallow: /login/admin
+Disallow: /settings
+Disallow: /support
+Disallow: /assistant
+Disallow: /notifications
+Disallow: /membership
+Disallow: /auth/
+Disallow: /verify-email
+Disallow: /reset-password
+Disallow: /app.html
+
+# AI search and answer engines are welcome on public pages.
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bingbot
+User-agent: DuckAssistBot
+User-agent: CCBot
+Allow: /
+Disallow: /business/
+Disallow: /professional/
+Disallow: /admin
+Disallow: /login/admin
+Disallow: /settings
+Disallow: /support
+Disallow: /assistant
+Disallow: /notifications
+Disallow: /membership
+Disallow: /auth/
+Disallow: /verify-email
+Disallow: /reset-password
+Disallow: /app.html
+
+Sitemap: https://www.rightpro.co/sitemap.xml

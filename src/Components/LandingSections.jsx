@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import "./LandingSections.css";
+import { FAQS } from "../seo/routeMeta";
 
 const SERVICES = [
   { id: "tax", title: "Tax & GST Consulting", icon: "tax" },
@@ -315,6 +316,32 @@ function LandingSections() {
         </div>
       </section>
 
+      {/* Frequently asked questions (also published as FAQPage structured data) */}
+      <section className="fp-section fp-faq-section" id="faqs" aria-labelledby="fp-faq-title">
+        <div className="fp-container">
+          <div className="fp-section-head-center">
+            <h2 className="fp-section-title" id="fp-faq-title">
+              Frequently Asked <span className="fp-gold">Questions</span>
+            </h2>
+            <p className="fp-section-subtitle">
+              Quick answers about hiring and working through RIGHTPRO.
+            </p>
+          </div>
+
+          <div className="fp-faq-list">
+            {FAQS.map((item, index) => (
+              <details key={item.q} className="fp-faq-item" open={index === 0}>
+                <summary>
+                  <h3>{item.q}</h3>
+                  <span className="fp-faq-toggle" aria-hidden="true" />
+                </summary>
+                <p>{item.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* Bottom CTA Banner */}
       <section className="fp-cta-section">
         <div className="fp-container">
@@ -361,7 +388,7 @@ function LandingSections() {
             <div className="fp-footer-col">
               <h4>Support</h4>
               <ul>
-                <li><a href="#how-it-works">FAQs</a></li>
+                <li><a href="#faqs">FAQs</a></li>
                 <li><a href="#contact-us">Contact Us</a></li>
                 <li><a href="#contact-us">Grievance Redressal</a></li>
               </ul>

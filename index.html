@@ -1,16 +1,21 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>RIGHTPRO — B2B Marketplace for Experienced Professionals</title>
+    <title>RightPro — Hire CAs, CSs, Lawyers &amp; Consultants | B2B Marketplace India</title>
     <meta
       name="description"
-      content="RightPro connects businesses with experienced Chartered Accountants, Company Secretaries, lawyers and consultants. Post a requirement and compare proposals from verified professionals."
+      content="RightPro is India's B2B marketplace for experienced professionals. Post a business requirement and compare proposals from Chartered Accountants, Company Secretaries, lawyers and consultants."
     />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="https://www.rightpro.co/" />
+    <meta name="application-name" content="RightPro" />
+    <meta name="apple-mobile-web-app-title" content="RightPro" />
 
-    <!-- Icons -->
+    <!-- Icons (Google Search uses a square icon that is a multiple of 48px) -->
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -20,21 +25,27 @@
     <!-- Link previews (WhatsApp, LinkedIn, X, Slack...) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="RightPro" />
-    <meta property="og:title" content="RIGHTPRO — B2B Marketplace for Experienced Professionals" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:title" content="RightPro — Hire CAs, CSs, Lawyers &amp; Consultants | B2B Marketplace India" />
     <meta
       property="og:description"
-      content="Post a requirement and compare proposals from verified CAs, CSs, lawyers and consultants."
+      content="Post a requirement and compare proposals from experienced CAs, CSs, lawyers and consultants."
     />
     <meta property="og:url" content="https://www.rightpro.co/" />
     <meta property="og:image" content="https://www.rightpro.co/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="RightPro logo" />
+    <meta property="og:image:alt" content="RightPro — B2B marketplace for experienced professionals" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://www.rightpro.co/og-image.png" />
+
+    <!-- Signed-in visitors are sent to their dashboard; don't flash the public page while the app loads. -->
+    <script>try{if(localStorage.getItem('rightpro_token'))document.documentElement.setAttribute('data-signed-in','')}catch(e){}</script>
+    <style>[data-signed-in] [data-prerendered]{visibility:hidden}</style>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>RightPro is India's B2B marketplace for experienced professionals. Please enable JavaScript to post a requirement or sign in.</noscript>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

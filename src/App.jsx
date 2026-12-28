@@ -2,6 +2,7 @@ import { Routes, Route, Outlet, Navigate } from 'react-router-dom';
 import Navbar from './Components/Navbar';
 import ProtectedRoute from './Components/ProtectedRoute';
 import AiChatbot from './Components/AiChatbot';
+import SeoManager from './seo/SeoManager';
 import Home from './Home';
 import Login, { BusinessLoginScreen, ProfessionalLoginScreen } from './Login';
 import AdminLoginPage from './pages/admin/AdminLoginPage';
@@ -101,6 +102,7 @@ function professionalRoute(element) {
 function App() {
   return (
     <>
+      <SeoManager />
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<HomeRoute />} />

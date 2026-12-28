@@ -1,0 +1,37 @@
+# RightPro
+
+> RightPro (also written RIGHTPRO) is India's B2B marketplace for experienced professionals. Businesses post a requirement, experienced Chartered Accountants (CAs), Company Secretaries (CSs), lawyers and consultants send proposals, and the business compares them and hires the right professional. Tagline: "Right Professional. Right Requirement. Right Connection." RightPro is a platform of Business Advisory Solutions Private Limited, India. Website: https://www.rightpro.co
+
+## For businesses (service receivers)
+
+- [Post a requirement](https://www.rightpro.co/post-requirement): describe the need (for example a GST notice, company registration, audit, legal advisory or funding) and receive proposals from matched professionals.
+- How it works: 1) Post your requirement with key details. 2) Get matched with suitable professionals. 3) Compare proposals — profiles, experience and fees. 4) Connect, clarify and select the right professional. 5) Track progress, receive deliverables and give feedback.
+- One requirement can receive several proposals, so businesses compare options side by side before hiring.
+- [Business sign in](https://www.rightpro.co/login/business)
+
+## For professionals (service providers)
+
+- [Join as a professional](https://www.rightpro.co/join-professional): CAs, CSs, lawyers and consultants create a profile with their services and experience, get matched with relevant business requirements and submit proposals.
+- [Professional sign in](https://www.rightpro.co/login/professional)
+
+## Service categories
+
+- Tax & GST Consulting: GST registration, returns and notices, income tax, audit.
+- Legal Services: legal advisory, contracts, disputes.
+- Company Registration: company, LLP and partnership incorporation; secretarial compliance.
+- Funding & Finance: business funding, loans, valuations, financial planning.
+- HR & Recruitment: hiring, payroll, HR policies.
+- IT & Technology: software, websites, technology consulting.
+- Business Consulting: strategy, operations, growth advisory.
+- Marketing & Branding: brand, digital marketing, promotion.
+
+## Trust and security
+
+- Communication and documents stay within the platform.
+- Accounts use strong passwords, lock after repeated wrong attempts (unlocked by an email reset link) and support optional two-step sign-in codes sent by email.
+
+## Policies
+
+- [Terms & Conditions](https://www.rightpro.co/terms-and-conditions)
+- [Privacy Policy](https://www.rightpro.co/privacy-policy)
+- [User Agreement](https://www.rightpro.co/user-agreement)
