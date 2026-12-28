@@ -4,6 +4,7 @@ import { ApiClientError, authApi, utilsApi } from './lib/api';
 import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { getDashboardPathForRole, useAuth } from './context/AuthContext';
 import PasswordChecklist from './Components/PasswordChecklist';
+import AccountLockedNotice from './Components/AccountLockedNotice';
 import { PASSWORD_HINT, passwordError } from './lib/passwordPolicy';
 import './Login.css';
 
@@ -95,6 +96,8 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
   const [pinLoading, setPinLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
+  // Set when the API reports the account is locked (3 wrong passwords): { email, message }
+  const [lock, setLock] = useState(null);
 
   const [showForgot, setShowForgot] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
@@ -218,7 +221,9 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
         navigate(nextPath || getDashboardPathForRole(res.user.role), { replace: true });
       }
     } catch (err) {
-      if (err instanceof ApiClientError) {
+      if (err instanceof ApiClientError && err.status === 423) {
+        setLock({ email: form.email.trim(), message: err.message });
+      } else if (err instanceof ApiClientError) {
         setErrorMsg(err.message);
         if (err.details) setFieldErrors(err.details);
       } else {
@@ -276,10 +281,14 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
             </button>
           </div>
 
-          {errorMsg && (
-            <div className="auth-alert" role="alert">
-              {errorMsg}
-            </div>
+          {mode === 'login' && lock && lock.email === form.email.trim() ? (
+            <AccountLockedNotice key={lock.email} email={lock.email} message={lock.message} />
+          ) : (
+            errorMsg && (
+              <div className="auth-alert" role="alert">
+                {errorMsg}
+              </div>
+            )
           )}
 
           {mode === 'register' && (

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ApiClientError } from '../../lib/api';
+import { ApiClientError, authApi } from '../../lib/api';
+import AccountLockedNotice from '../../Components/AccountLockedNotice';
 import { useAuth } from '../../context/AuthContext';
 import './AdminLoginPage.css';
 
@@ -13,6 +14,9 @@ export default function AdminLoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  // { email, message } once the API reports the account is locked after 3 wrong passwords
+  const [lock, setLock] = useState(null);
+  const [forgot, setForgot] = useState({ state: 'idle', text: '' });
 
   useEffect(() => {
     if (isAuthenticated && user?.role?.toLowerCase() === 'admin') {
@@ -33,13 +37,30 @@ export default function AdminLoginPage() {
       });
       navigate('/admin/dashboard', { replace: true });
     } catch (err) {
-      if (err instanceof ApiClientError) {
+      if (err instanceof ApiClientError && err.status === 423) {
+        setLock({ email: email.trim(), message: err.message });
+      } else if (err instanceof ApiClientError) {
         setErrorMsg(err.message);
       } else {
         setErrorMsg('Unable to reach authentication server. Please try again.');
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleForgot = async () => {
+    const target = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(target)) {
+      setForgot({ state: 'error', text: 'Enter your admin email above, then click "Forgot password?" again.' });
+      return;
+    }
+    setForgot({ state: 'sending', text: '' });
+    try {
+      const res = await authApi.forgotPassword(target);
+      setForgot({ state: 'sent', text: res.demoResetUrl ? `${res.message} Dev link: ${res.demoResetUrl}` : res.message });
+    } catch (err) {
+      setForgot({ state: 'error', text: err instanceof ApiClientError ? err.message : 'Could not send the link. Please try again.' });
     }
   };
 
@@ -102,10 +123,14 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        {errorMsg && (
-          <div className="admin-login-alert" role="alert">
-            {errorMsg}
-          </div>
+        {lock && lock.email === email.trim() ? (
+          <AccountLockedNotice key={lock.email} email={lock.email} message={lock.message} tone="dark" />
+        ) : (
+          errorMsg && (
+            <div className="admin-login-alert" role="alert">
+              {errorMsg}
+            </div>
+          )
         )}
 
         <form className="admin-login-form" onSubmit={handleSubmit}>
@@ -148,6 +173,17 @@ export default function AdminLoginPage() {
                 {showPassword ? 'Hide' : 'Show'}
               </button>
             </div>
+          </div>
+
+          <div className="admin-forgot">
+            <button type="button" className="admin-forgot-btn" onClick={handleForgot} disabled={forgot.state === 'sending'}>
+              {forgot.state === 'sending' ? 'Sending reset link…' : 'Forgot password?'}
+            </button>
+            {forgot.text && (
+              <p className={`admin-forgot-msg ${forgot.state === 'error' ? 'is-error' : ''}`} role="status">
+                {forgot.text}
+              </p>
+            )}
           </div>
 
           <button type="submit" className="admin-login-submit" disabled={submitting}>

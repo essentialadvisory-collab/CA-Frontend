@@ -209,3 +209,36 @@
   color: #94a3b8;
   text-align: center;
 }
+
+.admin-forgot {
+  margin-top: -6px;
+  text-align: right;
+}
+.admin-forgot-btn {
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  color: #e0b85c;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.admin-forgot-btn:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.admin-forgot-btn:focus-visible {
+  outline: 2px solid #e0b85c;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.admin-forgot-msg {
+  margin: 6px 0 0;
+  text-align: left;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: #a7f3d0;
+  word-break: break-word;
+}
+.admin-forgot-msg.is-error {
+  color: #fecaca;
+}
