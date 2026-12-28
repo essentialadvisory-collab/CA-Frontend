@@ -1229,3 +1229,35 @@
     align-items: flex-start;
   }
 }
+
+/* ---- KYC rejected pop-up ---- */
+.kyc-reject-dialog {
+  width: min(460px, 100%);
+  text-align: left;
+}
+.kyc-reject-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 10px;
+  border-radius: 50%;
+  background: #fdecec;
+  color: #b91c1c;
+  font-weight: 900;
+  font-size: 1.2rem;
+}
+.kyc-reject-dialog p {
+  margin: 6px 0;
+}
+.kyc-reject-remarks {
+  margin: 10px 0 12px;
+  padding: 12px 14px;
+  border-left: 4px solid #dc2626;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #7f1d1d;
+  font-weight: 600;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

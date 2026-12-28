@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   aiApi,
   ApiClientError,
@@ -99,6 +99,14 @@ export default function ServiceProviderInquiryPage() {
   const [showErrors, setShowErrors] = useState(false);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { hash } = useLocation();
+
+  // Deep link from the KYC-rejected pop-up / email: /professional/profile#kyc opens the upload section.
+  useEffect(() => {
+    if (loading || hash !== '#kyc') return undefined;
+    const t = setTimeout(() => scrollToSection(4), 150);
+    return () => clearTimeout(t);
+  }, [loading, hash]);
   const [saving, setSaving] = useState(false);
   const [suggesting, setSuggesting] = useState(false);
   const [listening, setListening] = useState(false);

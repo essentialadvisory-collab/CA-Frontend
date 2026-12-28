@@ -210,7 +210,8 @@ export default function AdminKycPage() {
               Reject KYC for {rejectModal.full_name}
             </h2>
             <p style={{ margin: '0 0 16px', fontSize: '0.88rem', color: '#64748b' }}>
-              Provide clear remarks so the professional knows what to fix and re-upload.
+              Provide clear remarks so the professional knows what to fix and re-upload. They see these remarks
+              exactly as written: in a pop-up when they next open RightPro, as a notification and by email.
             </p>
             <form onSubmit={handleRejectSubmit}>
               <div className="rp-form-field">
@@ -242,7 +243,7 @@ export default function AdminKycPage() {
                 <button
                   type="submit"
                   className="rp-btn-navy"
-                  disabled={actionId === rejectModal.user_id}
+                  disabled={actionId === rejectModal.user_id || rejectRemarks.trim().length < 3}
                 >
                   Confirm Reject
                 </button>

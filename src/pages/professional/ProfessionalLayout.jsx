@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { NavIcon } from '../business/portalUi';
 import PortalShell from '../portal/PortalShell';
+import KycRejectedPrompt from './KycRejectedPrompt';
 import { ACTIVE_PROJECT, isNewOpportunity, isPremium, useProData } from './proData';
 import { useSupportUnread } from '../support/supportMeta';
 import './ProPortal.css';
@@ -121,6 +122,11 @@ export default function ProfessionalLayout({ children }) {
       dense
     >
       {children}
+      <KycRejectedPrompt
+        userId={user?.id}
+        status={profile?.kyc_status ?? user?.profile?.kyc_status}
+        remarks={profile?.kyc_remarks ?? user?.profile?.kyc_remarks}
+      />
     </PortalShell>
   );
 }
