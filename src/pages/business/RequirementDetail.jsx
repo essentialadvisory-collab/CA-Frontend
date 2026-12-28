@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { getSignedDocumentUrl, proposalsApi, requirementsApi } from '../../lib/api';
 import { daysLeft, effectiveStatus, errorText, formatBudget, formatDate, formatINR } from './businessData';
-import { StatusPill } from './portalUi';
+import { Avatar, StatusPill } from './portalUi';
+import ProfessionalProfileModal from './ProfessionalProfileModal';
+import ProposalChatModal from '../portal/ProposalChatModal';
 
 /** Slide-over panel with a requirement's details, bids and matched professionals. */
 export default function RequirementDetail({ requirementId, onClose, onChanged }) {
@@ -55,13 +57,34 @@ export default function RequirementDetail({ requirementId, onClose, onChanged })
     }
   };
 
+
+  const req = detail?.requirement;
+  const [profileId, setProfileId] = useState(null);
+  const [chatProposal, setChatProposal] = useState(null);
+  const childOpen = Boolean(profileId || chatProposal);
+
   useEffect(() => {
+    // While the profile or chat pop-up is open, Escape closes only that pop-up.
+    if (childOpen) return undefined;
     const onKey = (e) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, childOpen]);
 
-  const req = detail?.requirement;
+  const postDraft = async () => {
+    setBusy('publish');
+    setError('');
+    try {
+      const res = await requirementsApi.publishRequirement(req.id);
+      setNotice(res.message || 'Requirement posted.');
+      if (res.requirement) setDetail((d) => ({ ...d, requirement: { ...d.requirement, ...res.requirement } }));
+      onChanged?.();
+    } catch (err) {
+      setError(errorText(err, 'Unable to post this requirement.'));
+    } finally {
+      setBusy('');
+    }
+  };
 
   const changeStatus = async (status) => {
     setBusy('status');
@@ -113,7 +136,7 @@ export default function RequirementDetail({ requirementId, onClose, onChanged })
   const left = req ? daysLeft(req.expires_at) : null;
 
   return (
-    <div className="bp-drawer-backdrop" role="presentation" onClick={onClose}>
+    <div className="bp-drawer-backdrop" role="presentation" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <aside
         className="bp-drawer"
         role="dialog"
@@ -180,20 +203,29 @@ export default function RequirementDetail({ requirementId, onClose, onChanged })
             )}
 
             <div className="bp-drawer-actions">
-              <label>
-                Status
-                <select value={req.status} onChange={(e) => changeStatus(e.target.value)} disabled={busy === 'status'}>
-                  <option value="open">Open</option>
-                  <option value="in_progress">In progress</option>
-                  <option value="completed">Completed</option>
-                  <option value="cancelled">Cancelled</option>
-                </select>
-              </label>
-              {(status === 'expired' || (left !== null && left <= 7)) && (
-                <button type="button" className="rp-btn-gold" onClick={renew} disabled={busy === 'renew'}>
-                  {busy === 'renew' ? 'Renewing…' : 'Renew for 30 days'}
+              {req.status === 'draft' ? (
+                <button type="button" className="rp-btn-gold" onClick={postDraft} disabled={busy === 'publish'}>
+                  {busy === 'publish' ? 'Posting…' : 'Post now'}
                 </button>
+              ) : (
+                <label>
+                  Status
+                  <select value={req.status} onChange={(e) => changeStatus(e.target.value)} disabled={busy === 'status'}>
+                    <option value="open">Open</option>
+                    <option value="in_progress">In progress</option>
+                    <option value="completed">Completed</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </label>
               )}
+              {req.status === 'open' && (status === 'expired' || (left !== null && left <= 7)) &&
+                (Number(req.renew_count) < 1 ? (
+                  <button type="button" className="rp-btn-gold" onClick={renew} disabled={busy === 'renew'}>
+                    {busy === 'renew' ? 'Renewing…' : 'Renew once (+30 days)'}
+                  </button>
+                ) : (
+                  <span className="bp-muted bp-small">Already renewed once. Post a new requirement to continue.</span>
+                ))}
               {req.document_path && (
                 <button type="button" className="rp-btn-outline" onClick={() => getSignedDocumentUrl(req.document_path)}>
                   View attached document
@@ -210,8 +242,11 @@ export default function RequirementDetail({ requirementId, onClose, onChanged })
               <div className="bp-bid-list">
                 {proposals.map((p) => (
                   <div key={p.id} className="bp-bid">
+                    <Avatar user={{ full_name: p.professional_name }} photoUrl={p.professional_photo_url} size={40} />
                     <div className="bp-bid-main">
-                      <strong>{p.professional_name}</strong>
+                      <button type="button" className="bp-row-title" onClick={() => setProfileId(p.id)}>
+                        {p.professional_name}
+                      </button>
                       <span className="bp-muted">
                         ★ {Number(p.rating_avg || 3).toFixed(1)} · {p.experience_years ?? 0} yrs ·{' '}
                         {p.qualification || 'Professional'}
@@ -223,6 +258,12 @@ export default function RequirementDetail({ requirementId, onClose, onChanged })
                       <strong>{formatINR(p.quoted_amount)}</strong>
                       <span className="bp-muted">{p.delivery_days ? `${p.delivery_days} days` : '—'}</span>
                       <StatusPill status={p.status} />
+                      <button type="button" className="rp-btn-outline bp-btn-sm" onClick={() => setProfileId(p.id)}>
+                        View profile
+                      </button>
+                      <button type="button" className="rp-btn-outline bp-btn-sm" onClick={() => setChatProposal(p)}>
+                        Chat
+                      </button>
                       {['submitted', 'shortlisted'].includes(p.status) && req.status === 'open' && (
                         <button
                           type="button"
@@ -328,6 +369,17 @@ export default function RequirementDetail({ requirementId, onClose, onChanged })
           </div>
         )}
       </aside>
+      {profileId && (
+        <ProfessionalProfileModal
+          proposalId={profileId}
+          onClose={() => setProfileId(null)}
+          onChat={() => {
+            setChatProposal(proposals.find((x) => x.id === profileId) || { id: profileId });
+            setProfileId(null);
+          }}
+        />
+      )}
+      {chatProposal && <ProposalChatModal proposal={chatProposal} onClose={() => setChatProposal(null)} />}
     </div>
   );
 }

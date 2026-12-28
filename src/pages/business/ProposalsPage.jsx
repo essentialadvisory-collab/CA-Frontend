@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { proposalsApi } from '../../lib/api';
 import ProposalChatModal from '../portal/ProposalChatModal';
+import ProfessionalProfileModal from './ProfessionalProfileModal';
 import BusinessLayout from './BusinessLayout';
 import { errorText, formatINR, timeAgo, useBusinessData } from './businessData';
 import { Avatar, EmptyState, StatusPill } from './portalUi';
@@ -31,6 +32,7 @@ export default function ProposalsPage() {
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [chatProposal, setChatProposal] = useState(null);
+  const [profileProposal, setProfileProposal] = useState(null);
   const [chatCounts, setChatCounts] = useState({});
 
   useEffect(() => {
@@ -165,9 +167,11 @@ export default function ProposalsPage() {
               return (
                 <article key={p.id} className="bp-proposal">
                   <div className="bp-proposal-who">
-                    <Avatar user={{ full_name: p.professional_name }} size={44} />
+                    <Avatar user={{ full_name: p.professional_name }} photoUrl={p.professional_photo_url} size={44} />
                     <div>
-                      <strong>{p.professional_name}</strong>
+                      <button type="button" className="bp-row-title" onClick={() => setProfileProposal(p)}>
+                        {p.professional_name}
+                      </button>
                       <span className="bp-muted">
                         ★ {Number(p.rating_avg || 3).toFixed(1)}
                         {p.rating_count ? ` (${p.rating_count})` : ''} · {p.experience_years ?? 0} yrs experience
@@ -192,6 +196,9 @@ export default function ProposalsPage() {
                       <StatusPill status={p.status} />
                     </div>
                     <div className="bp-action-group">
+                      <button type="button" className="rp-btn-outline bp-btn-sm" onClick={() => setProfileProposal(p)}>
+                        View profile
+                      </button>
                       {(() => {
                         const counts = chatCounts[p.id];
                         const unread = counts ? counts.unread_messages : Number(p.unread_messages || 0);
@@ -224,6 +231,17 @@ export default function ProposalsPage() {
           </div>
         )}
       </section>
+
+      {profileProposal && (
+        <ProfessionalProfileModal
+          proposalId={profileProposal.id}
+          onClose={() => setProfileProposal(null)}
+          onChat={() => {
+            setChatProposal(profileProposal);
+            setProfileProposal(null);
+          }}
+        />
+      )}
 
       {chatProposal && (
         <ProposalChatModal

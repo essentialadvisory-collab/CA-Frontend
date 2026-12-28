@@ -3,8 +3,9 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import BusinessLayout from './BusinessLayout';
 import RequirementDetail from './RequirementDetail';
-import { daysLeft, effectiveStatus, formatINR, timeAgo, useBusinessData } from './businessData';
+import { businessStrength, daysLeft, effectiveStatus, formatINR, timeAgo, useBusinessData } from './businessData';
 import { NavIcon, StatusPill } from './portalUi';
+import { BusinessStrengthPanel, BusinessStrengthPrompt } from './BusinessStrength';
 
 function greeting() {
   const h = new Date().getHours();
@@ -278,33 +279,33 @@ export default function BusinessDashboardPage() {
           )}
         </section>
 
-        <section className="bp-panel">
-          <div className="bp-panel-head">
-            <h2>Company profile</h2>
-            <span className="bp-pct">{checklistPct}% complete</span>
-          </div>
-          <div className="bp-progress">
-            <div style={{ width: `${checklistPct}%` }} />
-          </div>
-          <p className="bp-muted">A complete profile builds trust and attracts stronger proposals.</p>
-          <ul className="bp-checklist">
-            {checklist.map((c) => (
-              <li key={c.label} className={c.done ? 'is-done' : ''}>
-                <span className="bp-check" aria-hidden="true">
-                  {c.done ? '✓' : ''}
-                </span>
-                {c.done ? (
-                  <span>{c.label}</span>
-                ) : (
-                  <Link to={c.to}>{c.label}</Link>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
+        {businessStrength(user) ? (
+          <BusinessStrengthPanel user={user} title="Company profile" />
+        ) : (
+          <section className="bp-panel">
+            <div className="bp-panel-head">
+              <h2>Company profile</h2>
+              <span className="bp-pct">{checklistPct}% complete</span>
+            </div>
+            <div className="bp-progress">
+              <div style={{ width: `${checklistPct}%` }} />
+            </div>
+            <ul className="bp-checklist">
+              {checklist.map((c) => (
+                <li key={c.label} className={c.done ? 'is-done' : ''}>
+                  <span className="bp-check" aria-hidden="true">
+                    {c.done ? '✓' : ''}
+                  </span>
+                  {c.done ? <span>{c.label}</span> : <Link to={c.to}>{c.label}</Link>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
 
       {openId && <RequirementDetail requirementId={openId} onClose={() => setOpenId(null)} onChanged={reload} />}
+      {user && <BusinessStrengthPrompt user={user} />}
     </BusinessLayout>
   );
 }

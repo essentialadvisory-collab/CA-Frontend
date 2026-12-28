@@ -50,6 +50,7 @@ const AdminCategoriesPage = lazy(() => import('./pages/admin/AdminCategoriesPage
 const AdminRequirementsPage = lazy(() => import('./pages/admin/AdminRequirementsPage'));
 const AdminProfileStrengthPage = lazy(() => import('./pages/admin/AdminProfileStrengthPage'));
 const AdminAiAnalystPage = lazy(() => import('./pages/admin/AdminAiAnalystPage'));
+const AdminFollowUpsPage = lazy(() => import('./pages/admin/AdminFollowUpsPage'));
 
 function MainLayout() {
   return (
@@ -256,6 +257,14 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={['admin']} redirectTo="/login/admin">
               <AdminRequirementsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/follow-ups"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} redirectTo="/login/admin">
+              <AdminFollowUpsPage />
             </ProtectedRoute>
           }
         />

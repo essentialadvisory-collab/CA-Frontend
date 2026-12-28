@@ -197,17 +197,23 @@ function initialsOf(name = '') {
   );
 }
 
-/** Approved profile photo if there is one, otherwise the user's initials. */
-export function Avatar({ user, size = 40 }) {
-  const [url, setUrl] = useState('');
-  const photoPath = user?.profile_photo_status !== 'rejected' ? user?.profile_photo_path || '' : '';
+/**
+ * Approved profile photo if there is one, otherwise the user's initials.
+ * Uses a ready link when the server sent one (user.profile_photo_url or photoUrl), else asks
+ * for a signed link (cached in lib/api). A link that fails to load falls back to initials.
+ */
+export function Avatar({ user, size = 40, photoUrl }) {
+  const [fetched, setFetched] = useState({ path: '', url: '' });
+  const [broken, setBroken] = useState('');
+  const direct = photoUrl ?? user?.profile_photo_url ?? '';
+  const photoPath = !direct && user?.profile_photo_status !== 'rejected' ? user?.profile_photo_path || '' : '';
 
   useEffect(() => {
     if (!photoPath) return undefined;
     let active = true;
     getSignedUrl(photoPath)
       .then((u) => {
-        if (active) setUrl(u);
+        if (active) setFetched({ path: photoPath, url: u || '' });
       })
       .catch(() => {});
     return () => {
@@ -215,9 +221,10 @@ export function Avatar({ user, size = 40 }) {
     };
   }, [photoPath]);
 
+  const src = direct || (fetched.path === photoPath ? fetched.url : '');
   return (
     <span className="bp-avatar" style={{ width: size, height: size, fontSize: size * 0.38 }} aria-hidden="true">
-      {photoPath && url ? <img src={url} alt="" /> : initialsOf(user?.full_name)}
+      {src && broken !== src ? <img src={src} alt="" onError={() => setBroken(src)} /> : initialsOf(user?.full_name)}
     </span>
   );
 }

@@ -22,6 +22,8 @@ export default function ProposalChatModal({ proposal, onClose, onMessagesUpdated
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [retentionDays, setRetentionDays] = useState(7);
+  const [retentionNote, setRetentionNote] = useState('');
+  const [closed, setClosed] = useState(false);
   const listRef = useRef(null);
   const onUpdatedRef = useRef(onMessagesUpdated);
   onUpdatedRef.current = onMessagesUpdated;
@@ -40,6 +42,8 @@ export default function ProposalChatModal({ proposal, onClose, onMessagesUpdated
         setMessages(res.messages || []);
         setMeta(res.proposal || null);
         if (res.retention_days) setRetentionDays(res.retention_days);
+        setRetentionNote(res.retention_note || '');
+        setClosed(Boolean(res.chat_closed));
         onUpdatedRef.current?.(proposalId, {
           message_count: (res.messages || []).length,
           unread_messages: 0,
@@ -72,6 +76,8 @@ export default function ProposalChatModal({ proposal, onClose, onMessagesUpdated
             return same ? prev : fresh;
           });
           if (res.retention_days) setRetentionDays(res.retention_days);
+          setRetentionNote(res.retention_note || '');
+          setClosed(Boolean(res.chat_closed));
         })
         .catch(() => {});
     }, POLL_MS);
@@ -174,7 +180,11 @@ export default function ProposalChatModal({ proposal, onClose, onMessagesUpdated
           )}
         </div>
 
-        <p className="bp-chat-retention">Messages are deleted after {retentionDays} days.</p>
+        <p className="bp-chat-retention">
+          {closed
+            ? 'This chat has closed: the project ended more than 30 days ago.'
+            : retentionNote || `Messages are deleted after ${retentionDays} days.`}
+        </p>
 
         <form className="bp-chat-form" onSubmit={send}>
           <textarea
@@ -185,9 +195,9 @@ export default function ProposalChatModal({ proposal, onClose, onMessagesUpdated
             onKeyDown={onInputKeyDown}
             placeholder="Write a message… (Enter to send, Shift+Enter for new line)"
             aria-label="Message"
-            disabled={sending}
+            disabled={sending || closed}
           />
-          <button type="submit" className="rp-btn-gold" disabled={sending || !draft.trim()}>
+          <button type="submit" className="rp-btn-gold" disabled={sending || closed || !draft.trim()}>
             {sending ? 'Sending…' : 'Send'}
           </button>
         </form>

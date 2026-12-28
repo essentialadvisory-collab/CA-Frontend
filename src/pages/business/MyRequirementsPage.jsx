@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { requirementsApi } from '../../lib/api';
 import BusinessLayout from './BusinessLayout';
 import RequirementDetail from './RequirementDetail';
-import { daysLeft, effectiveStatus, errorText, formatBudget, formatDate, useBusinessData } from './businessData';
+import { daysLeft, effectiveStatus, errorText, formatBudget, formatDate, formatINR, useBusinessData } from './businessData';
 import { EmptyState, StatusPill } from './portalUi';
 
 const TABS = [
@@ -16,6 +16,14 @@ const TABS = [
   { id: 'cancelled', label: 'Cancelled' },
 ];
 
+/** Lowest – highest quote received, or a dash when there are no bids yet. */
+function quoteRange(r) {
+  if (!r.proposals_count || r.min_quote == null) return '—';
+  const min = Number(r.min_quote);
+  const max = Number(r.max_quote);
+  return min === max ? formatINR(min) : `${formatINR(min)} – ${formatINR(max)}`;
+}
+
 export default function MyRequirementsPage() {
   const [searchParams] = useSearchParams();
   const { requirements, loading, error, reload } = useBusinessData({ proposals: false, assignments: false });
@@ -25,6 +33,7 @@ export default function MyRequirementsPage() {
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [renewing, setRenewing] = useState('');
+  const [posting, setPosting] = useState('');
 
   const counts = useMemo(() => {
     const c = { all: requirements.length };
@@ -56,12 +65,27 @@ export default function MyRequirementsPage() {
     }
   };
 
+  const postDraft = async (id) => {
+    setPosting(id);
+    setActionError('');
+    setNotice('');
+    try {
+      const res = await requirementsApi.publishRequirement(id);
+      setNotice(res.message || 'Requirement posted.');
+      await reload();
+    } catch (err) {
+      setActionError(errorText(err, 'Unable to post this requirement.'));
+    } finally {
+      setPosting('');
+    }
+  };
+
   return (
     <BusinessLayout>
       <section className="bp-hero">
         <div>
           <h1>My Requirements</h1>
-          <p>Track every requirement, its matches and proposals. Requirements stay live for 30 days and renew in one click.</p>
+          <p>Track every requirement, its bids and quotes. Requirements stay live for 30 days and can be renewed once for 30 more days.</p>
         </div>
         <Link to="/post-requirement" className="rp-btn-gold">
           + Post a requirement
@@ -120,7 +144,8 @@ export default function MyRequirementsPage() {
                   <th>Requirement</th>
                   <th>Status</th>
                   <th>Matched</th>
-                  <th>Proposals</th>
+                  <th>Bids received</th>
+                  <th>Quotes (min – max)</th>
                   <th>Budget</th>
                   <th>Expires</th>
                   <th aria-label="Actions" />
@@ -130,7 +155,9 @@ export default function MyRequirementsPage() {
                 {rows.map((r) => {
                   const st = effectiveStatus(r);
                   const d = daysLeft(r.expires_at);
-                  const canRenew = st === 'expired' || (st === 'open' && d !== null && d <= 7);
+                  const nearEnd = st === 'expired' || (st === 'open' && d !== null && d <= 7);
+                  const canRenew = nearEnd && r.can_renew_once !== false;
+                  const renewedOnce = nearEnd && r.can_renew_once === false;
                   return (
                     <tr key={r.id}>
                       <td>
@@ -148,6 +175,7 @@ export default function MyRequirementsPage() {
                       <td>
                         <strong>{r.proposals_count ?? 0}</strong>
                       </td>
+                      <td className="bp-nowrap">{quoteRange(r)}</td>
                       <td className="bp-nowrap">{formatBudget(r)}</td>
                       <td className="bp-nowrap">
                         {st === 'expired' ? (
@@ -159,15 +187,31 @@ export default function MyRequirementsPage() {
                         )}
                       </td>
                       <td className="bp-actions-cell">
+                        {st === 'draft' && (
+                          <button
+                            type="button"
+                            className="rp-btn-gold bp-btn-sm"
+                            onClick={() => postDraft(r.id)}
+                            disabled={posting === r.id}
+                            title="Post this draft so matching professionals can send quotes"
+                          >
+                            {posting === r.id ? 'Posting…' : 'Post now'}
+                          </button>
+                        )}
+                        {renewedOnce && (
+                          <span className="bp-muted bp-renewed" title="Each requirement can be renewed once">
+                            Renewed once
+                          </span>
+                        )}
                         {canRenew && (
                           <button
                             type="button"
                             className="rp-btn-outline bp-btn-sm"
                             onClick={() => renew(r.id)}
                             disabled={renewing === r.id}
-                            title="Keep this requirement live for another 30 days"
+                            title="One-time renewal: keeps this requirement live for another 30 days"
                           >
-                            {renewing === r.id ? 'Renewing…' : 'Renew'}
+                            {renewing === r.id ? 'Renewing…' : 'Renew +30 days'}
                           </button>
                         )}
                         <button type="button" className="rp-btn-navy bp-btn-sm" onClick={() => setOpenId(r.id)}>

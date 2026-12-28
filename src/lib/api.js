@@ -36,7 +36,23 @@ export class ApiClientError extends Error {
   }
 }
 
+// Identical GET requests already on their way share one network call (e.g. the layout and the
+// page both asking for /auth/me at the same moment).
+const inflight = new Map();
+
 export async function apiRequest(path, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  if (method === 'GET' && !options.body) {
+    const key = `${getStoredToken() || ''}|${path}`;
+    if (inflight.has(key)) return inflight.get(key);
+    const promise = sendRequest(path, options).finally(() => inflight.delete(key));
+    inflight.set(key, promise);
+    return promise;
+  }
+  return sendRequest(path, options);
+}
+
+async function sendRequest(path, options = {}) {
   const token = getStoredToken();
   const isFormData = options.body instanceof FormData;
   const headers = {
@@ -76,8 +92,21 @@ export async function uploadDocument(file, folder) {
   return apiRequest('/storage/upload', { method: 'POST', body: formData });
 }
 
+// Signed links last 15 minutes; reuse one for 12 so avatars on every page cost no extra calls.
+const SIGNED_TTL_MS = 12 * 60 * 1000;
+const signedCache = new Map();
+
 /** Short-lived URL for a private file (e.g. the user's own profile photo), without opening it. */
 export async function getSignedUrl(filePath) {
+  const hit = signedCache.get(filePath);
+  if (hit && hit.until > Date.now()) return hit.promise;
+  const promise = fetchSignedUrl(filePath);
+  signedCache.set(filePath, { until: Date.now() + SIGNED_TTL_MS, promise });
+  promise.then((url) => { if (!url) signedCache.delete(filePath); }, () => signedCache.delete(filePath));
+  return promise;
+}
+
+async function fetchSignedUrl(filePath) {
   const data = await apiRequest('/storage/signed-url', {
     method: 'POST',
     body: JSON.stringify({ filePath }),
@@ -145,7 +174,8 @@ export const authApi = {
 
 export const profilesApi = {
   getCategories: () => apiRequest('/profiles/categories', { method: 'GET' }),
-  getStrengthConfig: () => apiRequest('/profiles/strength-config', { method: 'GET' }),
+  getStrengthConfig: (audience) =>
+    apiRequest(`/profiles/strength-config${audience === 'business' ? '?audience=business' : ''}`, { method: 'GET' }),
   suggestSkills: (text) =>
     apiRequest('/profiles/professional/suggest-skills', { method: 'POST', body: JSON.stringify({ text }) }),
   getMyProfessionalProfile: () => apiRequest('/profiles/professional/me', { method: 'GET' }),
@@ -193,6 +223,8 @@ export const requirementsApi = {
     }),
   renewRequirement: (id) =>
     apiRequest(`/requirements/${encodeURIComponent(id)}/renew`, { method: 'POST' }),
+  publishRequirement: (id) =>
+    apiRequest(`/requirements/${encodeURIComponent(id)}/publish`, { method: 'POST' }),
   adminManualMatch: (id, professional_id) =>
     apiRequest(`/requirements/${encodeURIComponent(id)}/manual-match`, {
       method: 'POST',
@@ -208,6 +240,8 @@ export const proposalsApi = {
   accept: (id) => apiRequest(`/proposals/${encodeURIComponent(id)}/accept`, { method: 'PATCH' }),
   receivedForBusiness: () => apiRequest('/proposals/business/received', { method: 'GET' }),
   conversations: () => apiRequest('/proposals/conversations', { method: 'GET' }),
+  professionalProfile: (proposalId) =>
+    apiRequest(`/proposals/${encodeURIComponent(proposalId)}/professional`, { method: 'GET' }),
   getMessages: (id) => apiRequest(`/proposals/${encodeURIComponent(id)}/messages`, { method: 'GET' }),
   sendMessage: (id, body) =>
     apiRequest(`/proposals/${encodeURIComponent(id)}/messages`, {
@@ -412,6 +446,11 @@ export const adminApi = {
     }),
   getRevenue: () => apiRequest('/admin/revenue', { method: 'GET' }),
   getEscalations: () => apiRequest('/admin/escalations', { method: 'GET' }),
+  resolveEscalation: (id, reason, note) =>
+    apiRequest(`/admin/escalations/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ reason, note }),
+    }),
   getSettings: () => apiRequest('/admin/settings', { method: 'GET' }),
   updateSetting: (key, value) =>
     apiRequest('/admin/settings', { method: 'PUT', body: JSON.stringify({ key, value }) }),

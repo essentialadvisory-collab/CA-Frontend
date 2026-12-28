@@ -11,6 +11,7 @@ const PAGE_LABELS = {
   '/admin/users': 'User Management',
   '/admin/categories': 'Service Categories',
   '/admin/requirements': 'Requirements Oversight',
+  '/admin/follow-ups': 'Business Follow-ups',
   '/admin/profile-strength': 'Profile Strength Control',
   '/admin/ai-analyst': 'AI Data Analyst & Operations',
   '/admin/support': 'Support Tickets',
@@ -56,6 +57,17 @@ function SidebarIcon({ name }) {
           <path d="M3 13.5L10 17L17 13.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         </svg>
       );
+    case 'phone':
+      return (
+        <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
+          <path
+            d="M6.2 3.5H4.5C3.9 3.5 3.5 4 3.5 4.6C3.8 11 9 16.2 15.4 16.5C16 16.5 16.5 16.1 16.5 15.5V13.8L13.4 12.6L11.8 14.2C9.6 13.2 6.8 10.4 5.8 8.2L7.4 6.6L6.2 3.5Z"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinejoin="round"
+          />
+        </svg>
+      );
     case 'support':
       return (
         <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
@@ -81,6 +93,8 @@ export default function AdminLayout({ children }) {
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [counts, setCounts] = useState({ pending_kyc: 0, open_requirements: 0, support: 0 });
+  const [followUps, setFollowUps] = useState(0);
+  const [bannerHidden, setBannerHidden] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -94,6 +108,12 @@ export default function AdminLayout({ children }) {
             support: res.stats.unread_support_tickets ?? 0,
           });
         }
+      })
+      .catch(() => {});
+    adminApi
+      .getEscalations()
+      .then((res) => {
+        if (active) setFollowUps(Number(res?.count) || 0);
       })
       .catch(() => {});
     return () => {
@@ -162,6 +182,18 @@ export default function AdminLayout({ children }) {
                 {counts.pending_kyc > 0 && (
                   <span className="adm-nav-badge">{counts.pending_kyc}</span>
                 )}
+              </NavLink>
+
+              <NavLink
+                to="/admin/follow-ups"
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
+              >
+                <span className="adm-nav-left">
+                  <SidebarIcon name="phone" />
+                  <span>Follow-ups</span>
+                </span>
+                {followUps > 0 && <span className="adm-nav-badge">{followUps}</span>}
               </NavLink>
 
               <NavLink
@@ -290,7 +322,24 @@ export default function AdminLayout({ children }) {
           <span className="rp-badge badge-gold">Admin Session</span>
         </header>
 
-        <main className="adm-content">{children}</main>
+        <main className="adm-content">
+          {followUps > 0 && !bannerHidden && location.pathname !== '/admin/follow-ups' && (
+            <div className="adm-followup-banner" role="alert">
+              <span>
+                <strong>{followUps}</strong> business{followUps === 1 ? '' : 'es'} need a follow-up call.
+              </span>
+              <span className="adm-followup-actions">
+                <Link to="/admin/follow-ups" className="rp-btn-gold">
+                  View list
+                </Link>
+                <button type="button" className="rp-btn-outline" onClick={() => setBannerHidden(true)}>
+                  Later
+                </button>
+              </span>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import GstPromptDialog from '../portal/GstPromptDialog';
 import { useGstPrompt } from '../portal/gstPrompt';
 import { errorText, formatDate } from './businessData';
 import { Avatar } from './portalUi';
+import { BusinessStrengthPanel } from './BusinessStrength';
 
 const INDUSTRIES = [
   'Manufacturing',
@@ -34,8 +35,22 @@ const PHOTO_STATUS = {
   rejected: ['Rejected — please upload a clear photo of yourself', 'red'],
 };
 
+const CONSTITUTIONS = [
+  'Proprietorship',
+  'Partnership Firm',
+  'Limited Liability Partnership (LLP)',
+  'Private Limited Company',
+  'Public Limited Company',
+  'One Person Company (OPC)',
+  'Hindu Undivided Family (HUF)',
+  'Trust / Society / Section 8',
+  'Individual / Freelancer',
+  'Other',
+];
+
 function fromUser(user) {
   return {
+    business_constitution: user?.business_constitution || '',
     full_name: user?.full_name || '',
     designation: user?.designation || '',
     phone: user?.phone || '',
@@ -100,14 +115,17 @@ export default function BusinessProfilePage() {
     }
   };
 
+  // City and state come only from the PIN code, so locations are always consistent.
   const lookupPin = async (pin) => {
     if (!/^\d{6}$/.test(pin)) return;
     setPinLoading(true);
     try {
       const res = await utilsApi.lookupPincode(pin);
-      setForm((f) => ({ ...f, city: res.city || f.city, state: res.state || f.state }));
+      setForm((f) => ({ ...f, city: res.city || '', state: res.state || '' }));
+      if (!res.city) setFieldErrors((fe) => ({ ...fe, pin_code: ['We could not find this PIN code. Please check it.'] }));
     } catch {
-      // city/state can be typed manually
+      setForm((f) => ({ ...f, city: '', state: '' }));
+      setFieldErrors((fe) => ({ ...fe, pin_code: ['We could not find this PIN code. Please check it.'] }));
     } finally {
       setPinLoading(false);
     }
@@ -115,6 +133,12 @@ export default function BusinessProfilePage() {
 
   const save = async (e) => {
     e.preventDefault();
+    // Location is the one mandatory part of the business profile.
+    if (!/^\d{6}$/.test(form.pin_code) || !form.city.trim()) {
+      setFieldErrors({ pin_code: ['Enter your 6-digit PIN code: city and state fill in automatically.'] });
+      setMessage({ ok: false, text: 'Location is required: please enter a valid PIN code.' });
+      return;
+    }
     setSaving(true);
     setMessage({ ok: true, text: '' });
     setFieldErrors({});
@@ -195,6 +219,8 @@ export default function BusinessProfilePage() {
 
       {message.text && <div className={`rp-alert ${message.ok ? 'rp-alert-success' : 'rp-alert-error'}`}>{message.text}</div>}
 
+      <BusinessStrengthPanel user={user} />
+
       <form className="bp-form" onSubmit={save} noValidate>
         <section className="bp-panel">
           <div className="bp-panel-head">
@@ -208,6 +234,17 @@ export default function BusinessProfilePage() {
               Company / business name
               <input value={form.company_name} maxLength={150} onChange={(e) => set('company_name', e.target.value)} placeholder="e.g. Mehta Industries Pvt Ltd" />
               {err('company_name')}
+            </label>
+            <label className="bp-field">
+              Business constitution
+              <select value={form.business_constitution} onChange={(e) => set('business_constitution', e.target.value)}>
+                <option value="">Select constitution</option>
+                {CONSTITUTIONS.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="bp-field">
               Industry
@@ -298,14 +335,16 @@ export default function BusinessProfilePage() {
         <section className="bp-panel">
           <div className="bp-panel-head">
             <div>
-              <h2>Location</h2>
+              <h2>Location <span className="bp-required">Required</span></h2>
               <p>Enter your PIN code and we fill in the city and state.</p>
             </div>
           </div>
           <div className="bp-form-grid">
             <label className="bp-field">
-              PIN code
+              PIN code *
               <input
+                aria-label="PIN code"
+                required
                 value={form.pin_code}
                 maxLength={6}
                 inputMode="numeric"
@@ -320,12 +359,12 @@ export default function BusinessProfilePage() {
               {err('pin_code')}
             </label>
             <label className="bp-field">
-              City
-              <input value={form.city} maxLength={100} onChange={(e) => set('city', e.target.value)} />
+              City <small>(from PIN code)</small>
+              <input value={form.city} readOnly aria-label="City" placeholder="Fills in from PIN code" />
             </label>
             <label className="bp-field">
-              State
-              <input value={form.state} maxLength={100} onChange={(e) => set('state', e.target.value)} />
+              State <small>(from PIN code)</small>
+              <input value={form.state} readOnly aria-label="State" placeholder="Fills in from PIN code" />
             </label>
             <label className="bp-field bp-span-2">
               <span>Office address <small>(optional)</small></span>

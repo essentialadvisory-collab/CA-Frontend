@@ -125,6 +125,16 @@ export default function MessagesInbox({ mode }) {
                 >
                   <span className="mi-avatar" aria-hidden="true">
                     {(t.counterpart_name || '?').trim().charAt(0).toUpperCase()}
+                    {t.counterpart_photo_url && (
+                      <img
+                        src={t.counterpart_photo_url}
+                        alt=""
+                        loading="lazy"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    )}
                   </span>
                   <span className="mi-main">
                     <span className="mi-top">

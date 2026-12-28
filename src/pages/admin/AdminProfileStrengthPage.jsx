@@ -2,7 +2,30 @@ import { useEffect, useState } from 'react';
 import { adminApi, ApiClientError, profilesApi } from '../../lib/api';
 import AdminLayout from './AdminLayout';
 
+const AUDIENCES = {
+  professional: {
+    tab: 'Service providers',
+    settingKey: 'profile_strength',
+    intro: "Configure which criteria count toward a Service Provider's Profile Strength percentage and how many points each item is worth.",
+    labelHead: 'Criterion Label (shown on Provider Dashboard)',
+    saved: 'Profile strength weights saved! Service provider dashboards will reflect these immediately.',
+    footnote:
+      'Certificates require admin approval before awarding points. Profile photos are AI/admin checked (no visiting cards allowed).',
+  },
+  business: {
+    tab: 'Businesses (service receivers)',
+    settingKey: 'business_profile_strength',
+    intro:
+      'Configure the optional Company Profile strength shown to businesses. Every item is optional for them; a business below 80% is gently reminded to complete its profile.',
+    labelHead: 'Criterion Label (shown on Business Dashboard)',
+    saved: 'Business profile strength saved! Business dashboards will reflect these within a minute.',
+    footnote:
+      'Location needs a valid 6-digit PIN code. LinkedIn is used only for the score and is never shown to service providers.',
+  },
+};
+
 export default function AdminProfileStrengthPage() {
+  const [audience, setAudience] = useState('professional');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -12,7 +35,7 @@ export default function AdminProfileStrengthPage() {
   useEffect(() => {
     let active = true;
     profilesApi
-      .getStrengthConfig()
+      .getStrengthConfig(audience === 'business' ? 'business' : undefined)
       .then((res) => {
         if (active) setItems(res.items || []);
       })
@@ -25,7 +48,17 @@ export default function AdminProfileStrengthPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [audience]);
+
+  const switchAudience = (next) => {
+    if (next === audience) return;
+    setLoading(true);
+    setItems([]);
+    setErrorMsg('');
+    setSuccessMsg('');
+    setAudience(next);
+  };
+  const conf = AUDIENCES[audience];
 
   const updateItem = (key, patch) => {
     setItems((prev) => prev.map((it) => (it.key === key ? { ...it, ...patch } : it)));
@@ -45,7 +78,7 @@ export default function AdminProfileStrengthPage() {
     setErrorMsg('');
     setSuccessMsg('');
     try {
-      await adminApi.updateSetting('profile_strength', {
+      await adminApi.updateSetting(conf.settingKey, {
         items: items.map((it) => ({
           key: it.key,
           label: String(it.label || '').trim(),
@@ -53,7 +86,7 @@ export default function AdminProfileStrengthPage() {
           points: Math.max(0, Math.min(100, Math.round(Number(it.points) || 0))),
         })),
       });
-      setSuccessMsg('Profile strength weights saved! Service provider dashboards will reflect these immediately.');
+      setSuccessMsg(conf.saved);
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : 'Could not save settings.');
     } finally {
@@ -66,12 +99,24 @@ export default function AdminProfileStrengthPage() {
       <div className="rp-page-head">
         <div>
           <h1>Profile Strength Control</h1>
-          <p>
-            Configure which criteria count toward a Service Provider&apos;s Profile Strength percentage and how many
-            points each item is worth.
-          </p>
+          <p>{conf.intro}</p>
         </div>
         <span className="rp-badge badge-gold">Total Active: {totalPoints} pts</span>
+      </div>
+
+      <div className="rp-strength-tabs" role="tablist" aria-label="Whose profile strength">
+        {Object.entries(AUDIENCES).map(([key, a]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={audience === key}
+            className={audience === key ? 'rp-btn-navy' : 'rp-btn-outline'}
+            onClick={() => switchAudience(key)}
+          >
+            {a.tab}
+          </button>
+        ))}
       </div>
 
       {errorMsg && (
@@ -94,7 +139,7 @@ export default function AdminProfileStrengthPage() {
               <thead>
                 <tr>
                   <th>Active</th>
-                  <th>Criterion Label (shown on Provider Dashboard)</th>
+                  <th>{conf.labelHead}</th>
                   <th style={{ width: '140px' }}>Points</th>
                   <th style={{ width: '110px' }}>Share (%)</th>
                 </tr>
@@ -157,8 +202,7 @@ export default function AdminProfileStrengthPage() {
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '0.84rem', color: '#64748b' }}>
-              Certificates require admin approval before awarding points. Profile photos are AI/admin checked (no
-              visiting cards allowed).
+              {conf.footnote}
             </span>
             <button type="submit" className="rp-btn-gold" disabled={saving}>
               {saving ? 'Saving…' : 'Save Strength Rules'}
