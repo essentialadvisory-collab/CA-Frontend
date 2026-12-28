@@ -57,8 +57,9 @@ export function Thread({ messages, viewer }) {
   );
 }
 
-function NewTicketForm({ onCreated, onCancel, raisedAs }) {
-  const [form, setForm] = useState(EMPTY_FORM);
+function NewTicketForm({ onCreated, onCancel, raisedAs, initial }) {
+  // The AI assistant can open this form pre-filled (?subject=…&message=…&category=…).
+  const [form, setForm] = useState(() => ({ ...EMPTY_FORM, ...initial }));
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -284,6 +285,11 @@ export default function SupportPage() {
   const [params, setParams] = useSearchParams();
   const selectedId = params.get('ticket');
   const creating = params.get('new') === '1';
+  const prefill = {
+    ...(params.get('subject') && { subject: params.get('subject').slice(0, 150) }),
+    ...(params.get('message') && { message: params.get('message').slice(0, 4000) }),
+    ...(CATEGORIES.some((c) => c.value === params.get('category')) && { category: params.get('category') }),
+  };
   const [tickets, setTickets] = useState(null);
   const [filter, setFilter] = useState('active');
   const [error, setError] = useState('');
@@ -424,6 +430,7 @@ export default function SupportPage() {
           {creating ? (
             <NewTicketForm
               raisedAs={raisedAs}
+              initial={prefill}
               onCancel={backToList}
               onCreated={(ticket, message) => {
                 handleChanged(ticket);

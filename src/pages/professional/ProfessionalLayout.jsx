@@ -11,6 +11,7 @@ const NAV = [
     heading: 'Service provider',
     items: [
       { to: '/professional/dashboard', label: 'Dashboard', icon: 'grid' },
+      { to: '/assistant', label: 'AI Assistant', icon: 'sparkle', tag: 'New' },
       { to: '/professional/opportunities', label: 'Opportunities', icon: 'briefcase', badge: 'opportunities' },
       { to: '/professional/bids', label: 'My Bids', icon: 'gavel' },
       { to: '/professional/projects', label: 'Active Projects', icon: 'folder', badge: 'projects' },
@@ -53,6 +54,7 @@ const TITLES = {
   '/professional/reports': 'Reports & Insights',
   '/professional/help': 'FAQs',
   '/support': 'Help & Support',
+  '/assistant': 'AI Assistant',
   '/notifications': 'Alerts',
   '/membership': 'Membership & Billing',
   '/settings': 'Settings',

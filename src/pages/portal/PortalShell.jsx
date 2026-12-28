@@ -7,12 +7,13 @@ import '../../styles/Portal.css';
 import '../business/BusinessPortal.css';
 import './PortalShell.css';
 
-const PIN_KEY = 'rightpro_sidebar_pinned';
+// Same storage key as the old pin setting, so a pinned sidebar stays open.
+const EXPAND_KEY = 'rightpro_sidebar_pinned';
 const IS_MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 
-const readPinned = () => {
+const readExpanded = () => {
   try {
-    return localStorage.getItem(PIN_KEY) === '1';
+    return localStorage.getItem(EXPAND_KEY) === '1';
   } catch {
     return false;
   }
@@ -261,7 +262,7 @@ export default function PortalShell({
   const [verifyMsg, setVerifyMsg] = useState('');
   const [unread, setUnread] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [pinned, setPinned] = useState(readPinned);
+  const [expanded, setExpanded] = useState(readExpanded);
 
   // Refresh the unread alerts count whenever the page changes.
   useEffect(() => {
@@ -280,11 +281,11 @@ export default function PortalShell({
   const allBadges = { unread, ...badges };
   const closeMenu = () => setMenuOpen(false);
 
-  const togglePin = () => {
-    const next = !pinned;
-    setPinned(next);
+  const toggleSidebar = () => {
+    const next = !expanded;
+    setExpanded(next);
     try {
-      localStorage.setItem(PIN_KEY, next ? '1' : '0');
+      localStorage.setItem(EXPAND_KEY, next ? '1' : '0');
     } catch {
       /* private mode: keep it for this session only */
     }
@@ -334,8 +335,9 @@ export default function PortalShell({
   const pageIcon = searchItems.find((i) => i.to === location.pathname)?.icon || 'grid';
 
   return (
-    <div className={`bp-shell ps-shell ${pinned ? 'is-pinned' : ''}`}>
+    <div className={`bp-shell ps-shell ${expanded ? 'is-expanded' : ''}`}>
       <aside
+        id="portal-sidebar"
         className={`bp-sidebar ps-sidebar ${menuOpen ? 'is-open' : ''} ${dense ? 'is-dense' : ''}`}
         aria-label={ariaLabel}
       >
@@ -424,16 +426,16 @@ export default function PortalShell({
           </button>
           <button
             type="button"
-            className="bp-nav-link ps-pin"
-            onClick={togglePin}
-            aria-pressed={pinned}
-            aria-label="Pin sidebar"
-            title={pinned ? 'Unpin sidebar' : 'Pin sidebar'}
+            className="bp-nav-link ps-pin ps-collapse"
+            onClick={toggleSidebar}
+            aria-expanded={expanded}
+            aria-controls="portal-sidebar"
+            title={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
           >
             <span className="ps-icon">
-              <NavIcon name={pinned ? 'lock' : 'unlock'} />
+              <NavIcon name="collapse" />
             </span>
-            <span className="ps-label">{pinned ? 'Unpin sidebar' : 'Pin sidebar'}</span>
+            <span className="ps-label">{expanded ? 'Collapse sidebar' : 'Expand sidebar'}</span>
           </button>
           <button type="button" className="bp-nav-link bp-logout ps-logout" onClick={handleLogout} title="Log out" aria-label="Log out">
             <span className="ps-icon">
@@ -449,6 +451,17 @@ export default function PortalShell({
       <div className="bp-main ps-main">
         <header className="bp-topbar ps-topbar">
           <button type="button" className="bp-menu-btn" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
+            <NavIcon name="menu" />
+          </button>
+          <button
+            type="button"
+            className="bp-icon-btn ps-icon-btn ps-rail-toggle"
+            onClick={toggleSidebar}
+            aria-expanded={expanded}
+            aria-controls="portal-sidebar"
+            aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
+            title={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
+          >
             <NavIcon name="menu" />
           </button>
           <span className="ps-page-icon" aria-hidden="true">

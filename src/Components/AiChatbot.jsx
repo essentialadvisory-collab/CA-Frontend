@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import useSpeechInput from '../lib/useSpeechInput';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { aiApi } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -46,27 +47,19 @@ function SendIcon() {
   );
 }
 
-const VOICE_ERRORS = {
-  'not-allowed': 'Microphone access is blocked. Allow the microphone for this site in your browser settings, then tap the mic again.',
-  'service-not-allowed': 'Microphone access is blocked. Allow the microphone for this site in your browser settings, then tap the mic again.',
-  'no-speech': "I didn't hear anything. Tap the mic and speak your question.",
-  'audio-capture': 'No microphone was found. Check that one is connected.',
-  network: 'Voice input needs an internet connection. Please type your question instead.',
-};
-
 export default function AiChatbot() {
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const userRole = user?.role || 'guest';
 
-  const isAdminRoute =
-    location.pathname.startsWith('/admin') || location.pathname === '/login/admin';
+  // Signed-in users get the personal assistant in their dashboard sidebar instead.
+  const hidden =
+    Boolean(user) || location.pathname.startsWith('/admin') || location.pathname === '/login/admin';
 
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
-  const [listening, setListening] = useState(false);
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
@@ -75,11 +68,7 @@ export default function AiChatbot() {
     },
   ]);
 
-  const [voiceNote, setVoiceNote] = useState('');
-
   const listRef = useRef(null);
-  const recRef = useRef(null);
-  const sendRef = useRef(null);
 
   useEffect(() => {
     if (open && listRef.current) {
@@ -150,75 +139,21 @@ export default function AiChatbot() {
     }
   };
 
-  useEffect(() => {
-    sendRef.current = sendMessage;
-  });
+  const voice = useSpeechInput({ onText: setInput, onFinal: (spoken) => sendMessage(spoken) });
+  const { listening, note: voiceNote } = voice;
 
-  // Stop listening when the chat closes or the widget unmounts.
+  // Stop listening when the chat closes.
   useEffect(() => {
-    if (!open) recRef.current?.abort();
+    if (!open) voice.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-  useEffect(() => () => recRef.current?.abort(), []);
 
   const handleVoiceInput = () => {
-    if (listening) {
-      recRef.current?.stop();
-      return;
-    }
-    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRec) {
-      setVoiceNote('Voice input is not supported in this browser. Try Chrome, Edge or Safari, or type your question.');
-      return;
-    }
-    if (sending) return;
-
-    const recognition = new SpeechRec();
-    recognition.lang = 'en-IN';
-    recognition.interimResults = true;
-    recognition.continuous = false;
-    recognition.maxAlternatives = 1;
-
-    let finalText = '';
-    let failed = false;
-
-    recognition.onstart = () => {
-      setListening(true);
-      setVoiceNote('Listening… speak your question.');
-      setInput('');
-    };
-    recognition.onresult = (event) => {
-      let interim = '';
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        const r = event.results[i];
-        if (r.isFinal) finalText += r[0].transcript;
-        else interim += r[0].transcript;
-      }
-      setInput((finalText + interim).trim());
-    };
-    recognition.onerror = (event) => {
-      if (event.error === 'aborted') return;
-      failed = true;
-      setVoiceNote(VOICE_ERRORS[event.error] || 'Voice input stopped. Please try again or type your question.');
-    };
-    recognition.onend = () => {
-      setListening(false);
-      recRef.current = null;
-      if (failed) return;
-      setVoiceNote('');
-      const spoken = finalText.trim();
-      if (spoken) sendRef.current?.(spoken);
-    };
-
-    recRef.current = recognition;
-    try {
-      recognition.start();
-    } catch {
-      recRef.current = null;
-      setVoiceNote('Could not start the microphone. Please try again.');
-    }
+    if (sending && !listening) return;
+    voice.toggle();
   };
 
-  if (isAdminRoute) {
+  if (hidden) {
     return null;
   }
 
@@ -298,7 +233,7 @@ export default function AiChatbot() {
               value={input}
               onChange={(e) => {
                 setInput(e.target.value);
-                if (voiceNote && !listening) setVoiceNote('');
+                if (voiceNote && !listening) voice.clearNote();
               }}
               placeholder={listening ? 'Listening…' : 'Ask RightPro AI...'}
               aria-label="Your question"

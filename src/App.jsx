@@ -10,6 +10,7 @@ import VerifyEmailPage from './pages/VerifyEmailPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import LegalPage from './pages/legal/LegalPage';
 import SupportPage from './pages/support/SupportPage';
+import AssistantPage from './pages/assistant/AssistantPage';
 import AdminSupportPage from './pages/admin/AdminSupportPage';
 import AccountSettingsPage from './pages/AccountSettingsPage';
 import MembershipPage from './pages/MembershipPage';
@@ -31,7 +32,7 @@ import MyRequirementsPage from './pages/business/MyRequirementsPage';
 import ProposalsPage from './pages/business/ProposalsPage';
 import EngagementsPage from './pages/business/EngagementsPage';
 import BusinessProfilePage from './pages/business/BusinessProfilePage';
-import { useAuth } from './context/AuthContext';
+import { getDashboardPathForRole, useAuth } from './context/AuthContext';
 import PostRequirementFlow from './pages/flows/PostRequirementFlow';
 import JoinProfessionalFlow from './pages/flows/JoinProfessionalFlow';
 import AdminDashboardPage from './pages/admin/AdminDashboardPage';
@@ -50,6 +51,16 @@ function MainLayout() {
       <Outlet />
     </>
   );
+}
+
+// Signed-in users go straight to their dashboard instead of the public home page
+// (the session is read from storage synchronously, so there's no flash of the home page).
+function HomeRoute() {
+  const { user, isAuthenticated } = useAuth();
+  if (isAuthenticated && user?.role) {
+    return <Navigate to={getDashboardPathForRole(user.role)} replace />;
+  }
+  return <Home />;
 }
 
 // Logged-in businesses post from inside their workspace; visitors see the public site header.
@@ -91,7 +102,7 @@ function App() {
     <>
       <Routes>
         <Route element={<MainLayout />}>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<HomeRoute />} />
           <Route path="/login" element={<Login />} />
           <Route path="/login/business" element={<BusinessLoginScreen />} />
           <Route path="/login/professional" element={<ProfessionalLoginScreen />} />
@@ -114,6 +125,14 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={['business', 'professional']} redirectTo="/login">
               <SupportPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/assistant"
+          element={
+            <ProtectedRoute allowedRoles={['business', 'professional']} redirectTo="/login">
+              <AssistantPage />
             </ProtectedRoute>
           }
         />

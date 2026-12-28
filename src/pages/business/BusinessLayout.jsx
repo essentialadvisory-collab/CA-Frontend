@@ -7,6 +7,7 @@ const NAV = [
     heading: 'Hiring',
     items: [
       { to: '/business/dashboard', label: 'Overview', icon: 'grid' },
+      { to: '/assistant', label: 'AI Assistant', icon: 'sparkle', tag: 'New' },
       { to: '/business/requirements', label: 'My Requirements', icon: 'file' },
       { to: '/business/proposals', label: 'Proposals & Bids', icon: 'inbox' },
       { to: '/business/engagements', label: 'Hired Professionals', icon: 'handshake' },
@@ -35,6 +36,7 @@ const TITLES = {
   '/membership': 'Membership & Billing',
   '/settings': 'Settings',
   '/support': 'Help & Support',
+  '/assistant': 'AI Assistant',
 };
 
 export default function BusinessLayout({ children }) {

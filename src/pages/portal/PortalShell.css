@@ -1,6 +1,6 @@
 /*
- * Portal shell layout (business + professional): floating rail sidebar that expands on
- * hover/focus or when pinned, floating topbar card with search, quick stats and an
+ * Portal shell layout (business + professional): floating rail sidebar that the user expands
+ * or collapses (the page content always moves aside, never sits under it), floating topbar card with search, quick stats and an
  * account menu. Colours come from the existing RightPro navy/gold tokens in BusinessPortal.css.
  */
 .ps-shell {
@@ -434,50 +434,58 @@
   border-radius: 18px;
 }
 
-/* ---------- Desktop rail: collapsed until hovered, focused or pinned ---------- */
+/* ---------- Desktop rail: collapsed unless the user expanded it ---------- */
+.ps-rail-toggle {
+  display: none;
+}
+.ps-collapse .ps-icon svg {
+  transition: transform 0.22s ease;
+}
+.ps-shell:not(.is-expanded) .ps-collapse .ps-icon svg {
+  transform: rotate(180deg);
+}
 @media (min-width: 901px) {
-  .ps-shell:not(.is-pinned) .ps-main {
+  .ps-rail-toggle {
+    display: inline-flex;
+  }
+  .ps-shell:not(.is-expanded) .ps-main {
     margin-left: calc(var(--ps-rail) + var(--ps-gap) * 2);
   }
-  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:focus-within) {
+  .ps-shell:not(.is-expanded) .ps-sidebar {
     width: var(--ps-rail);
   }
-  .ps-shell:not(.is-pinned) .ps-sidebar:hover,
-  .ps-shell:not(.is-pinned) .ps-sidebar:focus-within {
-    box-shadow: 0 28px 70px rgba(11, 29, 58, 0.38);
-  }
-  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:focus-within) .ps-label,
-  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:focus-within) .ps-promo {
+  .ps-shell:not(.is-expanded) .ps-sidebar .ps-label,
+  .ps-shell:not(.is-expanded) .ps-sidebar .ps-promo {
     display: none;
   }
-  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:focus-within) .ps-icon-dot {
+  .ps-shell:not(.is-expanded) .ps-sidebar .ps-icon-dot {
     display: block;
   }
-  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:focus-within) .bp-nav-heading {
+  .ps-shell:not(.is-expanded) .ps-sidebar .bp-nav-heading {
     height: 1px;
     padding: 0;
     margin: 4px 12px 8px;
     background: rgba(255, 255, 255, 0.1);
   }
-  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:focus-within) .bp-nav-link,
-  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:focus-within) .bp-switch,
-  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:focus-within) .bp-post-btn {
+  .ps-shell:not(.is-expanded) .ps-sidebar .bp-nav-link,
+  .ps-shell:not(.is-expanded) .ps-sidebar .bp-switch,
+  .ps-shell:not(.is-expanded) .ps-sidebar .bp-post-btn {
     justify-content: center;
     padding-left: 0;
     padding-right: 0;
   }
-  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:focus-within) .bp-me {
+  .ps-shell:not(.is-expanded) .ps-sidebar .bp-me {
     justify-content: center;
     padding: 6px 0;
     background: transparent;
     border-color: transparent;
   }
-  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:focus-within) .ps-brand {
+  .ps-shell:not(.is-expanded) .ps-sidebar .ps-brand {
     justify-content: center;
     padding-left: 0;
     padding-right: 0;
   }
-  .ps-shell:not(.is-pinned) .ps-sidebar:not(:hover):not(:focus-within) .bp-nav-link.is-active {
+  .ps-shell:not(.is-expanded) .ps-sidebar .bp-nav-link.is-active {
     box-shadow: none;
     background: rgba(212, 162, 62, 0.2);
   }
@@ -519,7 +527,7 @@
     gap: 10px;
   }
   .ps-content {
-    padding: 18px 10px 100px;
+    padding: 18px 10px 32px;
   }
   .ps-page-icon {
     display: none;

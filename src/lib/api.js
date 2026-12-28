@@ -247,6 +247,64 @@ export const disputesApi = {
   my: () => apiRequest('/disputes/my', { method: 'GET' }),
 };
 
+/**
+ * POSTs to a Server-Sent Events endpoint that sends {"delta"} chunks and a final {"done"} event.
+ * Calls onDelta(text) as words arrive and resolves with the done event. Throws ApiClientError
+ * if the stream can't start, reports an error, or ends without finishing.
+ */
+async function streamEvents(path, body, { onDelta, signal } = {}) {
+  const token = getStoredToken();
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'text/event-stream',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify(body),
+    signal,
+  });
+
+  if (!response.ok || !response.body) {
+    const data = await response.json().catch(() => ({}));
+    throw new ApiClientError(data.message || `Request failed with status ${response.status}`, response.status);
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let result = null;
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const events = buffer.split('\n\n');
+    buffer = events.pop();
+    for (const event of events) {
+      const line = event.trim();
+      if (!line.startsWith('data:')) continue;
+      let data;
+      try {
+        data = JSON.parse(line.slice(5).trim());
+      } catch {
+        continue;
+      }
+      if (data.delta) onDelta?.(data.delta);
+      else if (data.done) result = data;
+      else if (data.error) throw new ApiClientError(data.error, 502);
+    }
+  }
+
+  if (!result) throw new ApiClientError('AI stream ended unexpectedly', 502);
+  return result;
+}
+
+/** Personal dashboard assistant: answers from the signed-in user's own data. */
+export const assistantApi = {
+  stream: ({ message, history }, opts) => streamEvents('/assistant/stream', { message, history }, opts),
+};
+
 export const aiApi = {
   chat: ({ message, history, currentPath, userRole }) =>
     apiRequest('/ai/chat', {
@@ -257,56 +315,8 @@ export const aiApi = {
    * Streams the chat reply. Calls onDelta(text) as words arrive and resolves with
    * { suggestedAction, provider } when done. Throws ApiClientError if the stream can't start.
    */
-  chatStream: async ({ message, history, currentPath, userRole }, { onDelta, signal } = {}) => {
-    const token = getStoredToken();
-    const response = await fetch(`${API_BASE_URL}/ai/chat/stream`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'text/event-stream',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ message, history, currentPath, userRole }),
-      signal,
-    });
-
-    if (!response.ok || !response.body) {
-      const data = await response.json().catch(() => ({}));
-      throw new ApiClientError(
-        data.message || `Request failed with status ${response.status}`,
-        response.status
-      );
-    }
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let result = null;
-
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      buffer += decoder.decode(value, { stream: true });
-      const events = buffer.split('\n\n');
-      buffer = events.pop();
-      for (const event of events) {
-        const line = event.trim();
-        if (!line.startsWith('data:')) continue;
-        let data;
-        try {
-          data = JSON.parse(line.slice(5).trim());
-        } catch {
-          continue;
-        }
-        if (data.delta) onDelta?.(data.delta);
-        else if (data.done) result = data;
-        else if (data.error) throw new ApiClientError(data.error, 502);
-      }
-    }
-
-    if (!result) throw new ApiClientError('AI stream ended unexpectedly', 502);
-    return result;
-  },
+  chatStream: ({ message, history, currentPath, userRole }, { onDelta, signal } = {}) =>
+    streamEvents('/ai/chat/stream', { message, history, currentPath, userRole }, { onDelta, signal }),
   profileQuestions: (text) =>
     apiRequest('/ai/profile-questions', { method: 'POST', body: JSON.stringify({ text }) }),
   generateProfile: (payload) =>
