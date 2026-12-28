@@ -292,9 +292,176 @@
   color: #64748b;
 }
 
+/* ---- Single-page form: stacked sections, sticky navigator, full review ---- */
+.sp-inq-main-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.sp-inq-section {
+  scroll-margin-top: 104px;
+}
+
+.sp-inq-sidebar,
+.sp-inq-summary {
+  position: sticky;
+  top: 100px;
+}
+
+.sp-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sp-section-status {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.sp-section-status.is-done { background: #ecfdf5; color: #047857; }
+.sp-section-status.is-todo { background: #fef3c7; color: #92400e; }
+.sp-section-status.is-optional { background: #f1f5f9; color: #475569; }
+
+.sp-section-error {
+  margin: -8px 0 16px;
+}
+
+.sp-review-group {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.sp-review-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.sp-review-head strong {
+  font-size: 0.94rem;
+  color: #0b1d3a;
+}
+
+.sp-review-edit {
+  background: none;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  cursor: pointer;
+}
+.sp-review-edit:hover { background: #eff6ff; }
+
+.sp-review-error {
+  margin: 0 0 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #b91c1c;
+}
+
+.sp-review-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+  margin: 0;
+}
+
+.sp-review-row { min-width: 0; }
+.sp-review-row.is-wide { grid-column: 1 / -1; }
+
+.sp-review-row dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 2px;
+}
+
+.sp-review-row dd {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #0b1d3a;
+  overflow-wrap: anywhere;
+}
+.sp-review-row dd.is-empty { color: #94a3b8; }
+.sp-review-row dd.is-missing { color: #b91c1c; font-weight: 700; }
+
+.sp-review-text { white-space: pre-wrap; display: block; line-height: 1.5; }
+
+.sp-review-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sp-review-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.sp-review-list { margin: 0; padding-left: 18px; }
+.sp-review-list li { margin: 2px 0; }
+
+.sp-review-submit {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.sp-review-submit p { margin: 0; font-size: 0.82rem; color: #64748b; flex: 1 1 240px; }
+
+.sp-inq-actionbar {
+  position: sticky;
+  bottom: 12px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(6px);
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(11, 29, 58, 0.12);
+}
+
+.sp-inq-actionbar-msg { flex: 1 1 220px; min-width: 0; font-size: 0.82rem; }
+.sp-inq-actionbar-msg .is-error { color: #b91c1c; font-weight: 700; }
+.sp-inq-actionbar-msg .is-success { color: #047857; font-weight: 700; overflow-wrap: anywhere; }
+.sp-inq-actionbar-msg .is-hint { color: #64748b; }
+.sp-inq-actionbar-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
 @media (max-width: 1020px) {
   .sp-inq-layout {
     grid-template-columns: 1fr;
+  }
+
+  .sp-inq-sidebar,
+  .sp-inq-summary {
+    position: static;
+  }
+
+  .sp-inq-help {
+    display: none;
   }
 
   .sp-trust-strip {
@@ -305,5 +472,18 @@
 @media (max-width: 600px) {
   .sp-trust-strip {
     grid-template-columns: 1fr;
+  }
+
+  .sp-review-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .sp-inq-main-card {
+    padding: 18px 16px;
+  }
+
+  .sp-inq-actionbar-btns,
+  .sp-inq-actionbar-btns button {
+    flex: 1 1 auto;
   }
 }

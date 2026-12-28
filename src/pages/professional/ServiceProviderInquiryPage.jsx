@@ -20,10 +20,50 @@ import './ServiceProviderInquiry.css';
 const STEPS = [
   { id: 1, title: 'Basic Details', desc: 'Details, location & availability' },
   { id: 2, title: 'Services & Skills', desc: 'Select your services' },
-  { id: 3, title: 'Experience', desc: 'Your work experience' },
+  { id: 3, title: 'Experience', desc: 'Optional · work history' },
   { id: 4, title: 'Certificates / Degrees', desc: 'Optional & private' },
-  { id: 5, title: 'Review & Submit', desc: 'Confirm & submit form' },
+  { id: 5, title: 'Review & Submit', desc: 'Check everything & submit' },
 ];
+
+const GST_EXEMPT_REASONS = {
+  turnover_below_limit: 'Aggregate turnover is less than threshold',
+  exempt_service: 'Service is exempt',
+  others: 'Others',
+};
+
+const sectionId = (n) => `sp-section-${n}`;
+
+function scrollToSection(n) {
+  document.getElementById(sectionId(n))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// One labelled value in the final review. Empty required values are flagged.
+function ReviewRow({ label, value, required = false, wide = false }) {
+  const empty = value === undefined || value === null || String(value).trim() === '';
+  return (
+    <div className={`sp-review-row ${wide ? 'is-wide' : ''}`}>
+      <dt>{label}</dt>
+      <dd className={empty ? (required ? 'is-missing' : 'is-empty') : ''}>
+        {empty ? (required ? 'Not provided' : '—') : value}
+      </dd>
+    </div>
+  );
+}
+
+function ReviewGroup({ title, section, error, children }) {
+  return (
+    <div className="sp-review-group">
+      <div className="sp-review-head">
+        <strong>{title}</strong>
+        <button type="button" className="sp-review-edit" onClick={() => scrollToSection(section)}>
+          Edit
+        </button>
+      </div>
+      {error && <p className="sp-review-error">{error}</p>}
+      <dl className="sp-review-grid">{children}</dl>
+    </div>
+  );
+}
 
 const EXAMPLE_PROMPTS = [
   'I help businesses with GST filing and compliance',
@@ -53,8 +93,10 @@ export default function ServiceProviderInquiryPage() {
     if (redirectAfterGst.current && !choice) navigate('/professional/dashboard', { replace: true });
   };
 
-  const [step, setStep] = useState(1);
-  const [maxUnlockedStep, setMaxUnlockedStep] = useState(1);
+  // All sections render on one page; activeSection only drives the navigator highlight.
+  const [activeSection, setActiveSection] = useState(1);
+  // Inline "needs attention" messages appear only after the first submit attempt.
+  const [showErrors, setShowErrors] = useState(false);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -182,14 +224,6 @@ export default function ServiceProviderInquiryPage() {
             kyc_remarks: p.kyc_remarks || '',
           };
           setForm(hydrated);
-
-          let firstIncomplete = 1;
-          if (!getStepError(1, hydrated)) firstIncomplete = 2;
-          if (firstIncomplete === 2 && !getStepError(2, hydrated)) firstIncomplete = 3;
-          if (firstIncomplete === 3 && !getStepError(3, hydrated)) firstIncomplete = 4;
-          if (firstIncomplete === 4 && !getStepError(4, hydrated)) firstIncomplete = 5;
-          setStep(firstIncomplete);
-          setMaxUnlockedStep(firstIncomplete);
         }
       } catch (err) {
         if (active) {
@@ -203,7 +237,39 @@ export default function ServiceProviderInquiryPage() {
     return () => {
       active = false;
     };
+    // Loads once on mount; the user fields are only fallbacks for an empty profile.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Highlight the navigator entry for the section currently in view.
+  // The active one is the last section whose top has passed 40% of the viewport
+  // (or the last section once the page is scrolled to the bottom).
+  useEffect(() => {
+    if (loading) return undefined;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const line = window.innerHeight * 0.4;
+      let current = 1;
+      for (const s of STEPS) {
+        const el = document.getElementById(sectionId(s.id));
+        if (el && el.getBoundingClientRect().top <= line) current = s.id;
+      }
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      setActiveSection(atBottom ? STEPS[STEPS.length - 1].id : current);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [loading]);
 
   const updateField = (name, value) => {
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -382,40 +448,35 @@ export default function ServiceProviderInquiryPage() {
         return 'Please select or add at least one Service / Skill before continuing.';
       }
     }
-    if (targetStep === 3) {
-      if (!data.qualification?.trim() || data.qualification.trim().length < 2) {
-        return 'Primary Qualification is required.';
-      }
-      // Experience Overview is optional — professionals can add achievements or extra context if desired.
-    }
-    // Step 4 (Certificates) is optional — strengthens profile after admin approval.
+    // Sections 3 (Experience) and 4 (Certificates) are optional; qualification is checked in section 1.
     return '';
   };
 
-  const goToStep = (targetStep) => {
-    if (targetStep <= maxUnlockedStep) {
-      setErrorMsg('');
-      setStep(targetStep);
-    } else {
-      setErrorMsg('Please complete the current step first before moving ahead.');
+  // Optional sections count as done once something has been added.
+  const isSectionDone = (n) => {
+    if (n === 1 || n === 2) return !getStepError(n);
+    if (n === 3) {
+      return Boolean(
+        form.experience_overview.trim() ||
+          form.work_experience.length ||
+          form.certifications.trim() ||
+          form.achievements.trim()
+      );
     }
+    if (n === 4) return form.kyc_documents.length > 0;
+    return false;
   };
 
-  const saveProgress = async ({ nextStep = null, submitInquiry = false } = {}) => {
-    if (nextStep && nextStep > step) {
-      const validationErr = getStepError(step);
-      if (validationErr) {
-        setErrorMsg(validationErr);
-        return;
-      }
-    }
-
+  const saveProgress = async ({ submitInquiry = false } = {}) => {
     if (submitInquiry) {
-      for (const s of [1, 2, 3]) {
+      setShowErrors(true);
+      for (const s of [1, 2]) {
         const err = getStepError(s);
         if (err) {
-          setErrorMsg(`Step ${s}: ${err}`);
-          setStep(s);
+          const title = STEPS.find((x) => x.id === s)?.title;
+          setErrorMsg(`${title}: ${err}`);
+          setSuccessMsg('');
+          scrollToSection(s);
           return;
         }
       }
@@ -427,8 +488,8 @@ export default function ServiceProviderInquiryPage() {
     try {
       await profilesApi.updateMyProfessionalProfile(buildPayload(submitInquiry));
       const fresh = (await refreshUser()) || user;
-      // Step 1 holds the GST field; ask about GST after it is saved, or on final submit.
-      const gstAsked = (submitInquiry || step === 1) && gst.ask(fresh);
+      // The GST field is on this page, so ask about GST after any save (at most once per visit).
+      const gstAsked = gst.ask(fresh);
       if (submitInquiry) {
         if (gstAsked) {
           redirectAfterGst.current = true;
@@ -437,9 +498,6 @@ export default function ServiceProviderInquiryPage() {
           setSuccessMsg('Service Provider Inquiry submitted! Redirecting to your dashboard...');
           setTimeout(() => navigate('/professional/dashboard', { replace: true }), 900);
         }
-      } else if (nextStep) {
-        setMaxUnlockedStep((prev) => Math.max(prev, nextStep));
-        setStep(nextStep);
       } else {
         setSuccessMsg('Draft saved.');
       }
@@ -692,8 +750,37 @@ export default function ServiceProviderInquiryPage() {
     }
   };
 
-  const selectedCategoryName =
-    categories.find((c) => String(c.id) === String(form.category_id))?.name || '';
+  const sectionErrors = { 1: getStepError(1), 2: getStepError(2) };
+  const experienceLabel =
+    form.experience_mode === 'start_year' && form.experience_start_year
+      ? `Since ${form.experience_start_year} (${Math.max(0, CURRENT_YEAR - Number(form.experience_start_year))} years)`
+      : form.experience_years === '' ? '' : `${form.experience_years} years`;
+
+  // Section header: title, status pill, and (after a submit attempt) what is missing.
+  const sectionHead = (n, title, sub, optional = false) => {
+    const done = isSectionDone(n);
+    const err = sectionErrors[n];
+    return (
+      <>
+        <div className="sp-section-head">
+          <h2 id={`${sectionId(n)}-title`}>
+            {n}. {title}
+          </h2>
+          {n < 5 && (
+            <span className={`sp-section-status ${done ? 'is-done' : optional ? 'is-optional' : 'is-todo'}`}>
+              {done ? '✓ Complete' : optional ? 'Optional' : 'Required'}
+            </span>
+          )}
+        </div>
+        <p className="sp-inq-sub">{sub}</p>
+        {showErrors && err && (
+          <div className="rp-alert rp-alert-error sp-section-error" role="alert">
+            <span>{err}</span>
+          </div>
+        )}
+      </>
+    );
+  };
 
   return (
     <ProfessionalLayout>
@@ -702,7 +789,7 @@ export default function ServiceProviderInquiryPage() {
           <h1>
             Service Provider <span>Inquiry Form</span>
           </h1>
-          <p>Complete each step in order to submit your profile for KYC verification.</p>
+          <p>Fill in each section below, check the full review at the end, then submit for KYC verification.</p>
         </div>
         <span
           className={`rp-badge ${
@@ -727,39 +814,27 @@ export default function ServiceProviderInquiryPage() {
         </div>
       )}
 
-      {errorMsg && (
-        <div className="rp-alert rp-alert-error" role="alert">
-          <span>{errorMsg}</span>
-        </div>
-      )}
-
-      {successMsg && (
-        <div className="rp-alert rp-alert-success" role="status">
-          <span>{successMsg}</span>
-        </div>
-      )}
-
       {loading ? (
         <div className="rp-skeleton" />
       ) : (
         <div className="sp-inq-layout">
-          {/* Left Razorpay-Style Stepper */}
+          {/* Left section navigator: jumps to a section; highlights the one in view */}
           <aside className="sp-inq-sidebar">
-            <div className="sp-inq-side-card">
+            <nav className="sp-inq-side-card" aria-label="Form sections">
               <div className="sp-rzp-stepper">
                 {STEPS.map((s) => {
-                  const isDone = s.id < maxUnlockedStep && step !== s.id;
-                  const isActive = step === s.id;
-                  const isLocked = s.id > maxUnlockedStep;
+                  const isDone = isSectionDone(s.id);
+                  const isActive = activeSection === s.id;
                   return (
                     <button
                       key={s.id}
                       type="button"
-                      onClick={() => goToStep(s.id)}
-                      disabled={isLocked}
-                      className={`sp-rzp-step ${isActive ? 'is-active' : ''} ${
-                        isDone ? 'is-done' : ''
-                      } ${isLocked ? 'is-locked' : ''}`}
+                      onClick={() => {
+                        setActiveSection(s.id);
+                        scrollToSection(s.id);
+                      }}
+                      aria-current={isActive ? 'step' : undefined}
+                      className={`sp-rzp-step ${isActive ? 'is-active' : ''} ${isDone ? 'is-done' : ''}`}
                     >
                       <span className="sp-rzp-circle">{isDone ? '✓' : s.id}</span>
                       <span className="sp-rzp-text">
@@ -770,9 +845,9 @@ export default function ServiceProviderInquiryPage() {
                   );
                 })}
               </div>
-            </div>
+            </nav>
 
-            <div className="sp-inq-side-card" style={{ textAlign: 'center' }}>
+            <div className="sp-inq-side-card sp-inq-help" style={{ textAlign: 'center' }}>
               <strong style={{ display: 'block', fontSize: '0.9rem', marginBottom: '4px' }}>
                 Need Help?
               </strong>
@@ -785,12 +860,10 @@ export default function ServiceProviderInquiryPage() {
             </div>
           </aside>
 
-          {/* Center Form Card */}
-          <section className="sp-inq-main-card">
-            {step === 1 && (
-              <>
-                <h2>1. Basic Details</h2>
-                <p className="sp-inq-sub">Tell us about yourself and your primary practice.</p>
+          {/* Center: every section stacked, full review at the end */}
+          <div className="sp-inq-main-stack">
+            <section id={sectionId(1)} data-section="1" className="sp-inq-main-card sp-inq-section" aria-labelledby={`${sectionId(1)}-title`}>
+                {sectionHead(1, 'Basic Details', 'Tell us about yourself, your practice, location and availability.')}
                 <div className="rp-form-grid">
                   <div className="rp-form-field">
                     <label htmlFor="full_name">Full Name *</label>
@@ -1170,34 +1243,14 @@ export default function ServiceProviderInquiryPage() {
                   <strong>We use AI to understand your requirement</strong>
                   Our AI will analyse your input and suggest the most relevant skills and services.
                 </div>
-                <div className="sp-inq-footer">
-                  <button
-                    type="button"
-                    className="rp-btn-outline"
-                    onClick={() => saveProgress({ submitInquiry: false })}
-                    disabled={saving}
-                  >
-                    Save as Draft
-                  </button>
-                  <button
-                    type="button"
-                    className="rp-btn-navy"
-                    onClick={() => saveProgress({ nextStep: 2 })}
-                    disabled={saving}
-                  >
-                    {saving ? 'Saving...' : 'Save & Continue →'}
-                  </button>
-                </div>
-              </>
-            )}
+            </section>
 
-            {step === 2 && (
-              <>
-                <h2>2. Services &amp; Skills</h2>
-                <p className="sp-inq-sub">
-                  Write at least 200 characters about your work. RightPro AI will ask 3 quick questions, draft your
-                  final profile, and suggest up to 20 relevant skills.
-                </p>
+            <section id={sectionId(2)} data-section="2" className="sp-inq-main-card sp-inq-section" aria-labelledby={`${sectionId(2)}-title`}>
+                {sectionHead(
+                  2,
+                  'Services & Skills',
+                  'Write at least 200 characters about your work. RightPro AI will ask 3 quick questions, draft your final profile, and suggest up to 20 relevant skills.'
+                )}
 
                 <div className="rp-tabs">
                   {[
@@ -1417,61 +1470,17 @@ export default function ServiceProviderInquiryPage() {
                   </button>
                 </div>
 
-                <div className="sp-inq-footer">
-                  <button type="button" className="rp-btn-outline" onClick={() => setStep(1)}>
-                    ← Back
-                  </button>
-                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="rp-btn-outline"
-                      onClick={() => saveProgress({ submitInquiry: false })}
-                      disabled={saving}
-                    >
-                      Save as Draft
-                    </button>
-                    <button
-                      type="button"
-                      className="rp-btn-navy"
-                      onClick={() => saveProgress({ nextStep: 3 })}
-                      disabled={saving}
-                    >
-                      {saving ? 'Saving...' : 'Save & Continue →'}
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
+            </section>
 
-            {step === 3 && (
-              <>
-                <h2>3. Experience</h2>
-                <p className="sp-inq-sub">Tell us about your work experience and expertise.</p>
+            <section id={sectionId(3)} data-section="3" className="sp-inq-main-card sp-inq-section" aria-labelledby={`${sectionId(3)}-title`}>
+                {sectionHead(
+                  3,
+                  'Experience',
+                  'Optional — your work history, certifications and achievements. Qualification and years of experience are in Basic Details.',
+                  true
+                )}
 
                 <div className="rp-form-grid">
-                  <div className="rp-form-field">
-                    <label htmlFor="qualification">Primary Qualification (Continued from Basic Details)</label>
-                    <input
-                      id="qualification"
-                      value={form.qualification}
-                      onChange={(e) => updateField('qualification', e.target.value)}
-                      placeholder="e.g. Chartered Accountant (FCA)"
-                    />
-                  </div>
-                  <div className="rp-form-field">
-                    <label htmlFor="total_exp">Total Experience (Years) *</label>
-                    <input
-                      id="total_exp"
-                      type="text"
-                      inputMode="numeric"
-                      maxLength={2}
-                      value={form.experience_years}
-                      onChange={(e) => {
-                        const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
-                        updateField('experience_years', digits === '' ? '' : Number(digits));
-                      }}
-                    />
-                  </div>
                   <div className="rp-form-field full-span">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                       <label htmlFor="exp_overview">Experience Overview (Optional)</label>
@@ -1637,39 +1646,15 @@ export default function ServiceProviderInquiryPage() {
                   />
                 </div>
 
-                <div className="sp-inq-footer">
-                  <button type="button" className="rp-btn-outline" onClick={() => setStep(2)}>
-                    ← Back
-                  </button>
-                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="rp-btn-outline"
-                      onClick={() => saveProgress({ submitInquiry: false })}
-                      disabled={saving}
-                    >
-                      Save as Draft
-                    </button>
-                    <button
-                      type="button"
-                      className="rp-btn-navy"
-                      onClick={() => saveProgress({ nextStep: 4 })}
-                      disabled={saving}
-                    >
-                      {saving ? 'Saving...' : 'Save & Continue →'}
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
+            </section>
 
-            {step === 4 && (
-              <>
-                <h2>4. Certificates / Degrees (Optional)</h2>
-                <p className="sp-inq-sub">
-                  Upload educational qualifications, professional certificates, or licenses (optional) to strengthen your
-                  profile.
-                </p>
+            <section id={sectionId(4)} data-section="4" className="sp-inq-main-card sp-inq-section" aria-labelledby={`${sectionId(4)}-title`}>
+                {sectionHead(
+                  4,
+                  'Certificates / Degrees',
+                  'Upload educational qualifications, professional certificates, or licenses (optional) to strengthen your profile.',
+                  true
+                )}
                 <div className="rp-alert rp-alert-warn" role="note" style={{ marginBottom: '14px' }}>
                   <span>
                     <strong>Privacy &amp; RightPro Verification:</strong> We will <strong>not share this certificate with
@@ -1772,98 +1757,192 @@ export default function ServiceProviderInquiryPage() {
                   )}
                 </div>
 
-                <div className="sp-inq-footer">
-                  <button type="button" className="rp-btn-outline" onClick={() => setStep(3)}>
-                    ← Back
-                  </button>
-                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      className="rp-btn-outline"
-                      onClick={() => saveProgress({ submitInquiry: false })}
-                      disabled={saving || uploading}
-                    >
-                      Save as Draft
-                    </button>
-                    <button
-                      type="button"
-                      className="rp-btn-navy"
-                      onClick={() => saveProgress({ nextStep: 5 })}
-                      disabled={saving || uploading}
-                    >
-                      {saving ? 'Saving...' : 'Save & Continue →'}
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
+            </section>
 
-            {step === 5 && (
-              <>
-                <h2>5. Review &amp; Submit</h2>
-                <p className="sp-inq-sub">
-                  Please review your information before submitting. You can edit any section if needed.
+            <section id={sectionId(5)} data-section="5" className="sp-inq-main-card sp-inq-section sp-review" aria-labelledby={`${sectionId(5)}-title`}>
+              {sectionHead(5, 'Review & Submit', 'Here is everything you have entered. Use Edit to jump back to any section, then submit.')}
+
+              <ReviewGroup title="Basic Details" section={1} error={showErrors ? sectionErrors[1] : ''}>
+                <ReviewRow label="Full Name" value={form.full_name.trim()} required />
+                <ReviewRow
+                  label="Email"
+                  value={form.email ? `${form.email}${user?.email_verified ? ' (verified)' : ' (not verified)'}` : ''}
+                  required
+                />
+                <ReviewRow label="Phone" value={form.phone.trim()} required />
+                <ReviewRow label="Qualification" value={form.qualification.trim()} required />
+                <ReviewRow label="Firm / Practice Name" value={form.firm_name.trim()} required />
+                <ReviewRow label="Experience" value={experienceLabel} required />
+                <ReviewRow label="PAN" value={form.pan_number.trim()} required />
+                <ReviewRow
+                  label="GSTIN"
+                  value={
+                    form.gst_exempt
+                      ? `Exempt — ${GST_EXEMPT_REASONS[form.gst_exempt_reason] || 'Others'}`
+                      : form.gst_number.trim()
+                  }
+                  required
+                />
+                <ReviewRow label="LinkedIn" value={user?.linkedin_connected ? 'Connected' : 'Not connected'} />
+              </ReviewGroup>
+
+              <ReviewGroup title="Location" section={1}>
+                <ReviewRow label="PIN Code" value={form.pin_code.trim()} required />
+                <ReviewRow label="City" value={form.city.trim()} required />
+                <ReviewRow label="State" value={form.state.trim()} required />
+                <ReviewRow label="Country" value={form.country.trim() || 'India'} />
+                <ReviewRow label="Address" value={form.address.trim()} wide />
+              </ReviewGroup>
+
+              <ReviewGroup title="Availability" section={1}>
+                <ReviewRow label="Availability Type" value={form.availability_type} required />
+                <ReviewRow
+                  label="Available Days"
+                  value={DAYS.filter((d) => form.available_days.includes(d)).join(', ')}
+                  required={form.availability_type !== 'Not Available'}
+                />
+                <ReviewRow label="Working Hours" value={form.preferred_hours.trim()} />
+                <ReviewRow label="Clients from Other Cities" value={form.remote_willing ? 'Yes' : 'No'} />
+                <ReviewRow label="Willing to Travel" value={form.willing_to_travel} />
+                <ReviewRow label="Work Mode" value={form.preferred_work_mode} />
+              </ReviewGroup>
+
+              <ReviewGroup title="Services & Skills" section={2} error={showErrors ? sectionErrors[2] : ''}>
+                <ReviewRow
+                  label={`Skills (${form.services_skills.length})`}
+                  value={
+                    form.services_skills.length > 0 ? (
+                      <span className="sp-review-chips">
+                        {form.services_skills.map((sk) => (
+                          <span key={sk} className="sp-review-chip">
+                            {sk}
+                          </span>
+                        ))}
+                      </span>
+                    ) : (
+                      ''
+                    )
+                  }
+                  required
+                  wide
+                />
+                <ReviewRow
+                  label="Services Write-up"
+                  value={form.services_description.trim() && <span className="sp-review-text">{form.services_description.trim()}</span>}
+                  wide
+                />
+                <ReviewRow
+                  label="AI-Drafted Profile"
+                  value={form.ai_generated_profile.trim() && <span className="sp-review-text">{form.ai_generated_profile.trim()}</span>}
+                  wide
+                />
+              </ReviewGroup>
+
+              <ReviewGroup title="Experience" section={3}>
+                <ReviewRow
+                  label="Experience Overview"
+                  value={form.experience_overview.trim() && <span className="sp-review-text">{form.experience_overview.trim()}</span>}
+                  wide
+                />
+                <ReviewRow
+                  label={`Work Experience (${form.work_experience.length})`}
+                  value={
+                    form.work_experience.length > 0 ? (
+                      <ul className="sp-review-list">
+                        {form.work_experience.map((exp, idx) => (
+                          <li key={idx}>
+                            <strong>{exp.designation}</strong>, {exp.organisation}
+                            {exp.from_year || exp.to_year ? ` (${exp.from_year || '—'} – ${exp.to_year || '—'})` : ''}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      ''
+                    )
+                  }
+                  wide
+                />
+                <ReviewRow label="Certifications & Memberships" value={form.certifications.trim()} wide />
+                <ReviewRow
+                  label="Achievements"
+                  value={form.achievements.trim() && <span className="sp-review-text">{form.achievements.trim()}</span>}
+                  wide
+                />
+              </ReviewGroup>
+
+              <ReviewGroup title="Certificates / Degrees" section={4}>
+                <ReviewRow
+                  label={`Documents (${form.kyc_documents.length})`}
+                  value={
+                    form.kyc_documents.length > 0 ? (
+                      <ul className="sp-review-list">
+                        {form.kyc_documents.map((doc) => (
+                          <li key={doc.filePath}>{doc.fileName}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      ''
+                    )
+                  }
+                  wide
+                />
+              </ReviewGroup>
+
+              <div className="sp-review-submit">
+                <p>
+                  By submitting, your profile goes to RightPro for KYC verification. You can still edit it later.
                 </p>
+                <button
+                  type="button"
+                  className="rp-btn-gold"
+                  onClick={() => saveProgress({ submitInquiry: true })}
+                  disabled={saving || uploading}
+                >
+                  {saving ? 'Submitting...' : 'Submit Inquiry'}
+                </button>
+              </div>
+            </section>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  <div className="sp-inq-side-card">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                      <strong>Basic Details, Location &amp; Availability</strong>
-                      <button type="button" className="rp-btn-outline" onClick={() => setStep(1)}>
-                        Edit
-                      </button>
-                    </div>
-                    <p style={{ margin: 0, fontSize: '0.84rem', color: '#334155' }}>
-                      {form.full_name} • {form.firm_name || '—'} • {form.qualification || '—'} • PAN:{' '}
-                      {form.pan_number || '—'} • {form.pin_code} ({[form.city, form.state].filter(Boolean).join(', ') || '—'})
-                      {form.address ? ` • ${form.address}` : ''}
-                    </p>
-                  </div>
-
-                  <div className="sp-inq-side-card">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                      <strong>Services &amp; Skills</strong>
-                      <button type="button" className="rp-btn-outline" onClick={() => setStep(2)}>
-                        Edit
-                      </button>
-                    </div>
-                    <p style={{ margin: 0, fontSize: '0.84rem', color: '#334155' }}>
-                      {form.services_skills.length > 0
-                        ? form.services_skills.join(', ')
-                        : 'No skills selected'}
-                    </p>
-                  </div>
-
-                  <div className="sp-inq-side-card">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                      <strong>Experience &amp; Availability</strong>
-                      <button type="button" className="rp-btn-outline" onClick={() => setStep(3)}>
-                        Edit
-                      </button>
-                    </div>
-                    <p style={{ margin: 0, fontSize: '0.84rem', color: '#334155' }}>
-                      {form.experience_years} yrs • {form.availability_type} •{' '}
-                      {form.preferred_work_mode} • {form.kyc_documents.length} document(s) attached
-                    </p>
-                  </div>
-                </div>
-
-                <div className="sp-inq-footer">
-                  <button type="button" className="rp-btn-outline" onClick={() => setStep(4)}>
-                    ← Back
-                  </button>
-                  <button
-                    type="button"
-                    className="rp-btn-gold"
-                    onClick={() => saveProgress({ submitInquiry: true })}
-                    disabled={saving}
-                  >
-                    {saving ? 'Submitting...' : 'Submit Inquiry'}
-                  </button>
-                </div>
-              </>
-            )}
-          </section>
+            {/* Always-visible actions and messages while scrolling through the form */}
+            <div className="sp-inq-actionbar">
+              <div className="sp-inq-actionbar-msg">
+                {errorMsg ? (
+                  <span className="is-error" role="alert">
+                    {errorMsg}
+                  </span>
+                ) : successMsg ? (
+                  <span className="is-success" role="status">
+                    {successMsg}
+                  </span>
+                ) : (
+                  <span className="is-hint">
+                    {STEPS.filter((x) => isSectionDone(x.id)).length} of 4 sections complete · changes are saved
+                    only when you click Save
+                  </span>
+                )}
+              </div>
+              <div className="sp-inq-actionbar-btns">
+                <button
+                  type="button"
+                  className="rp-btn-outline"
+                  onClick={() => saveProgress({ submitInquiry: false })}
+                  disabled={saving || uploading}
+                >
+                  {saving ? 'Saving...' : 'Save as Draft'}
+                </button>
+                <button
+                  type="button"
+                  className="rp-btn-navy"
+                  onClick={() => {
+                    setActiveSection(5);
+                    scrollToSection(5);
+                  }}
+                >
+                  Review &amp; Submit ↓
+                </button>
+              </div>
+            </div>
+          </div>
 
           {/* Right Inquiry Summary */}
           <aside className="sp-inq-summary">
