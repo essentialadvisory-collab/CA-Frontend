@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiClientError, authApi } from '../../lib/api';
 import AccountLockedNotice from '../../Components/AccountLockedNotice';
+import TwoFactorStep from '../../Components/TwoFactorStep';
 import { useAuth } from '../../context/AuthContext';
 import './AdminLoginPage.css';
 
@@ -17,6 +18,7 @@ export default function AdminLoginPage() {
   // { email, message } once the API reports the account is locked after 3 wrong passwords
   const [lock, setLock] = useState(null);
   const [forgot, setForgot] = useState({ state: 'idle', text: '' });
+  const [twoFactor, setTwoFactor] = useState(null);
 
   useEffect(() => {
     if (isAuthenticated && user?.role?.toLowerCase() === 'admin') {
@@ -30,11 +32,15 @@ export default function AdminLoginPage() {
     setErrorMsg('');
 
     try {
-      await login({
+      const res = await login({
         email: email.trim(),
         password,
         expected_role: 'admin',
       });
+      if (res.requires_2fa) {
+        setTwoFactor({ challenge: res.challenge, emailHint: res.email_hint, demoCode: res.demo_code });
+        return;
+      }
       navigate('/admin/dashboard', { replace: true });
     } catch (err) {
       if (err instanceof ApiClientError && err.status === 423) {
@@ -133,6 +139,19 @@ export default function AdminLoginPage() {
           )
         )}
 
+        {twoFactor ? (
+          <TwoFactorStep
+            tone="dark"
+            challenge={twoFactor.challenge}
+            emailHint={twoFactor.emailHint}
+            demoCode={twoFactor.demoCode}
+            onDone={() => navigate('/admin/dashboard', { replace: true })}
+            onCancel={() => {
+              setTwoFactor(null);
+              setPassword('');
+            }}
+          />
+        ) : (
         <form className="admin-login-form" onSubmit={handleSubmit}>
           <div className="admin-login-field">
             <label htmlFor="admin-email">Admin Email</label>
@@ -190,6 +209,7 @@ export default function AdminLoginPage() {
             {submitting ? 'Authenticating...' : 'Access Admin Control Panel →'}
           </button>
         </form>
+        )}
 
         <p className="admin-login-footer">
           All admin sessions are JWT-verified and role-enforced. Public registration is disabled.

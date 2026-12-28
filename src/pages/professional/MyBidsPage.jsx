@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { EmptyState, StatusPill } from '../business/portalUi';
+import ProposalChatModal from '../portal/ProposalChatModal';
 import ProfessionalLayout from './ProfessionalLayout';
 import { formatBudget, formatDate, formatINR, timeAgo, useProData, useSaveToggle } from './proData';
 import { OpportunityDrawer } from './proUi';
@@ -14,16 +15,35 @@ const TABS = [
 ];
 
 export default function MyBidsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { proposals, matches, loading, error, reload } = useProData(['proposals', 'matches']);
   const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
   const [openOpp, setOpenOpp] = useState(null);
+  const [chatProposal, setChatProposal] = useState(null);
+  const [chatCounts, setChatCounts] = useState({});
   const [savingId, toggleSave] = useSaveToggle((id, saved) => {
     setOpenOpp((o) => (o && o.id === id ? { ...o, is_saved: saved } : o));
     reload();
   });
 
   const bids = useMemo(() => proposals.filter((p) => p.status !== 'withdrawn'), [proposals]);
+
+  useEffect(() => {
+    const chatId = searchParams.get('chat');
+    if (!chatId || loading || bids.length === 0) return;
+    const target = bids.find((p) => p.id === chatId);
+    if (target) {
+      setChatProposal(target);
+      const next = new URLSearchParams(searchParams);
+      next.delete('chat');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams, loading, bids]);
+
+  const handleChatUpdate = (proposalId, stats) => {
+    setChatCounts((prev) => ({ ...prev, [proposalId]: stats }));
+  };
   const counts = Object.fromEntries(TABS.map(([k]) => [k, k === 'all' ? bids.length : bids.filter((p) => p.status === k).length]));
   const decided = counts.accepted + counts.rejected;
   const winRate = decided ? Math.round((counts.accepted / decided) * 100) : null;
@@ -57,6 +77,10 @@ export default function MyBidsPage() {
         urgency: p.urgency,
         work_mode: p.work_mode,
         business_name: p.business_company || p.business_name,
+        business_company: p.business_company,
+        business_industry: p.business_industry,
+        business_size: p.business_size,
+        business_activities: p.business_activities,
         proposals_count: p.total_bids,
         match_score: null,
         description: 'This requirement is no longer listed in your open opportunities.',
@@ -182,9 +206,30 @@ export default function MyBidsPage() {
                       )}
                     </td>
                     <td className="bp-actions-cell">
-                      <button type="button" className="rp-btn-outline bp-btn-sm" onClick={() => openFor(p)}>
-                        {p.status === 'submitted' && p.requirement_status === 'open' ? 'Edit bid' : 'View'}
-                      </button>
+                      <div className="bp-action-group">
+                        {(() => {
+                          const counts = chatCounts[p.id];
+                          const unread = counts ? counts.unread_messages : Number(p.unread_messages || 0);
+                          const total = counts ? counts.message_count : Number(p.message_count || 0);
+                          return (
+                            <button
+                              type="button"
+                              className="rp-btn-outline bp-btn-sm bp-chat-btn"
+                              onClick={() => setChatProposal(p)}
+                            >
+                              Chat
+                              {unread > 0 ? (
+                                <span className="bp-chat-badge is-unread">{unread}</span>
+                              ) : total > 0 ? (
+                                <span className="bp-chat-badge">{total}</span>
+                              ) : null}
+                            </button>
+                          );
+                        })()}
+                        <button type="button" className="rp-btn-outline bp-btn-sm" onClick={() => openFor(p)}>
+                          {p.status === 'submitted' && p.requirement_status === 'open' ? 'Edit bid' : 'View'}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -203,6 +248,14 @@ export default function MyBidsPage() {
           onChanged={reload}
           onToggleSave={toggleSave}
           saving={savingId === openOpp.id}
+        />
+      )}
+
+      {chatProposal && (
+        <ProposalChatModal
+          proposal={chatProposal}
+          onClose={() => setChatProposal(null)}
+          onMessagesUpdated={handleChatUpdate}
         />
       )}
     </ProfessionalLayout>

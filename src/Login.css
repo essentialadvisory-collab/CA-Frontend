@@ -867,3 +867,9 @@
   font-size: 0.76rem;
   color: #9a6b12;
 }
+
+.auth-alert--info {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e3a8a;
+}

@@ -11,12 +11,13 @@ import { useAuth } from '../context/AuthContext';
 import BusinessLayout from './business/BusinessLayout';
 import PasswordChecklist from '../Components/PasswordChecklist';
 import { passwordError } from '../lib/passwordPolicy';
+import { LINKEDIN_ENABLED, startLinkedInConnect } from '../lib/linkedinConnect';
 import ProfessionalLayout from './professional/ProfessionalLayout';
 
 const PREF_LABELS = [
-  ['email_new_project', 'When a new project is posted in my skills'],
+  ['email_new_project', 'When a new project is posted matching my skills'],
   ['email_hire_interest', 'When a business is interested in hiring me'],
-  ['email_local_job', 'When a local job is posted in my area'],
+  ['email_local_job', 'When a local job is posted matching my skills'],
   ['email_new_comment', 'When a new comment is posted'],
   ['email_post_like', 'When someone likes my post'],
   ['email_news_announcements', 'News & announcements from RightPro'],
@@ -24,11 +25,11 @@ const PREF_LABELS = [
   ['email_top_bidder', 'Notify when I am top bidder'],
   ['email_marketing', 'Marketing emails'],
   ['email_monthly_newsletter', 'Monthly newsletter'],
-  ['desktop_push_enabled', 'Desktop notifications'],
+  ['desktop_push_enabled', 'Email, desktop & mobile browser notifications'],
 ];
 
 export default function AccountSettingsPage() {
-  const { user, refreshUser, switchRole, logout } = useAuth();
+  const { user, refreshUser, switchRole, logout, replaceToken } = useAuth();
   const navigate = useNavigate();
   // ?tax=update or ?tax=exempt arrives from the GST pop-up shown after a profile save.
   const [searchParams] = useSearchParams();
@@ -47,7 +48,8 @@ export default function AccountSettingsPage() {
   });
   const [pw, setPw] = useState({ current_password: '', new_password: '', confirm_password: '' });
   const [prefs, setPrefs] = useState({});
-  const [setupKey, setSetupKey] = useState('');
+  // Two-step sign-in: the password box shows while turning it on/off
+  const [tfa, setTfa] = useState({ open: false, password: '', busy: false });
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
 
@@ -127,6 +129,7 @@ export default function AccountSettingsPage() {
     if (pw.new_password !== pw.confirm_password) return flash(false, 'New password and repeat password do not match.');
     try {
       const res = await authApi.changePassword(pw);
+      replaceToken(res.token); // other devices are signed out; this one stays signed in
       setPw({ current_password: '', new_password: '', confirm_password: '' });
       flash(true, res.message);
     } catch (error) {
@@ -140,12 +143,33 @@ export default function AccountSettingsPage() {
     await notificationsApi.updatePreferences({ [key]: nextVal }).catch(() => {});
   };
 
-  const handleToggle2FA = async () => {
+  const handleToggle2FA = async (e) => {
+    e.preventDefault();
+    setTfa((t) => ({ ...t, busy: true }));
     try {
-      const res = await authApi.toggle2FA(!user?.two_factor_enabled);
-      setSetupKey(res.setup_key || '');
+      const res = await authApi.toggle2FA(!user?.two_factor_enabled, tfa.password);
       await refreshUser();
-      flash(true, res.two_factor_enabled ? 'Two-Factor Authentication enabled.' : '2FA disabled.');
+      setTfa({ open: false, password: '', busy: false });
+      flash(true, res.message);
+    } catch (error) {
+      setTfa((t) => ({ ...t, busy: false }));
+      flash(false, error.message);
+    }
+  };
+
+  const connectLinkedIn = async () => {
+    try {
+      await startLinkedInConnect('/settings#trust-verification');
+    } catch (error) {
+      flash(false, error.message);
+    }
+  };
+
+  const disconnectTrust = async (provider) => {
+    try {
+      await authApi.connectTrust(provider, false);
+      await refreshUser();
+      flash(true, `${provider === 'linkedin' ? 'LinkedIn' : 'Facebook'} disconnected.`);
     } catch (error) {
       flash(false, error.message);
     }
@@ -209,8 +233,10 @@ export default function AccountSettingsPage() {
         <section className="rp-card-box">
           <h3 style={{ marginTop: 0 }}>Profile Photo</h3>
           <p style={{ color: '#64748b', fontSize: '0.84rem' }}>
-            <strong>No visiting cards allowed.</strong> Requires Admin approval. Status:{' '}
-            <span className="rp-badge badge-amber">{user?.profile_photo_status || 'none'}</span>
+            <strong>No visiting cards allowed.</strong> Photos go live immediately (no admin approval required). Status:{' '}
+            <span className={`rp-badge ${user?.profile_photo_status === 'rejected' ? 'badge-red' : 'badge-green'}`}>
+              {user?.profile_photo_path ? (user?.profile_photo_status === 'rejected' ? 'rejected' : 'active') : 'none'}
+            </span>
           </p>
           <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
             <input type="file" accept="image/jpeg,image/png" onChange={handlePhotoUpload} />
@@ -223,7 +249,7 @@ export default function AccountSettingsPage() {
         </section>
 
         {/* Trust & Verification */}
-        <section className="rp-card-box">
+        <section id="trust-verification" className="rp-card-box" style={{ scrollMarginTop: '90px' }}>
           <h3 style={{ marginTop: 0 }}>
             Trust &amp; Verification: <span className="rp-badge badge-gold">{trust.status} ({trust.total}/{trust.max} pts)</span>
           </h3>
@@ -232,15 +258,27 @@ export default function AccountSettingsPage() {
             <li>Phone Verified: <strong>{user?.phone_verified ? '✓ +10 pts' : '0 pts'}</strong></li>
             <li>
               Facebook: <strong>{user?.facebook_connected ? '✓ +20 pts' : '0 pts'}</strong>{' '}
-              <button type="button" className="rp-btn-outline" style={{ padding: '2px 8px', fontSize: '0.75rem' }} onClick={() => authApi.connectTrust('facebook', !user?.facebook_connected).then(() => refreshUser())}>
-                {user?.facebook_connected ? 'Disconnect' : 'Connect'}
-              </button>
+              {user?.facebook_connected ? (
+                <button type="button" className="rp-btn-outline" style={{ padding: '2px 8px', fontSize: '0.75rem' }} onClick={() => disconnectTrust('facebook')}>
+                  Disconnect
+                </button>
+              ) : (
+                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>(coming soon)</span>
+              )}
             </li>
             <li>
               LinkedIn: <strong>{user?.linkedin_connected ? '✓ +25 pts' : '0 pts'}</strong>{' '}
-              <button type="button" className="rp-btn-outline" style={{ padding: '2px 8px', fontSize: '0.75rem' }} onClick={() => authApi.connectTrust('linkedin', !user?.linkedin_connected).then(() => refreshUser())}>
-                {user?.linkedin_connected ? 'Disconnect' : 'Connect'}
-              </button>
+              {user?.linkedin_connected ? (
+                <button type="button" className="rp-btn-outline" style={{ padding: '2px 8px', fontSize: '0.75rem' }} onClick={() => disconnectTrust('linkedin')}>
+                  Disconnect
+                </button>
+              ) : LINKEDIN_ENABLED ? (
+                <button type="button" className="rp-btn-outline" style={{ padding: '2px 8px', fontSize: '0.75rem' }} onClick={connectLinkedIn}>
+                  Connect with LinkedIn
+                </button>
+              ) : (
+                <span style={{ fontSize: '0.75rem', color: '#64748b' }}>(coming soon)</span>
+              )}
             </li>
           </ul>
           <div style={{ fontSize: '0.82rem', color: '#475569' }}>
@@ -293,20 +331,76 @@ export default function AccountSettingsPage() {
             <input type="password" placeholder="Repeat new password" value={pw.confirm_password} onChange={(e) => setPw((p) => ({ ...p, confirm_password: e.target.value }))} required />
             <button type="submit" className="rp-btn-gold">Change Password</button>
           </form>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '12px', borderTop: '1px solid #f1f5f9' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', paddingTop: '12px', borderTop: '1px solid #f1f5f9' }}>
             <span style={{ fontSize: '0.86rem', fontWeight: 600 }}>
-              Two-Factor Authentication: {user?.two_factor_enabled ? 'ON' : 'OFF'}
+              Two-step sign-in: {user?.two_factor_enabled ? 'ON' : 'OFF'}
+              <small style={{ display: 'block', fontWeight: 400, color: '#64748b', marginTop: '2px' }}>
+                After your password, we email you a 6-digit code to finish signing in.
+              </small>
             </span>
-            <button type="button" className="rp-btn-outline" onClick={handleToggle2FA}>
-              {user?.two_factor_enabled ? 'Disable 2FA' : 'Enable 2FA'}
-            </button>
+            {!tfa.open && (
+              <button type="button" className="rp-btn-outline" onClick={() => setTfa({ open: true, password: '', busy: false })}>
+                {user?.two_factor_enabled ? 'Turn off' : 'Turn on'}
+              </button>
+            )}
           </div>
-          {setupKey && <small style={{ display: 'block', marginTop: '6px', color: '#0f1e36' }}>2FA Setup Key: <code>{setupKey}</code></small>}
+          {tfa.open && (
+            <form onSubmit={handleToggle2FA} className="rp-form-field" style={{ gap: '8px', marginTop: '10px' }}>
+              <label htmlFor="tfa-password" style={{ fontSize: '0.82rem' }}>
+                Enter your current password to {user?.two_factor_enabled ? 'turn off' : 'turn on'} two-step sign-in
+              </label>
+              <input
+                id="tfa-password"
+                type="password"
+                autoComplete="current-password"
+                value={tfa.password}
+                onChange={(e) => setTfa((t) => ({ ...t, password: e.target.value }))}
+                required
+                autoFocus
+              />
+              <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                <button type="button" className="rp-btn-outline" onClick={() => setTfa({ open: false, password: '', busy: false })}>
+                  Cancel
+                </button>
+                <button type="submit" className="rp-btn-gold" disabled={tfa.busy || !tfa.password}>
+                  {tfa.busy ? 'Saving…' : user?.two_factor_enabled ? 'Turn off' : 'Turn on'}
+                </button>
+              </div>
+            </form>
+          )}
         </section>
 
         {/* Notification Preferences */}
-        <section className="rp-card-box full-span">
-          <h3 style={{ marginTop: 0 }}>Email &amp; Desktop Notification Preferences</h3>
+        <section id="notifications" className="rp-card-box full-span" style={{ scrollMarginTop: '90px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' }}>
+            <div>
+              <h3 style={{ margin: 0 }}>Email, Desktop &amp; Mobile Notification Preferences</h3>
+              <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#64748b' }}>
+                All notifications are <strong>ON (Yes) by default</strong>. Toggle any alert off if you prefer fewer messages.
+              </p>
+            </div>
+            {typeof window !== 'undefined' && 'Notification' in window && (
+              <button
+                type="button"
+                className="rp-btn-outline"
+                onClick={async () => {
+                  const perm = await window.Notification.requestPermission();
+                  if (perm === 'granted') {
+                    new window.Notification('RightPro Notifications Active', {
+                      body: 'You will now receive instant desktop & mobile alerts.',
+                    });
+                    flash(true, 'Browser desktop & mobile notifications enabled!');
+                  } else if (perm === 'denied') {
+                    flash(false, 'Browser notifications are blocked. Enable them in your browser site settings.');
+                  }
+                }}
+              >
+                {window.Notification.permission === 'granted'
+                  ? '✓ Browser Alerts Active'
+                  : 'Enable Browser Alerts'}
+              </button>
+            )}
+          </div>
           <div className="rp-form-grid">
             {PREF_LABELS.map(([key, label]) => (
               <label key={key} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.86rem', cursor: 'pointer' }}>
@@ -321,7 +415,8 @@ export default function AccountSettingsPage() {
         <section className="rp-card-box full-span" style={{ borderColor: '#fecaca' }}>
           <h3 style={{ marginTop: 0, color: '#991b1b' }}>Deactivate Account</h3>
           <p style={{ fontSize: '0.86rem', color: '#64748b' }}>
-            Once deactivated, no emails will be sent except periodic reactivation reminders. Sign in anytime to reactivate.
+            Once deactivated, no further messages or emails will be sent. Only an &ldquo;Activate your account&rdquo;
+            reminder email will be sent once every 30 days. Sign in anytime to reactivate immediately.
           </p>
           <button type="button" className="rp-btn-outline" style={{ color: '#b91c1c', borderColor: '#fecaca' }} onClick={handleDeactivate}>
             Deactivate My Account

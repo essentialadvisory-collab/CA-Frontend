@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ApiClientError } from '../lib/api';
+import { ApiClientError, authApi } from '../lib/api';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { getDashboardPathForRole, useAuth } from '../context/AuthContext';
 import '../Login.css';
@@ -8,7 +8,7 @@ import '../Login.css';
 export default function AuthCallback() {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { googleLogin } = useAuth();
+  const { googleLogin, refreshUser } = useAuth();
   const [errorMsg, setErrorMsg] = useState('');
   const [needsConsent, setNeedsConsent] = useState(false);
   const exchangePromiseRef = useRef(null);
@@ -49,6 +49,18 @@ export default function AuthCallback() {
         throw new Error('Could not retrieve your sign-in session. Please try signing in again.');
       }
 
+      // "Connect LinkedIn" from settings: verify the LinkedIn account, keep the RightPro session.
+      if (localStorage.getItem('rightpro_oauth_intent') === 'link_linkedin') {
+        localStorage.removeItem('rightpro_oauth_intent');
+        try {
+          await authApi.connectLinkedIn(data.session.access_token);
+        } finally {
+          await supabase.auth.signOut({ scope: 'local' });
+        }
+        const user = await refreshUser();
+        return { user };
+      }
+
       // Set on the Register screen when the user ticked the legal consent box.
       const consentAccepted = localStorage.getItem('rightpro_oauth_consent') === '1';
       localStorage.removeItem('rightpro_oauth_consent');
@@ -76,11 +88,12 @@ export default function AuthCallback() {
           const storedNext = localStorage.getItem('rightpro_oauth_next') || '';
           localStorage.removeItem('rightpro_oauth_next');
           const safeNext = storedNext.startsWith('/') && !storedNext.startsWith('//') ? storedNext : '';
-          navigate(safeNext || getDashboardPathForRole(res.user.role, res.user), { replace: true });
+          navigate(safeNext || getDashboardPathForRole(res.user?.role, res.user), { replace: true });
         }
       })
       .catch((err) => {
         localStorage.removeItem('rightpro_oauth_role');
+        localStorage.removeItem('rightpro_oauth_intent');
         if (isMounted) {
           if (err instanceof ApiClientError) {
             setNeedsConsent(err.details?.code === 'consent_required');
@@ -94,7 +107,7 @@ export default function AuthCallback() {
     return () => {
       isMounted = false;
     };
-  }, [expectedRole, googleLogin, navigate, searchParams]);
+  }, [expectedRole, googleLogin, refreshUser, navigate, searchParams]);
 
   return (
     <div className={`auth-page portal-${expectedRole}`}>

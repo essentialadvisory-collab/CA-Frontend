@@ -63,7 +63,7 @@ export default function BusinessLayout({ children }) {
       }}
       loginPath="/login/business"
       badges={{ support: supportUnread }}
-      userSub="Business account"
+      userSub="Business house"
       topbarStats={[
         { label: 'Rating', value: `★ ${rating}`, icon: 'star', to: '/business/profile', hint: 'Your rating from professionals' },
         {

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { getSignedDocumentUrl, proposalsApi } from '../../lib/api';
+import { Link } from 'react-router-dom';
+import { getSignedDocumentUrl, proposalsApi, requirementsApi } from '../../lib/api';
 import { NavIcon, StatusPill } from '../business/portalUi';
 import {
   errorText,
@@ -262,6 +263,44 @@ export function OpportunityDrawer({ opp, myBid, onClose, onChanged, onToggleSave
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [questions, setQuestions] = useState([]);
+  const [newQuestion, setNewQuestion] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [qMsg, setQMsg] = useState({ ok: true, text: '' });
+
+  useEffect(() => {
+    let active = true;
+    requirementsApi
+      .getQuestions(opp.id)
+      .then((res) => {
+        if (active) setQuestions(res.questions || []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [opp.id]);
+
+  const submitQuestion = async (e) => {
+    e.preventDefault();
+    const q = newQuestion.trim();
+    if (q.length < 5) {
+      setQMsg({ ok: false, text: 'Enter at least 5 characters for your question.' });
+      return;
+    }
+    setAsking(true);
+    setQMsg({ ok: true, text: '' });
+    try {
+      const res = await requirementsApi.askQuestion(opp.id, q);
+      if (res.question) setQuestions((prev) => [...prev, res.question]);
+      setNewQuestion('');
+      setQMsg({ ok: true, text: res.message || 'Question posted publicly for the client and all bidders.' });
+    } catch (err) {
+      setQMsg({ ok: false, text: errorText(err, 'Could not post your question.') });
+    } finally {
+      setAsking(false);
+    }
+  };
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -277,7 +316,9 @@ export function OpportunityDrawer({ opp, myBid, onClose, onChanged, onToggleSave
     setNotice('');
     const amount = Number(form.quoted_amount);
     if (!amount || amount <= 0) return setError('Enter your fee in rupees.');
-    if (form.cover_note.trim().length < 10) return setError('Add a short note (at least 10 characters) on how you will do the work.');
+    if (form.cover_note.trim().length < 100) {
+      return setError(`Please write at least 100 characters explaining how you will do the work (${form.cover_note.trim().length}/100).`);
+    }
     setBusy(true);
     try {
       await proposalsApi.create({
@@ -344,8 +385,20 @@ export function OpportunityDrawer({ opp, myBid, onClose, onChanged, onToggleSave
           </div>
 
           <p className="bp-muted">
-            Client: <strong>{opp.business_name}</strong> · ★ {Number(opp.business_rating || 3).toFixed(1)}
+            Client: <strong>{opp.business_company || opp.business_name}</strong> · ★ {Number(opp.business_rating || 3).toFixed(1)}
           </p>
+
+          {(opp.business_activities || opp.business_industry || opp.business_size) && (
+            <div className="bp-client-card">
+              <strong>About the company</strong>
+              <div className="bp-client-meta">
+                {opp.business_company && <span>{opp.business_company}</span>}
+                {opp.business_industry && <span>{opp.business_industry}</span>}
+                {opp.business_size && <span>{opp.business_size}</span>}
+              </div>
+              {opp.business_activities && <p>{opp.business_activities}</p>}
+            </div>
+          )}
 
           <h3 className="bp-section-title">Description</h3>
           <p className="bp-pre">{opp.description}</p>
@@ -356,12 +409,14 @@ export function OpportunityDrawer({ opp, myBid, onClose, onChanged, onToggleSave
               <p className="bp-pre">{opp.scope_of_work}</p>
             </>
           )}
-          {opp.additional_info && (
-            <>
-              <h3 className="bp-section-title">Additional information</h3>
-              <p className="bp-pre">{opp.additional_info}</p>
-            </>
-          )}
+          {opp.additional_info &&
+            !/^original request:/i.test(opp.additional_info.trim()) &&
+            opp.additional_info.trim() !== String(opp.description || '').trim() && (
+              <>
+                <h3 className="bp-section-title">Additional information</h3>
+                <p className="bp-pre">{opp.additional_info}</p>
+              </>
+            )}
 
           {skills.length > 0 && (
             <div className="bp-tags">
@@ -378,9 +433,68 @@ export function OpportunityDrawer({ opp, myBid, onClose, onChanged, onToggleSave
               </button>
             )}
             {onToggleSave && (
-              <button type="button" className="rp-btn-outline bp-btn-sm" onClick={() => onToggleSave(opp)} disabled={saving}>
-                {opp.is_saved ? '★ Saved' : '☆ Save for later'}
-              </button>
+              <>
+                <button type="button" className="rp-btn-outline bp-btn-sm" onClick={() => onToggleSave(opp)} disabled={saving}>
+                  {opp.is_saved ? '★ Saved' : '☆ Save for later'}
+                </button>
+                {opp.is_saved && (
+                  <Link to="/professional/saved" className="bp-link" onClick={onClose} style={{ fontSize: '0.82rem' }}>
+                    View Saved Requirements →
+                  </Link>
+                )}
+              </>
+            )}
+          </div>
+
+          <div className="bp-qa-box">
+            <h3 className="bp-section-title" style={{ marginTop: 0 }}>
+              Questions &amp; Additional Info <span className="bp-count">{questions.length}</span>
+            </h3>
+            <p className="bp-muted bp-small" style={{ margin: '2px 0 10px' }}>
+              Ask the client for clarification. Questions and replies become part of this post and are visible to all
+              bidding service providers.
+            </p>
+            {questions.length === 0 ? (
+              <p className="bp-muted bp-small" style={{ margin: '0 0 10px' }}>
+                No questions yet. Ask the first clarifying question below.
+              </p>
+            ) : (
+              <div className="bp-qa-list">
+                {questions.map((item) => (
+                  <div key={item.id} className="bp-qa-item">
+                    <div className="bp-qa-q">
+                      <strong>Q:</strong> {item.question}
+                      <span className="bp-qa-meta">
+                        @{item.asked_by_username || 'professional'} · {timeAgo(item.created_at)}
+                      </span>
+                    </div>
+                    {item.answer ? (
+                      <div className="bp-qa-a">
+                        <strong>Client reply:</strong> {item.answer}
+                      </div>
+                    ) : (
+                      <div className="bp-qa-pending">Awaiting reply from business</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            {!closed && (
+              <form className="bp-qa-form" onSubmit={submitQuestion}>
+                <textarea
+                  rows={2}
+                  maxLength={1000}
+                  value={newQuestion}
+                  onChange={(e) => setNewQuestion(e.target.value)}
+                  placeholder="Ask about scope, turnover, documents, or deadlines..."
+                />
+                <div className="bp-qa-foot">
+                  <span className={qMsg.ok ? 'bp-muted bp-small' : 'bp-field-error'}>{qMsg.text}</span>
+                  <button type="submit" className="rp-btn-navy bp-btn-sm" disabled={asking}>
+                    {asking ? 'Posting…' : 'Ask Question'}
+                  </button>
+                </div>
+              </form>
             )}
           </div>
 
@@ -422,13 +536,19 @@ export function OpportunityDrawer({ opp, myBid, onClose, onChanged, onToggleSave
                 </label>
               </div>
               <label className="bp-field">
-                <span>How you will do the work</span>
+                <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  <span>How you will do the work *</span>
+                  <small style={{ fontWeight: 700, color: form.cover_note.trim().length >= 100 ? '#16a34a' : '#b45309' }}>
+                    {form.cover_note.trim().length}/100 min characters{form.cover_note.trim().length >= 100 ? ' ✓' : ''}
+                  </small>
+                </span>
                 <textarea
                   rows={5}
+                  minLength={100}
                   maxLength={2000}
                   value={form.cover_note}
                   onChange={(e) => setForm((f) => ({ ...f, cover_note: e.target.value }))}
-                  placeholder="Your approach, relevant experience and what the client will receive."
+                  placeholder="Write at least 100 characters: your approach, relevant experience, and what the client will receive."
                   required
                 />
               </label>

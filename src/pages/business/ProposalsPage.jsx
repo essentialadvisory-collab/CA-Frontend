@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { proposalsApi } from '../../lib/api';
+import ProposalChatModal from '../portal/ProposalChatModal';
 import BusinessLayout from './BusinessLayout';
 import { errorText, formatINR, timeAgo, useBusinessData } from './businessData';
 import { Avatar, EmptyState, StatusPill } from './portalUi';
@@ -21,13 +22,32 @@ const SORTS = {
 };
 
 export default function ProposalsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const { proposals, requirements, loading, error, reload } = useBusinessData({ assignments: false });
   const [tab, setTab] = useState('all');
-  const [reqFilter, setReqFilter] = useState('all');
+  const [reqFilter, setReqFilter] = useState(() => searchParams.get('requirement') || 'all');
   const [sort, setSort] = useState('newest');
   const [hiring, setHiring] = useState('');
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
+  const [chatProposal, setChatProposal] = useState(null);
+  const [chatCounts, setChatCounts] = useState({});
+
+  useEffect(() => {
+    const chatId = searchParams.get('chat');
+    if (!chatId || loading || proposals.length === 0) return;
+    const target = proposals.find((p) => p.id === chatId);
+    if (target) {
+      setChatProposal(target);
+      const next = new URLSearchParams(searchParams);
+      next.delete('chat');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams, loading, proposals]);
+
+  const handleChatUpdate = (proposalId, stats) => {
+    setChatCounts((prev) => ({ ...prev, [proposalId]: stats }));
+  };
 
   const rows = useMemo(() => {
     const matchesTab = (p) =>
@@ -171,11 +191,32 @@ export default function ProposalsPage() {
                       {p.is_top_bidder && <span className="bp-pill bp-pill-gold">Top bidder</span>}
                       <StatusPill status={p.status} />
                     </div>
-                    {canHire && (
-                      <button type="button" className="rp-btn-gold" onClick={() => hire(p)} disabled={hiring === p.id}>
-                        {hiring === p.id ? 'Hiring…' : 'Accept & hire'}
-                      </button>
-                    )}
+                    <div className="bp-action-group">
+                      {(() => {
+                        const counts = chatCounts[p.id];
+                        const unread = counts ? counts.unread_messages : Number(p.unread_messages || 0);
+                        const total = counts ? counts.message_count : Number(p.message_count || 0);
+                        return (
+                          <button
+                            type="button"
+                            className="rp-btn-outline bp-btn-sm bp-chat-btn"
+                            onClick={() => setChatProposal(p)}
+                          >
+                            Chat
+                            {unread > 0 ? (
+                              <span className="bp-chat-badge is-unread">{unread}</span>
+                            ) : total > 0 ? (
+                              <span className="bp-chat-badge">{total}</span>
+                            ) : null}
+                          </button>
+                        );
+                      })()}
+                      {canHire && (
+                        <button type="button" className="rp-btn-gold" onClick={() => hire(p)} disabled={hiring === p.id}>
+                          {hiring === p.id ? 'Hiring…' : 'Accept & hire'}
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </article>
               );
@@ -183,6 +224,14 @@ export default function ProposalsPage() {
           </div>
         )}
       </section>
+
+      {chatProposal && (
+        <ProposalChatModal
+          proposal={chatProposal}
+          onClose={() => setChatProposal(null)}
+          onMessagesUpdated={handleChatUpdate}
+        />
+      )}
     </BusinessLayout>
   );
 }

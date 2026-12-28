@@ -57,6 +57,22 @@ export default function EngagementsPage() {
     }
   };
 
+  // Send delivered work back to the professional (the engagement becomes active again)
+  const requestChanges = async (a) => {
+    if (!window.confirm(`Send “${a.requirement_title}” back to ${a.professional_name} for changes?`)) return;
+    setBusy(a.id);
+    setActionError('');
+    try {
+      await assignmentsApi.updateStatus(a.id, 'active');
+      flash(`We've let ${a.professional_name} know you need changes. Message them with the details.`);
+      await reload();
+    } catch (err) {
+      setActionError(errorText(err, 'Unable to update this engagement.'));
+    } finally {
+      setBusy('');
+    }
+  };
+
   const openDialog = (type, assignment) => {
     setForm({
       rating: 5,
@@ -165,6 +181,11 @@ export default function EngagementsPage() {
                     {['active', 'delivered'].includes(a.status) && (
                       <button type="button" className="rp-btn-gold bp-btn-sm" onClick={() => complete(a)} disabled={busy === a.id}>
                         {busy === a.id ? 'Saving…' : 'Mark completed'}
+                      </button>
+                    )}
+                    {a.status === 'delivered' && (
+                      <button type="button" className="rp-btn-outline bp-btn-sm" onClick={() => requestChanges(a)} disabled={busy === a.id}>
+                        Request changes
                       </button>
                     )}
                     {a.status === 'completed' && (

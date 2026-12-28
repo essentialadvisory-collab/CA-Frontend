@@ -131,8 +131,9 @@ export default function PostRequirementFlow() {
     }
     return freshState();
   });
-  const [busy, setBusy] = useState(''); // '', 'questions', 'draft', 'posting'
+  const [busy, setBusy] = useState(''); // '', 'questions', 'draft', 'saving_draft', 'posting'
   const [error, setError] = useState('');
+  const [draftNotice, setDraftNotice] = useState('');
   const [done, setDone] = useState(null);
 
   useEffect(() => {
@@ -146,6 +147,7 @@ export default function PostRequirementFlow() {
   const update = (patch) => {
     setState((s) => ({ ...s, ...patch }));
     setError('');
+    setDraftNotice('');
   };
   const goTo = (step) => update({ step });
 
@@ -287,9 +289,6 @@ export default function PostRequirementFlow() {
           ...(snapshot.documentPath ? { document_path: snapshot.documentPath } : {}),
           ...(budget.min !== undefined ? { budget_min: budget.min } : {}),
           ...(budget.max !== undefined ? { budget_max: budget.max } : {}),
-          ...(snapshot.description.trim() !== snapshot.draft.trim()
-            ? { additional_info: `Original request: ${snapshot.description.trim()}`.slice(0, 500) }
-            : {}),
         };
 
         const res = await requirementsApi.createRequirement(payload);
@@ -307,6 +306,47 @@ export default function PostRequirementFlow() {
     },
     [user, switchRole, categories]
   );
+
+  const handleSaveDraft = async () => {
+    setError('');
+    setDraftNotice('');
+    saveFlow(FLOW_KEY, state);
+    if (!isAuthenticated || user?.role === 'admin') {
+      setDraftNotice('Draft saved in your browser. Come back anytime or sign up to post.');
+      return;
+    }
+    const catId = Number(resolveCategoryId(state, categories) || categories[0]?.id || 0);
+    const title = (state.title || state.description || '').trim().slice(0, 200);
+    const description = (state.draft || state.description || '').trim().slice(0, 3000);
+    if (!catId || title.length < 5 || description.length < 10) {
+      setDraftNotice('Draft saved in your browser. Add a few more words to save it to your account.');
+      return;
+    }
+    setBusy('saving_draft');
+    try {
+      if (user?.role !== 'business') await switchRole('business');
+      const budget = BUDGETS.find((b) => b.label === state.budget) || {};
+      await requirementsApi.createRequirement({
+        category_id: catId,
+        title,
+        description,
+        urgency: state.urgency || 'normal',
+        suggested_skills: state.skills || [],
+        project_type: state.projectType,
+        work_mode: state.workMode,
+        ...(state.city.trim() ? { city: state.city.trim() } : {}),
+        ...(state.documentPath ? { document_path: state.documentPath } : {}),
+        ...(budget.min !== undefined ? { budget_min: budget.min } : {}),
+        ...(budget.max !== undefined ? { budget_max: budget.max } : {}),
+        save_as_draft: true,
+      });
+      setDraftNotice('Saved as draft! Find and publish it anytime under My Requirements → Drafts.');
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Saved locally, but could not sync draft to server.');
+    } finally {
+      setBusy('');
+    }
+  };
 
   const handlePost = () => {
     if (!state.confirmed) {
@@ -507,13 +547,19 @@ export default function PostRequirementFlow() {
                 <span>{state.draft.length}/3000</span>
               </div>
               <FlowError message={error} />
+              {draftNotice && <div className="rp-alert rp-alert-success" style={{ marginTop: '10px' }}><span>{draftNotice}</span></div>}
               <div className="af-actions">
                 <button type="button" className="af-btn af-btn-ghost" onClick={() => goTo(state.items.length ? 'questions' : 'describe')}>
                   ← Back
                 </button>
-                <button type="button" className="af-btn af-btn-gold" onClick={submitBrief}>
-                  Next →
-                </button>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <button type="button" className="af-btn af-btn-ghost" onClick={handleSaveDraft} disabled={Boolean(busy)}>
+                    Save as Draft
+                  </button>
+                  <button type="button" className="af-btn af-btn-gold" onClick={submitBrief}>
+                    Next →
+                  </button>
+                </div>
               </div>
             </section>
           )}
@@ -547,13 +593,19 @@ export default function PostRequirementFlow() {
                 onChange={(skills) => update({ skills })}
               />
               <FlowError message={error} />
+              {draftNotice && <div className="rp-alert rp-alert-success" style={{ marginTop: '10px' }}><span>{draftNotice}</span></div>}
               <div className="af-actions">
                 <button type="button" className="af-btn af-btn-ghost" onClick={() => goTo('brief')}>
                   ← Back
                 </button>
-                <button type="button" className="af-btn af-btn-gold" onClick={submitSkills}>
-                  Next →
-                </button>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <button type="button" className="af-btn af-btn-ghost" onClick={handleSaveDraft} disabled={Boolean(busy)}>
+                    Save as Draft
+                  </button>
+                  <button type="button" className="af-btn af-btn-gold" onClick={submitSkills}>
+                    Next →
+                  </button>
+                </div>
               </div>
             </section>
           )}
@@ -646,13 +698,19 @@ export default function PostRequirementFlow() {
               </div>
 
               <FlowError message={error} />
+              {draftNotice && <div className="rp-alert rp-alert-success" style={{ marginTop: '10px' }}><span>{draftNotice}</span></div>}
               <div className="af-actions">
                 <button type="button" className="af-btn af-btn-ghost" onClick={() => goTo('skills')}>
                   ← Back
                 </button>
-                <button type="button" className="af-btn af-btn-gold" onClick={submitBudget}>
-                  Review →
-                </button>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <button type="button" className="af-btn af-btn-ghost" onClick={handleSaveDraft} disabled={Boolean(busy)}>
+                    Save as Draft
+                  </button>
+                  <button type="button" className="af-btn af-btn-gold" onClick={submitBudget}>
+                    Review →
+                  </button>
+                </div>
               </div>
             </section>
           )}
@@ -724,13 +782,19 @@ export default function PostRequirementFlow() {
               )}
 
               <FlowError message={error} />
+              {draftNotice && <div className="rp-alert rp-alert-success" style={{ marginTop: '10px' }}><span>{draftNotice}</span></div>}
               <div className="af-actions">
                 <button type="button" className="af-btn af-btn-ghost" onClick={() => goTo('budget')}>
                   ← Back
                 </button>
-                <button type="button" className="af-btn af-btn-gold" onClick={handlePost}>
-                  {isAuthenticated ? 'Post my requirement →' : 'Sign up to post — it’s free →'}
-                </button>
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                  <button type="button" className="af-btn af-btn-ghost" onClick={handleSaveDraft} disabled={Boolean(busy)}>
+                    Save as Draft
+                  </button>
+                  <button type="button" className="af-btn af-btn-gold" onClick={handlePost}>
+                    {isAuthenticated ? 'Post my requirement →' : 'Sign up to post — it’s free →'}
+                  </button>
+                </div>
               </div>
             </section>
           )}

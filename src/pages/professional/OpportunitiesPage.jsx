@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../business/portalUi';
 import ProfessionalLayout from './ProfessionalLayout';
 import { useProData, useSaveToggle } from './proData';
@@ -22,12 +22,20 @@ export default function OpportunitiesPage({ saved = false }) {
   const items = saved ? data.saved : data.matches;
   const { proposals, loading, error, reload } = data;
 
+  const [searchParams] = useSearchParams();
+  const targetReqId = searchParams.get('requirement');
   const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [urgency, setUrgency] = useState('');
   const [sort, setSort] = useState(saved ? 'newest' : 'match');
   const [openOpp, setOpenOpp] = useState(null);
+
+  useEffect(() => {
+    if (!targetReqId || !items.length) return;
+    const hit = items.find((m) => m.id === targetReqId);
+    if (hit) setOpenOpp(hit);
+  }, [targetReqId, items]);
   const [savingId, toggleSave] = useSaveToggle((id, isSaved) => {
     setOpenOpp((o) => (o && o.id === id ? { ...o, is_saved: isSaved } : o));
     reload();

@@ -200,12 +200,12 @@ function initialsOf(name = '') {
 /** Approved profile photo if there is one, otherwise the user's initials. */
 export function Avatar({ user, size = 40 }) {
   const [url, setUrl] = useState('');
-  const approvedPath = user?.profile_photo_status === 'approved' ? user.profile_photo_path : '';
+  const photoPath = user?.profile_photo_status !== 'rejected' ? user?.profile_photo_path || '' : '';
 
   useEffect(() => {
-    if (!approvedPath) return undefined;
+    if (!photoPath) return undefined;
     let active = true;
-    getSignedUrl(approvedPath)
+    getSignedUrl(photoPath)
       .then((u) => {
         if (active) setUrl(u);
       })
@@ -213,11 +213,11 @@ export function Avatar({ user, size = 40 }) {
     return () => {
       active = false;
     };
-  }, [approvedPath]);
+  }, [photoPath]);
 
   return (
     <span className="bp-avatar" style={{ width: size, height: size, fontSize: size * 0.38 }} aria-hidden="true">
-      {approvedPath && url ? <img src={url} alt="" /> : initialsOf(user?.full_name)}
+      {photoPath && url ? <img src={url} alt="" /> : initialsOf(user?.full_name)}
     </span>
   );
 }

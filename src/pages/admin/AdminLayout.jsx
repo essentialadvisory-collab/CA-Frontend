@@ -11,6 +11,7 @@ const PAGE_LABELS = {
   '/admin/users': 'User Management',
   '/admin/categories': 'Service Categories',
   '/admin/requirements': 'Requirements Oversight',
+  '/admin/profile-strength': 'Profile Strength Control',
   '/admin/ai-analyst': 'AI Data Analyst & Operations',
   '/admin/support': 'Support Tickets',
 };
@@ -202,6 +203,17 @@ export default function AdminLayout({ children }) {
                 {counts.open_requirements > 0 && (
                   <span className="adm-nav-badge">{counts.open_requirements}</span>
                 )}
+              </NavLink>
+
+              <NavLink
+                to="/admin/profile-strength"
+                onClick={() => setSidebarOpen(false)}
+                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
+              >
+                <span className="adm-nav-left">
+                  <SidebarIcon name="shield" />
+                  <span>Profile Strength</span>
+                </span>
               </NavLink>
             </nav>
           </div>

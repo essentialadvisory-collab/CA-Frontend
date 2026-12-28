@@ -5,6 +5,7 @@ import { isSupabaseConfigured, supabase } from './lib/supabase';
 import { getDashboardPathForRole, useAuth } from './context/AuthContext';
 import PasswordChecklist from './Components/PasswordChecklist';
 import AccountLockedNotice from './Components/AccountLockedNotice';
+import TwoFactorStep from './Components/TwoFactorStep';
 import { PASSWORD_HINT, passwordError } from './lib/passwordPolicy';
 import './Login.css';
 
@@ -98,6 +99,14 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
   const [fieldErrors, setFieldErrors] = useState({});
   // Set when the API reports the account is locked (3 wrong passwords): { email, message }
   const [lock, setLock] = useState(null);
+  // Two-step sign-in in progress: { challenge, emailHint, demoCode }
+  const [twoFactor, setTwoFactor] = useState(null);
+  // Why the user was signed out (password changed elsewhere, suspended), shown once
+  const [sessionNotice] = useState(() => {
+    const msg = sessionStorage.getItem('rightpro_session_notice');
+    if (msg) sessionStorage.removeItem('rightpro_session_notice');
+    return msg || '';
+  });
 
   const [showForgot, setShowForgot] = useState(false);
   const [forgotEmail, setForgotEmail] = useState('');
@@ -122,19 +131,26 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
     if (errorMsg) setErrorMsg('');
   };
 
-  const handlePinBlur = async () => {
-    const pin = form.pin_code.trim();
-    if (!/^\d{6}$/.test(pin)) return;
+  const lookupPin = async (rawPin) => {
+    const pin = String(rawPin || '').replace(/\D/g, '').slice(0, 6);
+    if (pin.length !== 6) return;
     setPinLoading(true);
     try {
       const res = await utilsApi.lookupPincode(pin);
-      setForm((prev) => ({ ...prev, city: res.city || prev.city, state: res.state || prev.state }));
+      setForm((prev) => ({
+        ...prev,
+        pin_code: pin,
+        city: res.city || prev.city,
+        state: res.state || prev.state,
+      }));
     } catch {
       // user can fill manually
     } finally {
       setPinLoading(false);
     }
   };
+
+  const handlePinBlur = () => lookupPin(form.pin_code);
 
   const switchMode = (nextMode) => {
     setMode(nextMode);
@@ -205,6 +221,10 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
           password: form.password,
           expected_role: config.role,
         });
+        if (res.requires_2fa) {
+          setTwoFactor({ challenge: res.challenge, emailHint: res.email_hint, demoCode: res.demo_code });
+          return;
+        }
         navigate(nextPath || getDashboardPathForRole(res.user.role), { replace: true });
       } else {
         const res = await register({
@@ -280,6 +300,12 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
               Register
             </button>
           </div>
+
+          {sessionNotice && mode === 'login' && !errorMsg && !lock && (
+            <div className="auth-alert auth-alert--info" role="status">
+              {sessionNotice}
+            </div>
+          )}
 
           {mode === 'login' && lock && lock.email === form.email.trim() ? (
             <AccountLockedNotice key={lock.email} email={lock.email} message={lock.message} />
@@ -361,7 +387,21 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
                 <div className="auth-field-row">
                   <div className="auth-field">
                     <label htmlFor="pin_code">PIN Code {pinLoading ? '(detecting...)' : ''}</label>
-                    <input id="pin_code" name="pin_code" type="text" maxLength={6} value={form.pin_code} onChange={handleChange} onBlur={handlePinBlur} placeholder="400001" />
+                    <input
+                      id="pin_code"
+                      name="pin_code"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={form.pin_code}
+                      onChange={(e) => {
+                        const pin = e.target.value.replace(/\D/g, '').slice(0, 6);
+                        setForm((prev) => ({ ...prev, pin_code: pin }));
+                        if (pin.length === 6) lookupPin(pin);
+                      }}
+                      onBlur={handlePinBlur}
+                      placeholder="400001"
+                    />
                   </div>
                   <div className="auth-field">
                     <label htmlFor="city">City / State</label>
@@ -426,6 +466,23 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
           )}
         </div>
       </div>
+
+      {twoFactor && (
+        <div className="rp-modal-backdrop" role="dialog" aria-modal="true" aria-label="Enter sign-in code">
+          <div className="rp-modal-card" style={{ maxWidth: '420px' }}>
+            <TwoFactorStep
+              challenge={twoFactor.challenge}
+              emailHint={twoFactor.emailHint}
+              demoCode={twoFactor.demoCode}
+              onDone={(data) => navigate(nextPath || getDashboardPathForRole(data.user.role), { replace: true })}
+              onCancel={() => {
+                setTwoFactor(null);
+                setForm((prev) => ({ ...prev, password: '' }));
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {showForgot && (
         <div className="rp-modal-backdrop" role="dialog" aria-modal="true">

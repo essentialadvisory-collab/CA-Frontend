@@ -52,6 +52,14 @@ export async function apiRequest(path, options = {}) {
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    // The server ended this login (password changed, account suspended, token revoked):
+    // drop the stored session and let the app send the user to sign in.
+    const code = data.details?.code;
+    if (token && (code === 'session_ended' || code === 'account_suspended')) {
+      clearStoredSession();
+      sessionStorage.setItem('rightpro_session_notice', data.message || 'Your session has ended. Please sign in again.');
+      window.dispatchEvent(new CustomEvent('rightpro:session-ended', { detail: { code, message: data.message } }));
+    }
     throw new ApiClientError(
       data.message || `Request failed with status ${response.status}`,
       response.status,
@@ -95,6 +103,10 @@ export const utilsApi = {
 export const authApi = {
   login: ({ email, password, expected_role }) =>
     apiRequest('/auth/login', { method: 'POST', body: JSON.stringify({ email, password, expected_role }) }),
+  verifyTwoFactor: ({ challenge, code }) =>
+    apiRequest('/auth/login/2fa', { method: 'POST', body: JSON.stringify({ challenge, code }) }),
+  connectLinkedIn: (access_token) =>
+    apiRequest('/auth/trust/linkedin', { method: 'POST', body: JSON.stringify({ access_token }) }),
   register: (payload) =>
     apiRequest('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
   googleLogin: ({ access_token, expected_role, consent_accepted = false }) =>
@@ -126,13 +138,14 @@ export const authApi = {
     apiRequest('/auth/trust/connect', { method: 'POST', body: JSON.stringify({ provider, connected }) }),
   updateProfilePhoto: (filePath) =>
     apiRequest('/auth/profile-photo', { method: 'PATCH', body: JSON.stringify({ filePath }) }),
-  toggle2FA: (enabled) =>
-    apiRequest('/auth/2fa/toggle', { method: 'POST', body: JSON.stringify({ enabled }) }),
+  toggle2FA: (enabled, password) =>
+    apiRequest('/auth/2fa/toggle', { method: 'POST', body: JSON.stringify({ enabled, password }) }),
   deactivateAccount: () => apiRequest('/auth/deactivate', { method: 'POST' }),
 };
 
 export const profilesApi = {
   getCategories: () => apiRequest('/profiles/categories', { method: 'GET' }),
+  getStrengthConfig: () => apiRequest('/profiles/strength-config', { method: 'GET' }),
   suggestSkills: (text) =>
     apiRequest('/profiles/professional/suggest-skills', { method: 'POST', body: JSON.stringify({ text }) }),
   getMyProfessionalProfile: () => apiRequest('/profiles/professional/me', { method: 'GET' }),
@@ -160,6 +173,17 @@ export const requirementsApi = {
   getSavedRequirements: () => apiRequest('/requirements/professional/saved', { method: 'GET' }),
   save: (id) => apiRequest(`/requirements/${encodeURIComponent(id)}/save`, { method: 'POST' }),
   unsave: (id) => apiRequest(`/requirements/${encodeURIComponent(id)}/save`, { method: 'DELETE' }),
+  getQuestions: (id) => apiRequest(`/requirements/${encodeURIComponent(id)}/questions`, { method: 'GET' }),
+  askQuestion: (id, question) =>
+    apiRequest(`/requirements/${encodeURIComponent(id)}/questions`, {
+      method: 'POST',
+      body: JSON.stringify({ question }),
+    }),
+  answerQuestion: (id, questionId, answer) =>
+    apiRequest(`/requirements/${encodeURIComponent(id)}/questions/${encodeURIComponent(questionId)}/answer`, {
+      method: 'PATCH',
+      body: JSON.stringify({ answer }),
+    }),
   getRequirementById: (id) =>
     apiRequest(`/requirements/${encodeURIComponent(id)}`, { method: 'GET' }),
   updateRequirementStatus: (id, status) =>
@@ -183,6 +207,12 @@ export const proposalsApi = {
     apiRequest(`/proposals/requirement/${encodeURIComponent(requirementId)}`, { method: 'GET' }),
   accept: (id) => apiRequest(`/proposals/${encodeURIComponent(id)}/accept`, { method: 'PATCH' }),
   receivedForBusiness: () => apiRequest('/proposals/business/received', { method: 'GET' }),
+  getMessages: (id) => apiRequest(`/proposals/${encodeURIComponent(id)}/messages`, { method: 'GET' }),
+  sendMessage: (id, body) =>
+    apiRequest(`/proposals/${encodeURIComponent(id)}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ body }),
+    }),
 };
 
 export const assignmentsApi = {
@@ -330,6 +360,10 @@ export const aiApi = {
     apiRequest('/ai/requirement-questions', { method: 'POST', body: JSON.stringify({ text }) }),
   generateRequirement: (payload) =>
     apiRequest('/ai/generate-requirement', { method: 'POST', body: JSON.stringify(payload) }),
+  draftBusinessActivities: (payload) =>
+    apiRequest('/ai/draft-business-activities', { method: 'POST', body: JSON.stringify(payload) }),
+  draftExperienceOverview: (payload) =>
+    apiRequest('/ai/draft-experience-overview', { method: 'POST', body: JSON.stringify(payload) }),
 };
 
 export const adminApi = {

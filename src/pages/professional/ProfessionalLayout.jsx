@@ -25,7 +25,7 @@ const NAV = [
       { to: '/professional/services', label: 'My Services & Skills', icon: 'layers' },
       { to: '/professional/earnings', label: 'Earnings & Invoices', icon: 'wallet' },
       { to: '/professional/reviews', label: 'Reviews & Ratings', icon: 'star' },
-      { to: '/professional/saved', label: 'Saved Requirements', icon: 'bookmark' },
+      { to: '/professional/saved', label: 'Saved Requirements', icon: 'bookmark', badge: 'saved' },
       { to: '/professional/reports', label: 'Reports & Insights', icon: 'chart' },
     ],
   },
@@ -62,7 +62,7 @@ const TITLES = {
 
 export default function ProfessionalLayout({ children }) {
   const { user } = useAuth();
-  const { matches, assignments, billing, profile } = useProData(['matches', 'assignments', 'billing', 'profile']);
+  const { matches, assignments, billing, profile, saved } = useProData(['matches', 'assignments', 'billing', 'profile', 'saved']);
   const premium = isPremium(billing);
   const rating = Number(user?.rating_avg ?? 3).toFixed(1);
 
@@ -71,6 +71,7 @@ export default function ProfessionalLayout({ children }) {
     support: supportUnread,
     opportunities: matches.filter(isNewOpportunity).length,
     projects: assignments.filter((a) => ACTIVE_PROJECT.includes(a.status)).length,
+    saved: saved.length,
   };
 
   const promo = premium ? null : (
@@ -102,7 +103,7 @@ export default function ProfessionalLayout({ children }) {
       profilePath="/professional/profile"
       meTitle={user?.full_name || 'My Practice'}
       meSub={`★ ${rating} · ${profile?.qualification || `@${user?.username || 'user'}`}`}
-      userSub={profile?.qualification || 'Service provider'}
+      userSub="Service provider"
       sidebarPromo={promo}
       topbarExtra={upgrade}
       topbarStats={[

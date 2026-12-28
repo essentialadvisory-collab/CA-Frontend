@@ -1249,6 +1249,163 @@ a.bp-stat:hover {
   font-weight: 600;
   font-size: 0.78rem;
 }
+.bp-field-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.bp-field-top label {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #0b1d3a;
+}
+.bp-ai-draft-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid #d4a23e;
+  background: #fbf5e8;
+  color: #0b1d3a;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.bp-ai-draft-btn:hover:not(:disabled) {
+  background: #f5e6c4;
+  border-color: #b88625;
+}
+.bp-ai-draft-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.bp-activities-note {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: #f0f5fc;
+  border-left: 3px solid #1d4ed8;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #334155;
+  line-height: 1.45;
+}
+.bp-field-foot {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.bp-char-count {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+.bp-client-card {
+  margin: 12px 0 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.bp-client-card strong {
+  color: #0b1d3a;
+  font-size: 0.9rem;
+}
+.bp-client-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-top: 3px;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+.bp-client-card p {
+  margin: 8px 0 0;
+  font-size: 0.86rem;
+  color: #334155;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+/* ---------- Public Requirement Q&A Board ---------- */
+.bp-qa-box {
+  margin: 18px 0 10px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+.bp-qa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.bp-qa-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid #e5e9f0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.bp-qa-q {
+  color: #0b1d3a;
+}
+.bp-qa-meta {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.74rem;
+  color: #64748b;
+}
+.bp-qa-a {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fbf5e8;
+  border-left: 3px solid #c89b3c;
+  color: #1e293b;
+}
+.bp-qa-pending {
+  margin-top: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #b45309;
+}
+.bp-qa-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bp-qa-form textarea {
+  width: 100%;
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1.5px solid #e2e8f0;
+  font: inherit;
+  font-size: 0.86rem;
+  background: #ffffff;
+  color: #0f172a;
+}
+.bp-qa-form textarea:focus {
+  outline: none;
+  border-color: #c89b3c;
+  box-shadow: 0 0 0 3px rgba(200, 155, 60, 0.14);
+}
+.bp-qa-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 .bp-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1527,4 +1684,162 @@ button.bp-link {
   border: 1px solid #f1d9a4;
   color: #6b5317;
   font-size: 0.86rem;
+}
+
+/* ---------- Proposal Chat Modal & Buttons ---------- */
+.bp-action-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.bp-chat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.bp-chat-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #0b1d3a;
+  color: #ffffff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.bp-chat-badge.is-unread {
+  background: #c89b3c;
+  color: #0b1d3a;
+}
+.bp-chat-dialog {
+  width: min(560px, 100%);
+  max-height: min(82vh, 680px);
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px;
+  gap: 12px;
+}
+.bp-chat-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e5e9f0;
+}
+.bp-chat-head-text {
+  min-width: 0;
+}
+.bp-chat-head-text h2 {
+  margin: 2px 0;
+  font-size: 1.15rem;
+  color: #0b1d3a;
+}
+.bp-chat-head-text p {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #64748b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bp-chat-alert {
+  margin: 0;
+}
+.bp-chat-body {
+  flex: 1 1 auto;
+  min-height: 240px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.bp-chat-empty {
+  margin: auto;
+  padding: 20px;
+  text-align: center;
+  color: #64748b;
+  font-size: 0.88rem;
+  max-width: 340px;
+}
+.bp-chat-msg {
+  display: flex;
+  flex-direction: column;
+  max-width: 82%;
+  gap: 3px;
+}
+.bp-chat-msg.is-mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+.bp-chat-msg.is-theirs {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+.bp-chat-sender {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #475569;
+  padding: 0 4px;
+}
+.bp-chat-bubble {
+  padding: 9px 13px;
+  border-radius: 14px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.bp-chat-msg.is-mine .bp-chat-bubble {
+  background: #0b1d3a;
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+.bp-chat-msg.is-theirs .bp-chat-bubble {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #e2e8f0;
+  border-bottom-left-radius: 4px;
+}
+.bp-chat-time {
+  font-size: 0.68rem;
+  color: #94a3b8;
+  padding: 0 4px;
+}
+.bp-chat-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.bp-chat-form textarea {
+  flex: 1 1 auto;
+  resize: none;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 0.88rem;
+  color: #0f172a;
+  background: #ffffff;
+}
+.bp-chat-form textarea:focus {
+  outline: none;
+  border-color: #c89b3c;
+  box-shadow: 0 0 0 3px rgba(200, 155, 60, 0.15);
+}
+.bp-chat-form .rp-btn-gold {
+  flex-shrink: 0;
+  height: 40px;
 }

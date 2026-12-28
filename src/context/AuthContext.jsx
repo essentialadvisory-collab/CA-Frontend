@@ -61,12 +61,40 @@ export function AuthProvider({ children }) {
     }
   }, [refreshUser]);
 
+  // The server can end a session at any time (password changed elsewhere, account suspended).
+  useEffect(() => {
+    const onEnded = () => {
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener('rightpro:session-ended', onEnded);
+    return () => window.removeEventListener('rightpro:session-ended', onEnded);
+  }, []);
+
+  // Password sign-in. With two-step sign-in on, this returns { requires_2fa, challenge }
+  // and no session; finish with verifyTwoFactor(challenge, code).
   const login = useCallback(async ({ email, password, expected_role }) => {
     const data = await authApi.login({ email, password, expected_role });
+    if (data.requires_2fa) return data;
     setStoredSession(data.token, data.user);
     setToken(data.token);
     setUser(data.user);
     return data;
+  }, []);
+
+  const verifyTwoFactor = useCallback(async ({ challenge, code }) => {
+    const data = await authApi.verifyTwoFactor({ challenge, code });
+    setStoredSession(data.token, data.user);
+    setToken(data.token);
+    setUser(data.user);
+    return data;
+  }, []);
+
+  /** Swap in a fresh token (e.g. after a password change signed out other devices). */
+  const replaceToken = useCallback((nextToken) => {
+    if (!nextToken) return;
+    setStoredSession(nextToken, null);
+    setToken(nextToken);
   }, []);
 
   const register = useCallback(async (payload) => {
@@ -99,6 +127,8 @@ export function AuthProvider({ children }) {
     loading,
     isAuthenticated: Boolean(token && user),
     login,
+    verifyTwoFactor,
+    replaceToken,
     register,
     googleLogin,
     switchRole,

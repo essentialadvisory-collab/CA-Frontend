@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { requirementsApi } from '../../lib/api';
 import BusinessLayout from './BusinessLayout';
 import RequirementDetail from './RequirementDetail';
@@ -9,6 +9,7 @@ import { EmptyState, StatusPill } from './portalUi';
 const TABS = [
   { id: 'all', label: 'All' },
   { id: 'open', label: 'Active' },
+  { id: 'draft', label: 'Drafts' },
   { id: 'in_progress', label: 'In progress' },
   { id: 'completed', label: 'Completed' },
   { id: 'expired', label: 'Expired' },
@@ -16,10 +17,11 @@ const TABS = [
 ];
 
 export default function MyRequirementsPage() {
+  const [searchParams] = useSearchParams();
   const { requirements, loading, error, reload } = useBusinessData({ proposals: false, assignments: false });
   const [tab, setTab] = useState('all');
   const [search, setSearch] = useState('');
-  const [openId, setOpenId] = useState(null);
+  const [openId, setOpenId] = useState(() => searchParams.get('requirement') || null);
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [renewing, setRenewing] = useState('');

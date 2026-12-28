@@ -20,6 +20,7 @@ import {
   useSaveToggle,
 } from './proData';
 import { DonutChart, LineChart, OpportunityCard, OpportunityDrawer, StrengthRing } from './proUi';
+import ProfilePhotoCard from './ProfilePhotoCard';
 
 function greeting() {
   const h = new Date().getHours();
@@ -47,13 +48,14 @@ const ACTIVITY_ICONS = {
 
 export default function ProDashboardPage() {
   const { user } = useAuth();
-  const { matches, proposals, assignments, profile, billing, notifications, loading, error, reload } = useProData([
+  const { matches, proposals, assignments, profile, billing, notifications, saved, loading, error, reload } = useProData([
     'matches',
     'proposals',
     'assignments',
     'profile',
     'billing',
     'notifications',
+    'saved',
   ]);
   const [openOpp, setOpenOpp] = useState(null);
   const [savingId, toggleSave] = useSaveToggle((id, saved) => {
@@ -78,8 +80,15 @@ export default function ProDashboardPage() {
     { label: 'Total earnings', value: formatINR(earned), icon: 'rupee', to: '/professional/earnings', cta: 'View earnings', tone: 'green' },
   ];
 
-  const checklist = profileChecklist(profile, user);
-  const pct = Math.round((checklist.filter((c) => c.done).length / checklist.length) * 100);
+  const serverCompletion = user?.profile_completion;
+  const fallbackChecklist = profileChecklist(profile, user);
+  const checklist = Array.isArray(serverCompletion?.items) && serverCompletion.items.length > 0
+    ? serverCompletion.items
+    : fallbackChecklist;
+  const pct =
+    typeof serverCompletion?.percent === 'number'
+      ? serverCompletion.percent
+      : Math.round((fallbackChecklist.filter((c) => c.done).length / fallbackChecklist.length) * 100);
 
   const count = (s) => bids.filter((p) => p.status === s).length;
   const segments = [
@@ -166,6 +175,24 @@ export default function ProDashboardPage() {
               ))}
             </div>
           )}
+
+          {saved.length > 0 && (
+            <div style={{ marginTop: '22px', paddingTop: '18px', borderTop: '1px solid #e5e9f0' }}>
+              <div className="bp-panel-head">
+                <h2>
+                  Saved for later <span className="bp-count">{saved.length}</span>
+                </h2>
+                <Link to="/professional/saved" className="bp-link">
+                  View all →
+                </Link>
+              </div>
+              <div className="pp-opp-list">
+                {saved.slice(0, 3).map((s) => (
+                  <OpportunityCard key={s.id} opp={s} onOpen={setOpenOpp} onToggleSave={toggleSave} saving={savingId === s.id} />
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="bp-panel">
@@ -180,18 +207,31 @@ export default function ProDashboardPage() {
             <div>
               <p className="bp-muted">Complete your profile to get matched more often and win more bids.</p>
               <ul className="pp-strength-list">
-                {checklist.map((c) => (
-                  <li key={c.label} className={c.done ? 'is-done' : ''}>
-                    <span className="bp-check" aria-hidden="true">
-                      {c.done ? '✓' : ''}
-                    </span>
-                    <Link to={c.to}>{c.label}</Link>
-                    <em>{c.done ? 'Complete' : 'Pending'}</em>
-                  </li>
-                ))}
+                {checklist.map((c) => {
+                  const statusText = c.done
+                    ? 'Complete'
+                    : c.status === 'pending_approval' || c.status === 'pending'
+                    ? 'Awaiting approval'
+                    : c.status === 'rejected'
+                    ? 'Action needed'
+                    : 'Pending';
+                  return (
+                    <li key={c.key || c.label} className={c.done ? 'is-done' : ''}>
+                      <span className="bp-check" aria-hidden="true">
+                        {c.done ? '✓' : ''}
+                      </span>
+                      <Link to={c.to}>
+                        {c.label}
+                        {c.points ? <small className="bp-muted"> ({c.points} pts)</small> : null}
+                      </Link>
+                      <em>{statusText}</em>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           </div>
+          <ProfilePhotoCard compact />
           {!premium && (
             <div className="pp-premium-card">
               <NavIcon name="crown" size={26} />

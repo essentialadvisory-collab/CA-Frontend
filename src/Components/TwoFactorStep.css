@@ -1,0 +1,125 @@
+.tfa {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tfa-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #fdf6e7;
+  color: #a77a1f;
+}
+.tfa-title {
+  margin: 4px 0 0;
+  font-size: 1.25rem;
+  color: #0b1d3a;
+}
+.tfa-text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #475569;
+}
+.tfa-demo {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #92400e;
+}
+.tfa-error {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.85rem;
+}
+.tfa-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #334155;
+  margin-top: 4px;
+}
+.tfa-input {
+  height: 52px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  font-size: 1.5rem;
+  letter-spacing: 0.5em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: #0b1d3a;
+  background: #f8fafc;
+}
+.tfa-input:focus {
+  outline: 2px solid #c89b3c;
+  outline-offset: 1px;
+}
+.tfa-submit {
+  height: 46px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #c89b3c, #b5892f);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.tfa-submit:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.tfa-back {
+  background: none;
+  border: 0;
+  padding: 4px;
+  color: #0b1d3a;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  align-self: center;
+}
+.tfa-back:focus-visible,
+.tfa-submit:focus-visible {
+  outline: 2px solid #0b1d3a;
+  outline-offset: 2px;
+}
+.tfa-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+/* Admin (dark) */
+.tfa--dark .tfa-icon {
+  background: rgba(200, 155, 60, 0.16);
+  color: #e0b85c;
+}
+.tfa--dark .tfa-title {
+  color: #fff;
+}
+.tfa--dark .tfa-text,
+.tfa--dark .tfa-label,
+.tfa--dark .tfa-hint {
+  color: #cbd5e1;
+}
+.tfa--dark .tfa-input {
+  background: rgba(6, 18, 36, 0.75);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #fff;
+}
+.tfa--dark .tfa-back {
+  color: #e0b85c;
+}
+.tfa--dark .tfa-back:focus-visible,
+.tfa--dark .tfa-submit:focus-visible {
+  outline-color: #e0b85c;
+}
+.tfa--dark .tfa-error {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fecaca;
+}

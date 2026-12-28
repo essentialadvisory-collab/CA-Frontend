@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { authApi, uploadDocument, utilsApi } from '../../lib/api';
+import { aiApi, authApi, uploadDocument, utilsApi } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import BusinessLayout from './BusinessLayout';
 import GstPromptDialog from '../portal/GstPromptDialog';
@@ -29,8 +29,8 @@ const INDUSTRIES = [
 const SIZES = ['Just me', '2–10 employees', '11–50 employees', '51–200 employees', '201–1000 employees', '1000+ employees'];
 
 const PHOTO_STATUS = {
-  pending: ['Awaiting admin approval', 'gold'],
-  approved: ['Approved', 'green'],
+  pending: ['Active', 'green'],
+  approved: ['Active', 'green'],
   rejected: ['Rejected — please upload a clear photo of yourself', 'red'],
 };
 
@@ -43,6 +43,7 @@ function fromUser(user) {
     industry: user?.industry || '',
     company_size: user?.company_size || '',
     website: user?.website || '',
+    business_activities: user?.business_activities || '',
     address: user?.address || '',
     pin_code: user?.pin_code || '',
     city: user?.city || '',
@@ -55,14 +56,48 @@ export default function BusinessProfilePage() {
   const gst = useGstPrompt();
   const [form, setForm] = useState(() => fromUser(user));
   const [saving, setSaving] = useState(false);
+  const [drafting, setDrafting] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [pinLoading, setPinLoading] = useState(false);
   const [message, setMessage] = useState({ ok: true, text: '' });
+  const [aiNote, setAiNote] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
 
   const set = (name, value) => {
     setForm((f) => ({ ...f, [name]: value }));
     setFieldErrors((fe) => ({ ...fe, [name]: undefined }));
+    if (name === 'business_activities') setAiNote('');
+  };
+
+  const draftActivities = async () => {
+    const raw = form.business_activities.trim();
+    if (raw.length < 5) {
+      setAiNote('Write a few words about what your company does (e.g. products, services, or customers), then click Draft with AI.');
+      return;
+    }
+    setDrafting(true);
+    setAiNote('');
+    setFieldErrors((fe) => ({ ...fe, business_activities: undefined }));
+    try {
+      const res = await aiApi.draftBusinessActivities({
+        text: raw,
+        company_name: form.company_name.trim(),
+        industry: form.industry,
+        company_size: form.company_size,
+      });
+      if (res.draft) {
+        setForm((f) => ({ ...f, business_activities: res.draft }));
+        setAiNote(
+          res.provider === 'nvidia'
+            ? 'Drafted by RightPro AI. Review and edit as needed before saving.'
+            : 'Polished from your notes. Review and edit as needed before saving.'
+        );
+      }
+    } catch (err) {
+      setAiNote(errorText(err, 'Could not draft right now. Please try again.'));
+    } finally {
+      setDrafting(false);
+    }
   };
 
   const lookupPin = async (pin) => {
@@ -153,7 +188,7 @@ export default function BusinessProfilePage() {
             </span>
           </div>
           <p className="bp-muted bp-small">
-            Use a clear photo of yourself. Visiting cards and logos are not allowed. Photos are shown after admin approval.
+            Use a clear photo of yourself. Visiting cards and logos are not allowed. Photos appear immediately after AI check.
           </p>
         </div>
       </section>
@@ -201,6 +236,37 @@ export default function BusinessProfilePage() {
               <input value={form.website} maxLength={200} onChange={(e) => set('website', e.target.value)} placeholder="www.example.com" />
               {err('website')}
             </label>
+            <div className="bp-field bp-span-2">
+              <div className="bp-field-top">
+                <label htmlFor="bp-business-activities">
+                  Business activities <small>(optional)</small>
+                </label>
+                <button
+                  type="button"
+                  className="bp-ai-draft-btn"
+                  onClick={draftActivities}
+                  disabled={drafting}
+                >
+                  {drafting ? 'Drafting…' : form.business_activities.trim().length >= 5 ? '✨ Draft with AI' : '✨ AI Draft'}
+                </button>
+              </div>
+              <p className="bp-activities-note">
+                Optional — this is shown to service providers so they know your company better and can quote accordingly.
+              </p>
+              <textarea
+                id="bp-business-activities"
+                rows={4}
+                maxLength={2000}
+                value={form.business_activities}
+                onChange={(e) => set('business_activities', e.target.value)}
+                placeholder="Write a quick note (e.g. We manufacture auto parts in Pune and sell to B2B OEMs across India) and click Draft with AI to polish it."
+              />
+              <div className="bp-field-foot">
+                <span className="bp-muted bp-small">{aiNote}</span>
+                <span className="bp-char-count">{form.business_activities.length}/2000</span>
+              </div>
+              {err('business_activities')}
+            </div>
           </div>
         </section>
 

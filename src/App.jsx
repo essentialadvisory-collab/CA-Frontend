@@ -40,6 +40,7 @@ import AdminKycPage from './pages/admin/AdminKycPage';
 import AdminUsersPage from './pages/admin/AdminUsersPage';
 import AdminCategoriesPage from './pages/admin/AdminCategoriesPage';
 import AdminRequirementsPage from './pages/admin/AdminRequirementsPage';
+import AdminProfileStrengthPage from './pages/admin/AdminProfileStrengthPage';
 import AdminAiAnalystPage from './pages/admin/AdminAiAnalystPage';
 import './styles/Portal.css';
 import './App.css';
@@ -242,6 +243,14 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={['admin']} redirectTo="/login/admin">
               <AdminRequirementsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/profile-strength"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} redirectTo="/login/admin">
+              <AdminProfileStrengthPage />
             </ProtectedRoute>
           }
         />

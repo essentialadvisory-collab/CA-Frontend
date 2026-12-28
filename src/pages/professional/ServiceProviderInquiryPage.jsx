@@ -1,24 +1,28 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  aiApi,
   ApiClientError,
+  authApi,
   getSignedDocumentUrl,
   profilesApi,
   uploadDocument,
+  utilsApi,
 } from '../../lib/api';
+import { LINKEDIN_ENABLED, startLinkedInConnect } from '../../lib/linkedinConnect';
 import { useAuth } from '../../context/AuthContext';
 import GstPromptDialog from '../portal/GstPromptDialog';
 import { useGstPrompt } from '../portal/gstPrompt';
 import ProfessionalLayout from './ProfessionalLayout';
+import ProfilePhotoCard from './ProfilePhotoCard';
 import './ServiceProviderInquiry.css';
 
 const STEPS = [
-  { id: 1, title: 'Basic Details', desc: 'Tell us about yourself' },
+  { id: 1, title: 'Basic Details', desc: 'Details, location & availability' },
   { id: 2, title: 'Services & Skills', desc: 'Select your services' },
   { id: 3, title: 'Experience', desc: 'Your work experience' },
-  { id: 4, title: 'Availability & Location', desc: 'Set your availability and location' },
-  { id: 5, title: 'Certificates / Degrees', desc: 'Your certificates & degrees' },
-  { id: 6, title: 'Review & Submit', desc: 'Confirm & submit form' },
+  { id: 4, title: 'Certificates / Degrees', desc: 'Optional & private' },
+  { id: 5, title: 'Review & Submit', desc: 'Confirm & submit form' },
 ];
 
 const EXAMPLE_PROMPTS = [
@@ -26,6 +30,12 @@ const EXAMPLE_PROMPTS = [
   'I provide income tax consultancy for individuals and firms',
   'I handle ROC filings and company registrations',
 ];
+
+const INDIAN_MOBILE_RE = /^(?:\+?91[\s-]?)?[6-9]\d{9}$/;
+const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
+const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+const CURRENT_YEAR = new Date().getFullYear();
+const START_YEARS = Array.from({ length: CURRENT_YEAR - 1959 }, (_, i) => CURRENT_YEAR - i);
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const AVAILABILITY_TYPES = ['Full Time', 'Part Time', 'Project Based', 'Not Available'];
@@ -52,6 +62,16 @@ export default function ServiceProviderInquiryPage() {
   const [listening, setListening] = useState(false);
   const [aiProvider, setAiProvider] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [pinLoading, setPinLoading] = useState(false);
+  const [pinStatus, setPinStatus] = useState({ ok: true, text: '' });
+  const [linkingLinkedin, setLinkingLinkedin] = useState(false);
+  const [sendingVerify, setSendingVerify] = useState(false);
+  const [aiQuestions, setAiQuestions] = useState([]);
+  const [aiAnswers, setAiAnswers] = useState({});
+  const [askingAi, setAskingAi] = useState(false);
+  const [draftingProfile, setDraftingProfile] = useState(false);
+  const [draftingExp, setDraftingExp] = useState(false);
+  const [draftingAch, setDraftingAch] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [serviceTab, setServiceTab] = useState('ai');
@@ -73,19 +93,26 @@ export default function ServiceProviderInquiryPage() {
     category_id: '',
     qualification: '',
     firm_name: '',
+    experience_mode: 'years',
     experience_years: 0,
+    experience_start_year: '',
     pan_number: '',
     gst_number: '',
+    gst_exempt: Boolean(user?.gst_exempt),
+    gst_exempt_reason: user?.gst_exempt_reason || 'turnover_below_limit',
     city: '',
     services_description: '',
+    ai_generated_profile: '',
     services_skills: [],
     suggested_skills: ['GST Compliance', 'Income Tax Filing', 'ROC Compliance', 'Audit & Assurance'],
     experience_overview: '',
+    achievements: '',
     work_experience: [],
     certifications: '',
     state: '',
     country: 'India',
     pin_code: '',
+    address: user?.address || '',
     remote_willing: false,
     availability_type: 'Full Time',
     available_days: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
@@ -117,22 +144,29 @@ export default function ServiceProviderInquiryPage() {
             category_id: p.category_id ? String(p.category_id) : '',
             qualification: p.qualification || '',
             firm_name: p.firm_name || '',
+            experience_mode: p.experience_start_year ? 'start_year' : 'years',
             experience_years: p.experience_years ?? 0,
+            experience_start_year: p.experience_start_year ? String(p.experience_start_year) : '',
             pan_number: p.pan_number || '',
             gst_number: p.gst_number || '',
+            gst_exempt: Boolean(p.gst_exempt ?? user?.gst_exempt),
+            gst_exempt_reason: p.gst_exempt_reason || user?.gst_exempt_reason || 'turnover_below_limit',
             city: p.city || '',
             services_description: p.services_description || '',
+            ai_generated_profile: p.ai_generated_profile || '',
             services_skills: Array.isArray(p.services_skills) ? p.services_skills : [],
             suggested_skills:
               Array.isArray(p.suggested_skills) && p.suggested_skills.length > 0
                 ? p.suggested_skills
                 : ['GST Compliance', 'Income Tax Filing', 'ROC Compliance', 'Audit & Assurance'],
             experience_overview: p.experience_overview || p.bio || '',
+            achievements: p.achievements || '',
             work_experience: Array.isArray(p.work_experience) ? p.work_experience : [],
             certifications: p.certifications || '',
             state: p.state || '',
             country: p.country || 'India',
             pin_code: p.pin_code || '',
+            address: p.address || user?.address || '',
             remote_willing: Boolean(p.remote_willing),
             availability_type: p.availability_type || 'Full Time',
             available_days:
@@ -154,7 +188,6 @@ export default function ServiceProviderInquiryPage() {
           if (firstIncomplete === 2 && !getStepError(2, hydrated)) firstIncomplete = 3;
           if (firstIncomplete === 3 && !getStepError(3, hydrated)) firstIncomplete = 4;
           if (firstIncomplete === 4 && !getStepError(4, hydrated)) firstIncomplete = 5;
-          if (firstIncomplete === 5 && !getStepError(5, hydrated)) firstIncomplete = 6;
           setStep(firstIncomplete);
           setMaxUnlockedStep(firstIncomplete);
         }
@@ -178,26 +211,110 @@ export default function ServiceProviderInquiryPage() {
     setSuccessMsg('');
   };
 
+  const lookupPin = async (pin) => {
+    const clean = String(pin || '').replace(/\D/g, '').slice(0, 6);
+    if (clean.length !== 6) {
+      setPinStatus({ ok: true, text: '' });
+      return;
+    }
+    setPinLoading(true);
+    setPinStatus({ ok: true, text: 'Detecting city & state…' });
+    try {
+      const res = await utilsApi.lookupPincode(clean);
+      setForm((prev) => ({
+        ...prev,
+        pin_code: clean,
+        city: res.city || prev.city,
+        state: res.state || prev.state,
+        country: res.country || prev.country || 'India',
+      }));
+      setPinStatus({
+        ok: true,
+        text: `✓ Auto-detected: ${[res.city, res.state].filter(Boolean).join(', ')}`,
+      });
+    } catch (err) {
+      setPinStatus({
+        ok: false,
+        text: err instanceof ApiClientError ? err.message : 'Could not detect location for this PIN code.',
+      });
+    } finally {
+      setPinLoading(false);
+    }
+  };
+
+  const handleSendVerifyEmail = async () => {
+    setSendingVerify(true);
+    setErrorMsg('');
+    try {
+      const res = await authApi.sendVerification();
+      setSuccessMsg(res.demoVerifyUrl ? `${res.message} Link: ${res.demoVerifyUrl}` : res.message);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : 'Could not send verification email.');
+    } finally {
+      setSendingVerify(false);
+    }
+  };
+
+  // Connecting proves ownership with a real LinkedIn sign-in (redirects away and back);
+  // disconnecting is a plain API call.
+  const handleToggleLinkedin = async () => {
+    setLinkingLinkedin(true);
+    setErrorMsg('');
+    try {
+      if (!user?.linkedin_connected) {
+        await startLinkedInConnect('/professional/profile');
+        return;
+      }
+      await authApi.connectTrust('linkedin', false);
+      await refreshUser();
+      setSuccessMsg('LinkedIn disconnected.');
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : 'Unable to update LinkedIn connection.');
+    } finally {
+      setLinkingLinkedin(false);
+    }
+  };
+
   const buildPayload = (submitInquiry = false) => ({
     ...(form.full_name.trim() ? { full_name: form.full_name.trim() } : {}),
     ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
     ...(form.category_id ? { category_id: Number(form.category_id) } : {}),
     ...(form.qualification.trim() ? { qualification: form.qualification.trim() } : {}),
-    experience_years: Number(form.experience_years) || 0,
+    ...(form.experience_mode === 'start_year' && form.experience_start_year
+      ? {
+          experience_start_year: Number(form.experience_start_year),
+          experience_years: Math.max(0, Math.min(99, CURRENT_YEAR - Number(form.experience_start_year))),
+        }
+      : {
+          experience_start_year: null,
+          experience_years: Math.max(0, Math.min(99, Number(form.experience_years) || 0)),
+        }),
     ...(form.city.trim() ? { city: form.city.trim() } : {}),
     ...(form.firm_name.trim() ? { firm_name: form.firm_name.trim() } : {}),
     ...(form.pan_number.trim() ? { pan_number: form.pan_number.trim().toUpperCase() } : {}),
-    ...(form.gst_number.trim() ? { gst_number: form.gst_number.trim().toUpperCase() } : {}),
+    ...(form.gst_exempt
+      ? {
+          gst_number: '',
+          gst_exempt: true,
+          gst_exempt_reason: form.gst_exempt_reason || 'turnover_below_limit',
+        }
+      : {
+          gst_exempt: false,
+          ...(form.gst_number.trim() ? { gst_number: form.gst_number.trim().toUpperCase() } : {}),
+        }),
     services_description: form.services_description.trim(),
+    ...(form.ai_generated_profile.trim() ? { ai_generated_profile: form.ai_generated_profile.trim() } : {}),
     services_skills: form.services_skills,
     suggested_skills: form.suggested_skills,
     experience_overview: form.experience_overview.trim(),
     bio: form.experience_overview.trim(),
+    achievements: form.achievements.trim(),
     work_experience: form.work_experience,
     certifications: form.certifications.trim(),
     state: form.state.trim(),
     country: form.country.trim() || 'India',
     pin_code: form.pin_code.trim(),
+    address: form.address.trim(),
     remote_willing: Boolean(form.remote_willing),
     availability_type: form.availability_type,
     available_days: form.available_days,
@@ -206,6 +323,7 @@ export default function ServiceProviderInquiryPage() {
     willing_to_travel: form.willing_to_travel,
     preferred_work_mode: form.preferred_work_mode,
     kyc_documents: form.kyc_documents,
+    is_draft: !submitInquiry,
     ...(submitInquiry ? { submit_inquiry: true } : {}),
   });
 
@@ -214,23 +332,49 @@ export default function ServiceProviderInquiryPage() {
       if (!data.full_name?.trim() || data.full_name.trim().length < 2) {
         return 'Full Name is required (at least 2 characters).';
       }
-      if (!data.category_id) {
-        return 'Please select your Professional Category.';
+      if (!data.qualification?.trim() || data.qualification.trim().length < 2) {
+        return 'Qualification is mandatory (please type it manually).';
       }
-      if (!data.phone?.trim() || data.phone.trim().length < 8) {
-        return 'Please enter a valid Mobile Number.';
+      if (!data.phone?.trim() || !INDIAN_MOBILE_RE.test(data.phone.trim().replace(/\s+/g, ' '))) {
+        return 'QC Check: Please enter a valid 10-digit Indian mobile number.';
       }
-      if (!data.pan_number?.trim() || !/^[A-Za-z]{5}[0-9]{4}[A-Za-z]$/.test(data.pan_number.trim())) {
-        return 'Please enter a valid 10-character PAN Number (e.g. ABCDE1234F).';
+      if (!data.firm_name?.trim() || data.firm_name.trim().length < 2) {
+        return 'Firm Name is mandatory (if you have no firm, enter your individual name).';
+      }
+      if (data.experience_mode === 'start_year') {
+        const sy = Number(data.experience_start_year);
+        if (!sy || sy < 1950 || sy > CURRENT_YEAR) {
+          return `Please select a valid Start Year (1950–${CURRENT_YEAR}).`;
+        }
+      } else {
+        const yrs = Number(data.experience_years);
+        if (!Number.isInteger(yrs) || yrs < 0 || yrs > 99) {
+          return 'QC Check: Years of experience must be a 2-digit whole number (0–99).';
+        }
+      }
+      if (!data.pan_number?.trim() || !PAN_RE.test(data.pan_number.trim().toUpperCase())) {
+        return 'QC Check: Please enter a valid 10-character PAN Number (e.g. ABCDE1234F).';
       }
       if (
-        data.gst_number?.trim() &&
-        !/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(data.gst_number.trim().toUpperCase())
+        !data.gst_exempt &&
+        (!data.gst_number?.trim() || !GSTIN_RE.test(data.gst_number.trim().toUpperCase()))
       ) {
-        return 'Please enter a valid 15-character GSTIN (e.g. 27ABCDE1234F1Z5), or leave it empty.';
+        return 'QC Check: GSTIN is compulsory (enter a valid 15-character GSTIN or check "Exempt from GSTIN as of now").';
+      }
+      if (!data.pin_code?.trim() || !/^\d{6}$/.test(data.pin_code.trim())) {
+        return 'Please enter a valid 6-digit PIN code to detect your location.';
       }
       if (!data.city?.trim() || data.city.trim().length < 2) {
-        return 'Please enter your Location / City.';
+        return 'Please enter your City / Location.';
+      }
+      if (!data.state?.trim()) {
+        return 'Please enter your State (auto-filled from PIN code).';
+      }
+      if (
+        data.availability_type !== 'Not Available' &&
+        (!Array.isArray(data.available_days) || data.available_days.length === 0)
+      ) {
+        return 'Please select at least one Available Day.';
       }
     }
     if (targetStep === 2) {
@@ -242,29 +386,9 @@ export default function ServiceProviderInquiryPage() {
       if (!data.qualification?.trim() || data.qualification.trim().length < 2) {
         return 'Primary Qualification is required.';
       }
-      if (
-        !data.experience_overview?.trim() &&
-        (!Array.isArray(data.work_experience) || data.work_experience.length === 0)
-      ) {
-        return 'Please provide an Experience Overview or add at least one Work Experience entry.';
-      }
+      // Experience Overview is optional — professionals can add achievements or extra context if desired.
     }
-    if (targetStep === 4) {
-      if (!data.city?.trim() || !data.state?.trim() || !data.country?.trim()) {
-        return 'Primary Location, State, and Country are required.';
-      }
-      if (
-        data.availability_type !== 'Not Available' &&
-        (!Array.isArray(data.available_days) || data.available_days.length === 0)
-      ) {
-        return 'Please select at least one Available Day.';
-      }
-    }
-    if (targetStep === 5) {
-      if (!Array.isArray(data.kyc_documents) || data.kyc_documents.length === 0) {
-        return 'Please upload at least one Certificate, Degree, or KYC Document before proceeding to Review.';
-      }
-    }
+    // Step 4 (Certificates) is optional — strengthens profile after admin approval.
     return '';
   };
 
@@ -287,7 +411,7 @@ export default function ServiceProviderInquiryPage() {
     }
 
     if (submitInquiry) {
-      for (const s of [1, 2, 3, 4, 5]) {
+      for (const s of [1, 2, 3]) {
         const err = getStepError(s);
         if (err) {
           setErrorMsg(`Step ${s}: ${err}`);
@@ -325,6 +449,122 @@ export default function ServiceProviderInquiryPage() {
       );
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleDraftExperience = async () => {
+    const raw = form.experience_overview.trim();
+    if (raw.length < 5) {
+      setErrorMsg('Write a few words about your work experience first, then click Draft with AI.');
+      return;
+    }
+    setDraftingExp(true);
+    setErrorMsg('');
+    try {
+      const res = await aiApi.draftExperienceOverview({
+        text: raw,
+        qualification: form.qualification.trim(),
+        experience_years: Number(form.experience_years) || 0,
+      });
+      if (res.draft) {
+        updateField('experience_overview', res.draft);
+        setSuccessMsg('Experience overview drafted by RightPro AI. Review and edit as needed.');
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : 'Could not draft experience overview.');
+    } finally {
+      setDraftingExp(false);
+    }
+  };
+
+  const handleRedraftAchievements = async () => {
+    const raw = form.achievements.trim();
+    if (raw.length < 5) {
+      setErrorMsg('Write a few words about your achievements first, then click Redraft with AI.');
+      return;
+    }
+    setDraftingAch(true);
+    setErrorMsg('');
+    try {
+      const res = await aiApi.redraftAchievement(raw);
+      if (res.redrafted) {
+        updateField('achievements', res.redrafted);
+        setSuccessMsg('Achievements redrafted by RightPro AI. Review and edit as needed.');
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : 'Could not redraft achievements.');
+    } finally {
+      setDraftingAch(false);
+    }
+  };
+
+  const handleAskThreeQuestions = async () => {
+    const writeup = form.services_description.trim();
+    if (writeup.length < 200) {
+      setErrorMsg(`Please write at least 200 characters about your services & expertise (currently ${writeup.length}/200).`);
+      return;
+    }
+    setAskingAi(true);
+    setErrorMsg('');
+    try {
+      const res = await aiApi.profileQuestions(writeup);
+      const items = Array.isArray(res.items) && res.items.length > 0
+        ? res.items
+        : (res.questions || []).map((q) => ({ question: q, options: [] }));
+      setAiQuestions(items.slice(0, 3));
+      setAiAnswers({});
+      setAiProvider(res.provider || '');
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : 'Unable to generate AI questions right now.');
+    } finally {
+      setAskingAi(false);
+    }
+  };
+
+  const handleDraftFinalProfile = async () => {
+    const writeup = form.services_description.trim();
+    if (writeup.length < 200) {
+      setErrorMsg(`Please write at least 200 characters first (${writeup.length}/200).`);
+      return;
+    }
+    setDraftingProfile(true);
+    setErrorMsg('');
+    try {
+      const qa = aiQuestions.map((q, idx) => ({
+        question: q.question,
+        answer: String(aiAnswers[idx] || '').trim(),
+      }));
+      const res = await aiApi.generateProfile({
+        text: writeup,
+        qa,
+        basic_details: {
+          full_name: form.full_name.trim(),
+          qualification: form.qualification.trim(),
+          firm_name: form.firm_name.trim(),
+          experience_years: Number(form.experience_years) || 0,
+          city: form.city.trim(),
+          state: form.state.trim(),
+        },
+      });
+      const suggested = Array.isArray(res.skills) ? res.skills.slice(0, 20) : [];
+      const matchedCat = res.suggestedCategorySlug
+        ? categories.find((c) => c.slug === res.suggestedCategorySlug)
+        : null;
+      setAiProvider(res.provider || '');
+      setForm((prev) => ({
+        ...prev,
+        category_id: matchedCat ? String(matchedCat.id) : prev.category_id,
+        ai_generated_profile: res.draft || prev.ai_generated_profile,
+        suggested_skills: Array.from(new Set([...suggested, ...prev.suggested_skills])).slice(0, 20),
+        services_skills: Array.from(new Set([...prev.services_skills, ...suggested.slice(0, 5)])).slice(0, 20),
+      }));
+      setSuccessMsg(
+        `AI drafted your final profile and suggested ${suggested.length} relevant skills! Review and select up to 20 skills below.`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : 'Unable to draft final profile right now.');
+    } finally {
+      setDraftingProfile(false);
     }
   };
 
@@ -477,6 +717,8 @@ export default function ServiceProviderInquiryPage() {
         </span>
       </div>
 
+      <ProfilePhotoCard />
+
       {form.kyc_status === 'rejected' && form.kyc_remarks && (
         <div className="rp-alert rp-alert-error" role="alert">
           <span>
@@ -560,79 +802,368 @@ export default function ServiceProviderInquiryPage() {
                     />
                   </div>
                   <div className="rp-form-field">
-                    <label htmlFor="category_id">Professional Category *</label>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <label htmlFor="email">Email Address * (Verification Compulsory)</label>
+                      {user?.email_verified ? (
+                        <small style={{ color: '#16a34a', fontWeight: 700 }}>✓ Verified</small>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleSendVerifyEmail}
+                          disabled={sendingVerify}
+                          style={{ background: 'none', border: 'none', color: '#b45309', fontSize: '0.74rem', fontWeight: 700, cursor: 'pointer', padding: 0 }}
+                        >
+                          {sendingVerify ? 'Sending…' : 'Verify Email →'}
+                        </button>
+                      )}
+                    </div>
+                    <input id="email" value={form.email} disabled />
+                  </div>
+                  <div className="rp-form-field">
+                    <label htmlFor="qualification_step1">Qualification * (Mandatory — Manual Entry)</label>
+                    <input
+                      id="qualification_step1"
+                      type="text"
+                      value={form.qualification}
+                      onChange={(e) => updateField('qualification', e.target.value)}
+                      placeholder="e.g. Chartered Accountant (FCA), CS, LLB, MBA"
+                    />
+                  </div>
+                  <div className="rp-form-field">
+                    <label htmlFor="phone">
+                      Phone Number *{' '}
+                      {form.phone.trim() && (
+                        <small style={{ color: INDIAN_MOBILE_RE.test(form.phone.trim().replace(/\s+/g, ' ')) ? '#16a34a' : '#dc2626' }}>
+                          {INDIAN_MOBILE_RE.test(form.phone.trim().replace(/\s+/g, ' ')) ? '✓ Valid' : '✗ Enter 10-digit number'}
+                        </small>
+                      )}
+                    </label>
+                    <input
+                      id="phone"
+                      inputMode="tel"
+                      value={form.phone}
+                      onChange={(e) => updateField('phone', e.target.value)}
+                      placeholder="e.g. 9876543210"
+                    />
+                  </div>
+                  <div className="rp-form-field full-span">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                      <label htmlFor="firm_name">Firm / Practice Name *</label>
+                      {form.full_name.trim() && form.firm_name !== form.full_name.trim() && (
+                        <button
+                          type="button"
+                          onClick={() => updateField('firm_name', form.full_name.trim())}
+                          style={{ background: 'none', border: 'none', color: '#1d4ed8', fontSize: '0.74rem', fontWeight: 600, cursor: 'pointer', padding: 0 }}
+                        >
+                          Use my name
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      id="firm_name"
+                      value={form.firm_name}
+                      onChange={(e) => updateField('firm_name', e.target.value)}
+                      placeholder="If not available, enter your individual name"
+                    />
+                  </div>
+                  <div className="rp-form-field full-span">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <label>Experience * (Auto-increases every year)</label>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <button
+                          type="button"
+                          className={`rp-tab-btn ${form.experience_mode === 'years' ? 'is-active' : ''}`}
+                          style={{ padding: '4px 10px', fontSize: '0.76rem' }}
+                          onClick={() => updateField('experience_mode', 'years')}
+                        >
+                          By Years (2-digit)
+                        </button>
+                        <button
+                          type="button"
+                          className={`rp-tab-btn ${form.experience_mode === 'start_year' ? 'is-active' : ''}`}
+                          style={{ padding: '4px 10px', fontSize: '0.76rem' }}
+                          onClick={() => updateField('experience_mode', 'start_year')}
+                        >
+                          By Start Year
+                        </button>
+                      </div>
+                    </div>
+                    {form.experience_mode === 'start_year' ? (
+                      <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <select
+                          aria-label="Practice start year"
+                          value={form.experience_start_year}
+                          onChange={(e) => {
+                            const sy = e.target.value;
+                            setForm((prev) => ({
+                              ...prev,
+                              experience_start_year: sy,
+                              experience_years: sy ? Math.max(0, CURRENT_YEAR - Number(sy)) : prev.experience_years,
+                            }));
+                          }}
+                          style={{ maxWidth: '180px' }}
+                        >
+                          <option value="">Select start year</option>
+                          {START_YEARS.map((yr) => (
+                            <option key={yr} value={yr}>
+                              {yr}
+                            </option>
+                          ))}
+                        </select>
+                        {form.experience_start_year && (
+                          <span style={{ fontSize: '0.84rem', fontWeight: 600, color: '#0b1d3a' }}>
+                            = {Math.max(0, CURRENT_YEAR - Number(form.experience_start_year))} years (auto-updates in {CURRENT_YEAR + 1})
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <input
+                        id="experience_years"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={2}
+                        value={form.experience_years}
+                        onChange={(e) => {
+                          const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
+                          updateField('experience_years', digits === '' ? '' : Number(digits));
+                        }}
+                        placeholder="e.g. 22 (2 digits max, auto-increases yearly)"
+                        style={{ maxWidth: '240px' }}
+                      />
+                    )}
+                  </div>
+                  <div className="rp-form-field">
+                    <label htmlFor="pan_number">
+                      PAN Number *{' '}
+                      {form.pan_number.trim() && (
+                        <small style={{ color: PAN_RE.test(form.pan_number.trim().toUpperCase()) ? '#16a34a' : '#dc2626' }}>
+                          {PAN_RE.test(form.pan_number.trim().toUpperCase()) ? '✓ Valid PAN' : '✗ Format: ABCDE1234F'}
+                        </small>
+                      )}
+                    </label>
+                    <input
+                      id="pan_number"
+                      maxLength={10}
+                      value={form.pan_number}
+                      onChange={(e) => updateField('pan_number', e.target.value.toUpperCase())}
+                      placeholder="ABCDE1234F"
+                    />
+                  </div>
+                  <div className="rp-form-field">
+                    <label htmlFor="gst_number">
+                      GSTIN * (Compulsory — or mark Exempt){' '}
+                      {!form.gst_exempt && form.gst_number.trim() && (
+                        <small style={{ color: GSTIN_RE.test(form.gst_number.trim().toUpperCase()) ? '#16a34a' : '#dc2626' }}>
+                          {GSTIN_RE.test(form.gst_number.trim().toUpperCase()) ? '✓ Valid GSTIN' : '✗ 15-char GSTIN'}
+                        </small>
+                      )}
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.8rem', fontWeight: 500, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        style={{ width: 'auto' }}
+                        checked={Boolean(form.gst_exempt)}
+                        onChange={(e) => updateField('gst_exempt', e.target.checked)}
+                      />
+                      Exempt from GSTIN as of now (no pop-up reminder)
+                    </label>
+                    {form.gst_exempt ? (
+                      <select
+                        aria-label="GSTIN exemption reason"
+                        value={form.gst_exempt_reason}
+                        onChange={(e) => updateField('gst_exempt_reason', e.target.value)}
+                      >
+                        <option value="turnover_below_limit">i) Aggregate turnover is less than threshold</option>
+                        <option value="exempt_service">ii) Service is exempt</option>
+                        <option value="others">iii) Others</option>
+                      </select>
+                    ) : (
+                      <input
+                        id="gst_number"
+                        maxLength={15}
+                        value={form.gst_number}
+                        onChange={(e) => updateField('gst_number', e.target.value.toUpperCase())}
+                        placeholder="27ABCDE1234F1Z5"
+                      />
+                    )}
+                  </div>
+                  <div className="rp-form-field">
+                    <label htmlFor="pin_code">PIN Code * {pinLoading ? '(detecting...)' : ''}</label>
+                    <input
+                      id="pin_code"
+                      inputMode="numeric"
+                      maxLength={6}
+                      value={form.pin_code}
+                      onChange={(e) => {
+                        const pin = e.target.value.replace(/\D/g, '').slice(0, 6);
+                        updateField('pin_code', pin);
+                        if (pin.length === 6) lookupPin(pin);
+                        else setPinStatus({ ok: true, text: '' });
+                      }}
+                      onBlur={() => {
+                        if (form.pin_code.length === 6 && (!form.city || !form.state || /^\d{6}$/.test(form.city.trim()))) {
+                          lookupPin(form.pin_code);
+                        }
+                      }}
+                      placeholder="e.g. 400001"
+                    />
+                    {pinStatus.text && (
+                      <small style={{ color: pinStatus.ok ? '#16a34a' : '#dc2626', fontWeight: 600 }}>
+                        {pinStatus.text}
+                      </small>
+                    )}
+                  </div>
+                  <div className="rp-form-field">
+                    <label htmlFor="city">City (Auto-filled from PIN) *</label>
+                    <input
+                      id="city"
+                      value={form.city}
+                      onChange={(e) => updateField('city', e.target.value)}
+                      placeholder="Auto-filled from PIN code"
+                    />
+                  </div>
+                  <div className="rp-form-field">
+                    <label htmlFor="state_step1">State (Auto-filled from PIN) *</label>
+                    <input
+                      id="state_step1"
+                      value={form.state}
+                      onChange={(e) => updateField('state', e.target.value)}
+                      placeholder="Auto-filled from PIN code"
+                    />
+                  </div>
+                  <div className="rp-form-field">
+                    <label htmlFor="country_step1">Country</label>
+                    <input
+                      id="country_step1"
+                      value={form.country}
+                      onChange={(e) => updateField('country', e.target.value)}
+                      placeholder="India"
+                    />
+                  </div>
+                  <div className="rp-form-field full-span">
+                    <label htmlFor="address_step1">Address (One line — Optional)</label>
+                    <input
+                      id="address_step1"
+                      maxLength={300}
+                      value={form.address}
+                      onChange={(e) => updateField('address', e.target.value)}
+                      placeholder="Office / street / landmark (optional)"
+                    />
+                  </div>
+
+                  <div className="rp-form-field full-span" style={{ paddingTop: '6px', borderTop: '1px solid #f1f5f9' }}>
+                    <strong style={{ fontSize: '0.92rem', color: '#0b1d3a' }}>Availability</strong>
+                  </div>
+                  <div className="rp-form-field full-span">
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontWeight: 500 }}>
+                      <input
+                        type="checkbox"
+                        style={{ width: 'auto' }}
+                        checked={form.remote_willing}
+                        onChange={(e) => updateField('remote_willing', e.target.checked)}
+                      />
+                      Available for clients from other cities / countries
+                    </label>
+                  </div>
+                  <div className="rp-form-field">
+                    <label htmlFor="availability_type">Availability Type *</label>
                     <select
-                      id="category_id"
-                      value={form.category_id}
-                      onChange={(e) => updateField('category_id', e.target.value)}
+                      id="availability_type"
+                      value={form.availability_type}
+                      onChange={(e) => updateField('availability_type', e.target.value)}
                     >
-                      <option value="">Select your primary category</option>
-                      {categories.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
+                      {AVAILABILITY_TYPES.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
                         </option>
                       ))}
                     </select>
                   </div>
                   <div className="rp-form-field">
-                    <label htmlFor="email">Email Address *</label>
-                    <input id="email" value={form.email} disabled />
-                  </div>
-                  <div className="rp-form-field">
-                    <label htmlFor="phone">Mobile Number *</label>
+                    <label htmlFor="preferred_hours">Preferred Working Hours</label>
                     <input
-                      id="phone"
-                      value={form.phone}
-                      onChange={(e) => updateField('phone', e.target.value)}
-                      placeholder="+91 9876543210"
-                    />
-                  </div>
-                  <div className="rp-form-field">
-                    <label htmlFor="firm_name">Firm / Practice Name (Optional)</label>
-                    <input
-                      id="firm_name"
-                      value={form.firm_name}
-                      onChange={(e) => updateField('firm_name', e.target.value)}
-                      placeholder="Enter firm or practice name"
-                    />
-                  </div>
-                  <div className="rp-form-field">
-                    <label htmlFor="experience_years">Years of Experience *</label>
-                    <input
-                      id="experience_years"
-                      type="number"
-                      min="0"
-                      max="60"
-                      value={form.experience_years}
-                      onChange={(e) => updateField('experience_years', e.target.value)}
-                    />
-                  </div>
-                  <div className="rp-form-field">
-                    <label htmlFor="pan_number">PAN Number *</label>
-                    <input
-                      id="pan_number"
-                      value={form.pan_number}
-                      onChange={(e) => updateField('pan_number', e.target.value)}
-                      placeholder="ABCDE1234F"
-                    />
-                  </div>
-                  <div className="rp-form-field">
-                    <label htmlFor="gst_number">GST Number (If Applicable)</label>
-                    <input
-                      id="gst_number"
-                      value={form.gst_number}
-                      onChange={(e) => updateField('gst_number', e.target.value)}
-                      placeholder="27ABCDE1234F1Z5"
+                      id="preferred_hours"
+                      value={form.preferred_hours}
+                      onChange={(e) => updateField('preferred_hours', e.target.value)}
                     />
                   </div>
                   <div className="rp-form-field full-span">
-                    <label htmlFor="city">Location *</label>
-                    <input
-                      id="city"
-                      value={form.city}
-                      onChange={(e) => updateField('city', e.target.value)}
-                      placeholder="Enter your city / location"
-                    />
+                    <label>Available Days *</label>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                      {DAYS.map((day) => {
+                        const active = form.available_days.includes(day);
+                        return (
+                          <button
+                            key={day}
+                            type="button"
+                            onClick={() => toggleDay(day)}
+                            className={`sp-skill-chip ${active ? 'is-selected' : ''}`}
+                          >
+                            {day}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div className="rp-form-field">
+                    <label htmlFor="willing_to_travel">Willing to Travel</label>
+                    <select
+                      id="willing_to_travel"
+                      value={form.willing_to_travel}
+                      onChange={(e) => updateField('willing_to_travel', e.target.value)}
+                    >
+                      <option value="No Travel (Remote Only)">No Travel (Remote Only)</option>
+                      <option value="Within City">Within City</option>
+                      <option value="Within India">Within India</option>
+                    </select>
+                  </div>
+                  <div className="rp-form-field">
+                    <label htmlFor="preferred_work_mode">Preferred Work Mode</label>
+                    <select
+                      id="preferred_work_mode"
+                      value={form.preferred_work_mode}
+                      onChange={(e) => updateField('preferred_work_mode', e.target.value)}
+                    >
+                      <option value="Online">Online</option>
+                      <option value="In Office">In Office</option>
+                      <option value="In Office & Online">In Office &amp; Online</option>
+                    </select>
+                  </div>
+                  <div className="rp-form-field full-span">
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        flexWrap: 'wrap',
+                        padding: '12px 14px',
+                        borderRadius: '10px',
+                        border: '1px solid #e2e8f0',
+                        background: '#f8fafc',
+                      }}
+                    >
+                      <div>
+                        <strong style={{ fontSize: '0.88rem', color: '#0b1d3a' }}>Connect with LinkedIn (Optional)</strong>
+                        <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+                          Adds +25 Trust Score points and boosts your Profile Strength.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        className={user?.linkedin_connected ? 'rp-btn-outline' : 'rp-btn-navy'}
+                        disabled={linkingLinkedin || (!user?.linkedin_connected && !LINKEDIN_ENABLED)}
+                        onClick={handleToggleLinkedin}
+                      >
+                        {linkingLinkedin
+                          ? 'Updating…'
+                          : user?.linkedin_connected
+                          ? '✓ LinkedIn Connected'
+                          : LINKEDIN_ENABLED
+                          ? 'Connect LinkedIn'
+                          : 'LinkedIn (coming soon)'}
+                      </button>
+                    </div>
                   </div>
                 </div>
                 <div className="sp-ai-callout">
@@ -646,7 +1177,7 @@ export default function ServiceProviderInquiryPage() {
                     onClick={() => saveProgress({ submitInquiry: false })}
                     disabled={saving}
                   >
-                    Save Draft
+                    Save as Draft
                   </button>
                   <button
                     type="button"
@@ -664,7 +1195,8 @@ export default function ServiceProviderInquiryPage() {
               <>
                 <h2>2. Services &amp; Skills</h2>
                 <p className="sp-inq-sub">
-                  Tell us the services you provide and your key skills. You can add them manually or use AI assistance.
+                  Write at least 200 characters about your work. RightPro AI will ask 3 quick questions, draft your
+                  final profile, and suggest up to 20 relevant skills.
                 </p>
 
                 <div className="rp-tabs">
@@ -684,13 +1216,29 @@ export default function ServiceProviderInquiryPage() {
                 </div>
 
                 <div className="rp-form-field">
-                  <label htmlFor="services_desc">Describe your services or expertise in your own words</label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <label htmlFor="services_desc">Brief Activities / Services Write-up *</label>
+                    <small
+                      style={{
+                        fontWeight: 700,
+                        color: form.services_description.trim().length >= 200 ? '#16a34a' : '#b45309',
+                      }}
+                    >
+                      {form.services_description.trim().length}/200 min • max 2000
+                      {form.services_description.trim().length >= 200 ? ' ✓' : ''}
+                    </small>
+                  </div>
+                  <p style={{ margin: '2px 0 6px', fontSize: '0.78rem', color: '#64748b' }}>
+                    Write in detail — a single line will not build a strong profile. AI combines this write-up with your
+                    Basic Details to draft your profile and suggest up to 20 skills.
+                  </p>
                   <textarea
                     id="services_desc"
-                    rows="4"
+                    rows="5"
+                    maxLength={2000}
                     value={form.services_description}
                     onChange={(e) => updateField('services_description', e.target.value)}
-                    placeholder="e.g. I help businesses with GST filing, notice representation, and annual ROC compliance..."
+                    placeholder="Write at least 200 characters about your practice, core services, typical clients, industries served, filings/representation you handle, and how you work..."
                   />
                 </div>
 
@@ -700,22 +1248,40 @@ export default function ServiceProviderInquiryPage() {
                       key={ex}
                       type="button"
                       className="sp-example-chip"
-                      onClick={() => updateField('services_description', ex)}
+                      onClick={() =>
+                        updateField(
+                          'services_description',
+                          form.services_description.trim()
+                            ? `${form.services_description.trim()} ${ex}`
+                            : ex
+                        )
+                      }
                     >
-                      {ex}
+                      + {ex}
                     </button>
                   ))}
                 </div>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', margin: '14px 0' }}>
-                  <button
-                    type="button"
-                    className="rp-btn-gold"
-                    onClick={handleSuggestSkills}
-                    disabled={suggesting}
-                  >
-                    {suggesting ? 'Analyzing with AI...' : 'Suggest Skills with AI'}
-                  </button>
+                  {serviceTab === 'ai' ? (
+                    <button
+                      type="button"
+                      className="rp-btn-gold"
+                      onClick={handleAskThreeQuestions}
+                      disabled={askingAi}
+                    >
+                      {askingAi ? 'Generating 3 Questions...' : 'Step 1: Ask 3 AI Questions →'}
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="rp-btn-gold"
+                      onClick={handleSuggestSkills}
+                      disabled={suggesting}
+                    >
+                      {suggesting ? 'Analyzing with AI...' : 'Suggest up to 20 Skills'}
+                    </button>
+                  )}
                   <button
                     type="button"
                     className="rp-btn-outline"
@@ -729,13 +1295,94 @@ export default function ServiceProviderInquiryPage() {
                   )}
                 </div>
 
+                {serviceTab === 'ai' && aiQuestions.length > 0 && (
+                  <div
+                    style={{
+                      margin: '16px 0',
+                      padding: '16px',
+                      borderRadius: '12px',
+                      background: '#f8fafc',
+                      border: '1px solid #cbd5e1',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '14px',
+                    }}
+                  >
+                    <strong style={{ color: '#0b1d3a', fontSize: '0.94rem' }}>
+                      Step 2: Answer these 3 quick AI questions
+                    </strong>
+                    {aiQuestions.map((item, idx) => (
+                      <div key={item.question} className="rp-form-field" style={{ gap: '6px' }}>
+                        <label style={{ fontSize: '0.84rem' }}>
+                          {idx + 1}. {item.question}
+                        </label>
+                        {Array.isArray(item.options) && item.options.length > 0 && (
+                          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                            {item.options.map((opt) => (
+                              <button
+                                key={opt}
+                                type="button"
+                                onClick={() => setAiAnswers((prev) => ({ ...prev, [idx]: opt }))}
+                                className={`sp-skill-chip ${aiAnswers[idx] === opt ? 'is-selected' : ''}`}
+                              >
+                                {opt}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        <input
+                          type="text"
+                          value={aiAnswers[idx] || ''}
+                          onChange={(e) => setAiAnswers((prev) => ({ ...prev, [idx]: e.target.value }))}
+                          placeholder="Tap an option above or type your answer..."
+                        />
+                      </div>
+                    ))}
+                    <div>
+                      <button
+                        type="button"
+                        className="rp-btn-navy"
+                        onClick={handleDraftFinalProfile}
+                        disabled={draftingProfile}
+                      >
+                        {draftingProfile
+                          ? 'Drafting Profile & Suggesting Skills...'
+                          : 'Step 3: Draft Final Profile & Suggest Skills (up to 20)'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {form.ai_generated_profile && (
+                  <div
+                    className="rp-form-field"
+                    style={{
+                      margin: '16px 0',
+                      padding: '14px',
+                      borderRadius: '12px',
+                      background: '#fbf5e8',
+                      border: '1px solid #f1e2bf',
+                    }}
+                  >
+                    <label htmlFor="ai_final_profile">AI-Drafted Final Profile Summary (Editable)</label>
+                    <textarea
+                      id="ai_final_profile"
+                      rows="5"
+                      maxLength={3000}
+                      value={form.ai_generated_profile}
+                      onChange={(e) => updateField('ai_generated_profile', e.target.value)}
+                    />
+                  </div>
+                )}
+
                 <div style={{ marginTop: '14px' }}>
                   <strong style={{ fontSize: '0.85rem', display: 'block', marginBottom: '8px' }}>
-                    Selected &amp; Suggested Skills (click to toggle):
+                    Selected &amp; Suggested Skills (up to 20 — click to toggle): ({form.services_skills.length}/20)
                   </strong>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                    {Array.from(new Set([...form.suggested_skills, ...form.services_skills])).map(
-                      (skill) => {
+                    {Array.from(new Set([...form.suggested_skills, ...form.services_skills]))
+                      .slice(0, 30)
+                      .map((skill) => {
                         const selected = form.services_skills.includes(skill);
                         return (
                           <button
@@ -748,8 +1395,7 @@ export default function ServiceProviderInquiryPage() {
                             {skill}
                           </button>
                         );
-                      }
-                    )}
+                      })}
                   </div>
                 </div>
 
@@ -775,14 +1421,24 @@ export default function ServiceProviderInquiryPage() {
                   <button type="button" className="rp-btn-outline" onClick={() => setStep(1)}>
                     ← Back
                   </button>
-                  <button
-                    type="button"
-                    className="rp-btn-navy"
-                    onClick={() => saveProgress({ nextStep: 3 })}
-                    disabled={saving}
-                  >
-                    {saving ? 'Saving...' : 'Save & Continue →'}
-                  </button>
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="rp-btn-outline"
+                      onClick={() => saveProgress({ submitInquiry: false })}
+                      disabled={saving}
+                    >
+                      Save as Draft
+                    </button>
+                    <button
+                      type="button"
+                      className="rp-btn-navy"
+                      onClick={() => saveProgress({ nextStep: 3 })}
+                      disabled={saving}
+                    >
+                      {saving ? 'Saving...' : 'Save & Continue →'}
+                    </button>
+                  </div>
                 </div>
               </>
             )}
@@ -794,7 +1450,7 @@ export default function ServiceProviderInquiryPage() {
 
                 <div className="rp-form-grid">
                   <div className="rp-form-field">
-                    <label htmlFor="qualification">Primary Qualification</label>
+                    <label htmlFor="qualification">Primary Qualification (Continued from Basic Details)</label>
                     <input
                       id="qualification"
                       value={form.qualification}
@@ -806,21 +1462,35 @@ export default function ServiceProviderInquiryPage() {
                     <label htmlFor="total_exp">Total Experience (Years) *</label>
                     <input
                       id="total_exp"
-                      type="number"
-                      min="0"
-                      max="60"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={2}
                       value={form.experience_years}
-                      onChange={(e) => updateField('experience_years', e.target.value)}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
+                        updateField('experience_years', digits === '' ? '' : Number(digits));
+                      }}
                     />
                   </div>
                   <div className="rp-form-field full-span">
-                    <label htmlFor="exp_overview">Experience Overview</label>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <label htmlFor="exp_overview">Experience Overview (Optional)</label>
+                      <button
+                        type="button"
+                        className="bp-ai-draft-btn"
+                        onClick={handleDraftExperience}
+                        disabled={draftingExp}
+                      >
+                        {draftingExp ? 'Drafting…' : '✨ Draft with AI'}
+                      </button>
+                    </div>
                     <textarea
                       id="exp_overview"
-                      rows="3"
+                      rows="4"
+                      maxLength={2000}
                       value={form.experience_overview}
                       onChange={(e) => updateField('experience_overview', e.target.value)}
-                      placeholder="Briefly describe your overall work experience, areas of expertise, and key achievements..."
+                      placeholder="Optional — add achievements or anything you want to share with service receivers to strengthen your profile."
                     />
                   </div>
                 </div>
@@ -936,7 +1606,7 @@ export default function ServiceProviderInquiryPage() {
                 )}
 
                 <div className="rp-form-field" style={{ marginTop: '18px' }}>
-                  <label htmlFor="certifications">Certifications &amp; Achievements (Optional)</label>
+                  <label htmlFor="certifications">Certifications &amp; Memberships (Optional)</label>
                   <input
                     id="certifications"
                     value={form.certifications}
@@ -945,171 +1615,73 @@ export default function ServiceProviderInquiryPage() {
                   />
                 </div>
 
+                <div className="rp-form-field" style={{ marginTop: '14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <label htmlFor="achievements_overview">Achievements Overview (Optional)</label>
+                    <button
+                      type="button"
+                      className="bp-ai-draft-btn"
+                      onClick={handleRedraftAchievements}
+                      disabled={draftingAch}
+                    >
+                      {draftingAch ? 'Redrafting…' : '✨ Redraft with AI'}
+                    </button>
+                  </div>
+                  <textarea
+                    id="achievements_overview"
+                    rows="3"
+                    maxLength={2000}
+                    value={form.achievements}
+                    onChange={(e) => updateField('achievements', e.target.value)}
+                    placeholder="Mention any notable achievements, awards, or key engagements in your own words — click Redraft with AI to polish into crisp executive points."
+                  />
+                </div>
+
                 <div className="sp-inq-footer">
                   <button type="button" className="rp-btn-outline" onClick={() => setStep(2)}>
                     ← Back
                   </button>
-                  <button
-                    type="button"
-                    className="rp-btn-navy"
-                    onClick={() => saveProgress({ nextStep: 4 })}
-                    disabled={saving}
-                  >
-                    {saving ? 'Saving...' : 'Save & Continue →'}
-                  </button>
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="rp-btn-outline"
+                      onClick={() => saveProgress({ submitInquiry: false })}
+                      disabled={saving}
+                    >
+                      Save as Draft
+                    </button>
+                    <button
+                      type="button"
+                      className="rp-btn-navy"
+                      onClick={() => saveProgress({ nextStep: 4 })}
+                      disabled={saving}
+                    >
+                      {saving ? 'Saving...' : 'Save & Continue →'}
+                    </button>
+                  </div>
                 </div>
               </>
             )}
 
             {step === 4 && (
               <>
-                <h2>4. Availability &amp; Location</h2>
-                <p className="sp-inq-sub">Tell us where you are located and when you are available.</p>
-
-                <div className="rp-form-grid">
-                  <div className="rp-form-field full-span">
-                    <label htmlFor="primary_loc">Primary Location *</label>
-                    <input
-                      id="primary_loc"
-                      value={form.city}
-                      onChange={(e) => updateField('city', e.target.value)}
-                      placeholder="Mumbai, Maharashtra"
-                    />
-                  </div>
-                  <div className="rp-form-field">
-                    <label htmlFor="state">State</label>
-                    <input
-                      id="state"
-                      value={form.state}
-                      onChange={(e) => updateField('state', e.target.value)}
-                      placeholder="Maharashtra"
-                    />
-                  </div>
-                  <div className="rp-form-field">
-                    <label htmlFor="country">Country</label>
-                    <input
-                      id="country"
-                      value={form.country}
-                      onChange={(e) => updateField('country', e.target.value)}
-                    />
-                  </div>
-                  <div className="rp-form-field">
-                    <label htmlFor="pin_code">PIN Code</label>
-                    <input
-                      id="pin_code"
-                      value={form.pin_code}
-                      onChange={(e) => updateField('pin_code', e.target.value)}
-                      placeholder="400001"
-                    />
-                  </div>
-                  <div className="rp-form-field" style={{ justifyContent: 'center' }}>
-                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                      <input
-                        type="checkbox"
-                        style={{ width: 'auto' }}
-                        checked={form.remote_willing}
-                        onChange={(e) => updateField('remote_willing', e.target.checked)}
-                      />
-                      Available for clients from other cities / countries
-                    </label>
-                  </div>
-
-                  <div className="rp-form-field">
-                    <label htmlFor="availability_type">Availability Type *</label>
-                    <select
-                      id="availability_type"
-                      value={form.availability_type}
-                      onChange={(e) => updateField('availability_type', e.target.value)}
-                    >
-                      {AVAILABILITY_TYPES.map((t) => (
-                        <option key={t} value={t}>
-                          {t}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div className="rp-form-field">
-                    <label htmlFor="preferred_hours">Preferred Working Hours</label>
-                    <input
-                      id="preferred_hours"
-                      value={form.preferred_hours}
-                      onChange={(e) => updateField('preferred_hours', e.target.value)}
-                    />
-                  </div>
-
-                  <div className="rp-form-field full-span">
-                    <label>Available Days</label>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-                      {DAYS.map((day) => {
-                        const active = form.available_days.includes(day);
-                        return (
-                          <button
-                            key={day}
-                            type="button"
-                            onClick={() => toggleDay(day)}
-                            className={`sp-skill-chip ${active ? 'is-selected' : ''}`}
-                          >
-                            {day}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  <div className="rp-form-field">
-                    <label htmlFor="willing_to_travel">Willing to Travel</label>
-                    <select
-                      id="willing_to_travel"
-                      value={form.willing_to_travel}
-                      onChange={(e) => updateField('willing_to_travel', e.target.value)}
-                    >
-                      <option value="No Travel (Remote Only)">No Travel (Remote Only)</option>
-                      <option value="Within City">Within City</option>
-                      <option value="Within India">Within India</option>
-                    </select>
-                  </div>
-
-                  <div className="rp-form-field">
-                    <label htmlFor="preferred_work_mode">Preferred Work Mode</label>
-                    <select
-                      id="preferred_work_mode"
-                      value={form.preferred_work_mode}
-                      onChange={(e) => updateField('preferred_work_mode', e.target.value)}
-                    >
-                      <option value="Online">Online</option>
-                      <option value="In Office">In Office</option>
-                      <option value="In Office & Online">In Office &amp; Online</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="sp-inq-footer">
-                  <button type="button" className="rp-btn-outline" onClick={() => setStep(3)}>
-                    ← Back
-                  </button>
-                  <button
-                    type="button"
-                    className="rp-btn-navy"
-                    onClick={() => saveProgress({ nextStep: 5 })}
-                    disabled={saving}
-                  >
-                    {saving ? 'Saving...' : 'Save & Continue →'}
-                  </button>
-                </div>
-              </>
-            )}
-
-            {step === 5 && (
-              <>
-                <h2>5. Your Certificates / Degrees</h2>
+                <h2>4. Certificates / Degrees (Optional)</h2>
                 <p className="sp-inq-sub">
-                  Upload educational qualifications, professional certificates, licenses, or KYC documents.
+                  Upload educational qualifications, professional certificates, or licenses (optional) to strengthen your
+                  profile.
                 </p>
+                <div className="rp-alert rp-alert-warn" role="note" style={{ marginBottom: '14px' }}>
+                  <span>
+                    <strong>Privacy &amp; RightPro Verification:</strong> We will <strong>not share this certificate with
+                    any person</strong>. If you upload your certificate, your profile will be{' '}
+                    <strong>more visible to service requirers</strong>, and it will be{' '}
+                    <strong>verified by RightPro</strong>.
+                  </span>
+                </div>
 
                 <div className="sp-dropzone">
                   <p style={{ margin: '0 0 10px', fontWeight: 600 }}>
-                    Upload Certificates / Degrees (PDF, JPG, PNG — max 5 MB per file)
+                    Upload Certificates / Degrees — Optional (PDF, JPG, PNG — max 5 MB per file)
                   </p>
                   <input
                     id="kyc_files_input"
@@ -1127,9 +1699,33 @@ export default function ServiceProviderInquiryPage() {
                 </div>
 
                 <div style={{ marginTop: '18px' }}>
-                  <strong style={{ fontSize: '0.9rem' }}>
-                    Uploaded Documents ({form.kyc_documents.length})
-                  </strong>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <strong style={{ fontSize: '0.9rem' }}>
+                      Uploaded Documents ({form.kyc_documents.length})
+                    </strong>
+                    {form.kyc_documents.length > 0 && (
+                      <span
+                        className={`rp-badge ${
+                          form.kyc_status === 'approved'
+                            ? 'badge-green'
+                            : form.kyc_status === 'rejected'
+                            ? 'badge-red'
+                            : 'badge-amber'
+                        }`}
+                      >
+                        {form.kyc_status === 'approved'
+                          ? 'Verified by RightPro'
+                          : form.kyc_status === 'rejected'
+                          ? 'Rejected by RightPro'
+                          : 'Pending RightPro Verification'}
+                      </span>
+                    )}
+                  </div>
+                  {form.kyc_documents.length > 0 && form.kyc_status === 'rejected' && form.kyc_remarks && (
+                    <p style={{ margin: '6px 0 0', fontSize: '0.82rem', color: '#b91c1c', fontWeight: 600 }}>
+                      Remarks: {form.kyc_remarks}
+                    </p>
+                  )}
                   {form.kyc_documents.length === 0 ? (
                     <p style={{ fontSize: '0.84rem', color: '#64748b' }}>
                       No documents uploaded yet.
@@ -1177,24 +1773,34 @@ export default function ServiceProviderInquiryPage() {
                 </div>
 
                 <div className="sp-inq-footer">
-                  <button type="button" className="rp-btn-outline" onClick={() => setStep(4)}>
+                  <button type="button" className="rp-btn-outline" onClick={() => setStep(3)}>
                     ← Back
                   </button>
-                  <button
-                    type="button"
-                    className="rp-btn-navy"
-                    onClick={() => saveProgress({ nextStep: 6 })}
-                    disabled={saving || uploading}
-                  >
-                    {saving ? 'Saving...' : 'Save & Continue →'}
-                  </button>
+                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="rp-btn-outline"
+                      onClick={() => saveProgress({ submitInquiry: false })}
+                      disabled={saving || uploading}
+                    >
+                      Save as Draft
+                    </button>
+                    <button
+                      type="button"
+                      className="rp-btn-navy"
+                      onClick={() => saveProgress({ nextStep: 5 })}
+                      disabled={saving || uploading}
+                    >
+                      {saving ? 'Saving...' : 'Save & Continue →'}
+                    </button>
+                  </div>
                 </div>
               </>
             )}
 
-            {step === 6 && (
+            {step === 5 && (
               <>
-                <h2>6. Review &amp; Submit</h2>
+                <h2>5. Review &amp; Submit</h2>
                 <p className="sp-inq-sub">
                   Please review your information before submitting. You can edit any section if needed.
                 </p>
@@ -1202,14 +1808,15 @@ export default function ServiceProviderInquiryPage() {
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                   <div className="sp-inq-side-card">
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-                      <strong>Basic Details</strong>
+                      <strong>Basic Details, Location &amp; Availability</strong>
                       <button type="button" className="rp-btn-outline" onClick={() => setStep(1)}>
                         Edit
                       </button>
                     </div>
                     <p style={{ margin: 0, fontSize: '0.84rem', color: '#334155' }}>
-                      {form.full_name} • {selectedCategoryName || 'No category'} • PAN:{' '}
-                      {form.pan_number || '—'} • {form.city || '—'}
+                      {form.full_name} • {form.firm_name || '—'} • {form.qualification || '—'} • PAN:{' '}
+                      {form.pan_number || '—'} • {form.pin_code} ({[form.city, form.state].filter(Boolean).join(', ') || '—'})
+                      {form.address ? ` • ${form.address}` : ''}
                     </p>
                   </div>
 
@@ -1242,7 +1849,7 @@ export default function ServiceProviderInquiryPage() {
                 </div>
 
                 <div className="sp-inq-footer">
-                  <button type="button" className="rp-btn-outline" onClick={() => setStep(5)}>
+                  <button type="button" className="rp-btn-outline" onClick={() => setStep(4)}>
                     ← Back
                   </button>
                   <button
@@ -1265,9 +1872,9 @@ export default function ServiceProviderInquiryPage() {
                 Your Inquiry Summary
               </strong>
               <div className="sp-summary-row">
-                <span>Professional Category</span>
-                <span className={`sp-summary-status ${form.category_id ? 'status-added' : 'status-missing'}`}>
-                  {form.category_id ? 'Completed' : 'Not added'}
+                <span>Qualification</span>
+                <span className={`sp-summary-status ${form.qualification.trim() ? 'status-added' : 'status-missing'}`}>
+                  {form.qualification.trim() ? 'Completed' : 'Not added'}
                 </span>
               </div>
               <div className="sp-summary-row">

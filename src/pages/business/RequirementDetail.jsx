@@ -7,6 +7,8 @@ import { StatusPill } from './portalUi';
 export default function RequirementDetail({ requirementId, onClose, onChanged }) {
   const [detail, setDetail] = useState(null);
   const [proposals, setProposals] = useState([]);
+  const [questions, setQuestions] = useState([]);
+  const [answerDrafts, setAnswerDrafts] = useState({});
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState('');
@@ -16,11 +18,13 @@ export default function RequirementDetail({ requirementId, onClose, onChanged })
     Promise.all([
       requirementsApi.getRequirementById(requirementId),
       proposalsApi.forRequirement(requirementId).catch(() => ({ proposals: [] })),
+      requirementsApi.getQuestions(requirementId).catch(() => ({ questions: [] })),
     ])
-      .then(([res, prop]) => {
+      .then(([res, prop, qRes]) => {
         if (!active) return;
         setDetail({ requirement: res.requirement, matches: res.matches || [] });
         setProposals(prop.proposals || []);
+        setQuestions(qRes.questions || []);
       })
       .catch((err) => {
         if (active) setError(errorText(err, 'Unable to load this requirement.'));
@@ -29,6 +33,27 @@ export default function RequirementDetail({ requirementId, onClose, onChanged })
       active = false;
     };
   }, [requirementId]);
+
+  const submitAnswer = async (questionId) => {
+    const ans = String(answerDrafts[questionId] || '').trim();
+    if (ans.length < 2) {
+      setError('Please enter an answer (at least 2 characters).');
+      return;
+    }
+    setBusy(`ans-${questionId}`);
+    setError('');
+    setNotice('');
+    try {
+      const res = await requirementsApi.answerQuestion(req.id, questionId, ans);
+      setQuestions((list) => list.map((q) => (q.id === questionId ? { ...q, ...res.question } : q)));
+      setAnswerDrafts((d) => ({ ...d, [questionId]: '' }));
+      setNotice(res.message || 'Answer published to all bidding professionals.');
+    } catch (err) {
+      setError(errorText(err, 'Unable to post your answer.'));
+    } finally {
+      setBusy('');
+    }
+  };
 
   useEffect(() => {
     const onKey = (e) => e.key === 'Escape' && onClose();
@@ -213,6 +238,57 @@ export default function RequirementDetail({ requirementId, onClose, onChanged })
                 ))}
               </div>
             )}
+
+            <div className="bp-qa-box">
+              <h3 className="bp-section-title" style={{ marginTop: 0 }}>
+                Questions from Professionals <span className="bp-count">{questions.length}</span>
+              </h3>
+              <p className="bp-muted bp-small" style={{ margin: '2px 0 10px' }}>
+                Replies are added as public additional information so every bidding professional sees the same details.
+              </p>
+              {questions.length === 0 ? (
+                <p className="bp-muted bp-small">No clarifying questions yet.</p>
+              ) : (
+                <div className="bp-qa-list">
+                  {questions.map((item) => (
+                    <div key={item.id} className="bp-qa-item">
+                      <div className="bp-qa-q">
+                        <strong>Q:</strong> {item.question}
+                        <span className="bp-qa-meta">
+                          {item.asked_by_name} (@{item.asked_by_username})
+                        </span>
+                      </div>
+                      {item.answer ? (
+                        <div className="bp-qa-a">
+                          <strong>Your reply:</strong> {item.answer}
+                        </div>
+                      ) : (
+                        <div className="bp-qa-form" style={{ marginTop: '8px' }}>
+                          <textarea
+                            rows={2}
+                            maxLength={2000}
+                            value={answerDrafts[item.id] || ''}
+                            onChange={(e) => setAnswerDrafts((d) => ({ ...d, [item.id]: e.target.value }))}
+                            placeholder="Write your public answer for all bidders..."
+                          />
+                          <div className="bp-qa-foot">
+                            <span />
+                            <button
+                              type="button"
+                              className="rp-btn-gold bp-btn-sm"
+                              disabled={busy === `ans-${item.id}`}
+                              onClick={() => submitAnswer(item.id)}
+                            >
+                              {busy === `ans-${item.id}` ? 'Publishing…' : 'Publish Answer'}
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
 
             <h3 className="bp-section-title">
               Matched professionals <span className="bp-count">{detail.matches.length}</span>
