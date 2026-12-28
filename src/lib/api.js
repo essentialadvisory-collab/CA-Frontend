@@ -313,6 +313,9 @@ export const supportApi = {
 export const disputesApi = {
   create: (payload) => apiRequest('/disputes', { method: 'POST', body: JSON.stringify(payload) }),
   my: () => apiRequest('/disputes/my', { method: 'GET' }),
+  get: (id) => apiRequest(`/disputes/${encodeURIComponent(id)}`, { method: 'GET' }),
+  reply: (id, body) =>
+    apiRequest(`/disputes/${encodeURIComponent(id)}/messages`, { method: 'POST', body: JSON.stringify({ body }) }),
 };
 
 /**
@@ -432,7 +435,31 @@ export const adminApi = {
   },
   aiAnalyze: ({ prompt, focus }) =>
     apiRequest('/admin/ai-analyze', { method: 'POST', body: JSON.stringify({ prompt, focus }) }),
-  getProfilePhotos: () => apiRequest('/admin/profile-photos', { method: 'GET' }),
+  getProfilePhotos: (status) =>
+    apiRequest(`/admin/profile-photos${status ? `?status=${encodeURIComponent(status)}` : ''}`, { method: 'GET' }),
+  myPermissions: () => apiRequest('/admin/me/permissions', { method: 'GET' }),
+  deleteUser: (userId, confirmEmail) =>
+    apiRequest(`/admin/users/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+      body: JSON.stringify({ confirm_email: confirmEmail }),
+    }),
+  getDispute: (id) => apiRequest(`/admin/disputes/${encodeURIComponent(id)}`, { method: 'GET' }),
+  replyDispute: (id, body, status) =>
+    apiRequest(`/admin/disputes/${encodeURIComponent(id)}/messages`, {
+      method: 'POST',
+      body: JSON.stringify({ body, ...(status ? { status } : {}) }),
+    }),
+  getBroadcasts: () => apiRequest('/admin/broadcasts', { method: 'GET' }),
+  sendBroadcast: (payload) => apiRequest('/admin/broadcasts', { method: 'POST', body: JSON.stringify(payload) }),
+  getPromoCodes: () => apiRequest('/admin/promo-codes', { method: 'GET' }),
+  createPromoCode: (payload) => apiRequest('/admin/promo-codes', { method: 'POST', body: JSON.stringify(payload) }),
+  updatePromoCode: (id, payload) =>
+    apiRequest(`/admin/promo-codes/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  getTeam: () => apiRequest('/admin/team', { method: 'GET' }),
+  inviteTeamMember: (payload) => apiRequest('/admin/team', { method: 'POST', body: JSON.stringify(payload) }),
+  updateTeamMember: (id, payload) =>
+    apiRequest(`/admin/team/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(payload) }),
+  removeTeamMember: (id) => apiRequest(`/admin/team/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   moderateProfilePhoto: (userId, payload) =>
     apiRequest(`/admin/profile-photos/${encodeURIComponent(userId)}`, {
       method: 'PATCH',

@@ -2,8 +2,52 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { adminApi } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
+import { canAccess, PATH_PERMISSION } from './adminAccess';
 import '../../styles/Portal.css';
 import './AdminLayout.css';
+
+const NAV_GROUPS = [
+  {
+    heading: 'Operations',
+    items: [
+      { to: '/admin/dashboard', label: 'Overview', icon: 'grid' },
+      { to: '/admin/kyc', label: 'KYC Verification', icon: 'shield', badge: 'kyc' },
+      { to: '/admin/follow-ups', label: 'Follow-ups', icon: 'phone', badge: 'followUps' },
+      { to: '/admin/users', label: 'User Management', icon: 'users' },
+    ],
+  },
+  {
+    heading: 'Marketplace',
+    items: [
+      { to: '/admin/categories', label: 'Service Categories', icon: 'layers' },
+      { to: '/admin/requirements', label: 'Requirements', icon: 'file', badge: 'requirements' },
+      { to: '/admin/profile-strength', label: 'Profile Strength', icon: 'shield' },
+    ],
+  },
+  {
+    heading: 'Revenue & Growth',
+    items: [
+      { to: '/admin/revenue', label: 'Revenue', icon: 'rupee' },
+      { to: '/admin/promo-codes', label: 'Promo Codes', icon: 'tag' },
+      { to: '/admin/broadcast', label: 'Broadcast Message', icon: 'megaphone' },
+    ],
+  },
+  {
+    heading: 'Support',
+    items: [
+      { to: '/admin/support', label: 'Support Tickets', icon: 'support', badge: 'support' },
+      { to: '/admin/disputes', label: 'Disputes', icon: 'alert', badge: 'disputes' },
+    ],
+  },
+  {
+    heading: 'Admin',
+    items: [
+      { to: '/admin/team', label: 'Team & Roles', icon: 'users' },
+      { to: '/admin/settings', label: 'Settings', icon: 'gear' },
+      { to: '/admin/ai-analyst', label: 'AI Data Analyst', icon: 'grid' },
+    ],
+  },
+];
 
 const PAGE_LABELS = {
   '/admin/dashboard': 'Dashboard Overview',
@@ -12,6 +56,12 @@ const PAGE_LABELS = {
   '/admin/categories': 'Service Categories',
   '/admin/requirements': 'Requirements Oversight',
   '/admin/follow-ups': 'Business Follow-ups',
+  '/admin/disputes': 'Disputes',
+  '/admin/revenue': 'Revenue',
+  '/admin/promo-codes': 'Promo Codes',
+  '/admin/broadcast': 'Broadcast Message',
+  '/admin/team': 'Team & Roles',
+  '/admin/settings': 'Platform Settings',
   '/admin/profile-strength': 'Profile Strength Control',
   '/admin/ai-analyst': 'AI Data Analyst & Operations',
   '/admin/support': 'Support Tickets',
@@ -68,6 +118,40 @@ function SidebarIcon({ name }) {
           />
         </svg>
       );
+    case 'rupee':
+      return (
+        <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
+          <path d="M6 4H14M6 7.5H14M6 4C9.5 4 11 5.6 11 7.5C11 9.4 9.5 11 6 11L12.5 16.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+    case 'tag':
+      return (
+        <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
+          <path d="M3.5 10.2V4.5C3.5 3.95 3.95 3.5 4.5 3.5H10.2L16.5 9.8L9.8 16.5L3.5 10.2Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+          <circle cx="7.2" cy="7.2" r="1.2" fill="currentColor" />
+        </svg>
+      );
+    case 'megaphone':
+      return (
+        <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
+          <path d="M3.5 8V12H6L12.5 15.5V4.5L6 8H3.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M15 8C15.8 8.6 15.8 11.4 15 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
+    case 'alert':
+      return (
+        <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
+          <path d="M10 3L17.5 16H2.5L10 3Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+          <path d="M10 8V11.5M10 13.8V14" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        </svg>
+      );
+    case 'gear':
+      return (
+        <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
+          <circle cx="10" cy="10" r="2.6" stroke="currentColor" strokeWidth="1.6" />
+          <path d="M10 2.8V5M10 15V17.2M2.8 10H5M15 10H17.2M4.9 4.9L6.5 6.5M13.5 13.5L15.1 15.1M4.9 15.1L6.5 13.5M13.5 6.5L15.1 4.9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        </svg>
+      );
     case 'support':
       return (
         <svg className="adm-nav-icon" viewBox="0 0 20 20" fill="none">
@@ -92,9 +176,10 @@ export default function AdminLayout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [counts, setCounts] = useState({ pending_kyc: 0, open_requirements: 0, support: 0 });
+  const [counts, setCounts] = useState({ pending_kyc: 0, open_requirements: 0, support: 0, disputes: 0 });
   const [followUps, setFollowUps] = useState(0);
   const [bannerHidden, setBannerHidden] = useState(false);
+  const canFollowUps = canAccess(user, 'requirements');
 
   useEffect(() => {
     let active = true;
@@ -106,20 +191,38 @@ export default function AdminLayout({ children }) {
             pending_kyc: res.stats.pending_kyc ?? 0,
             open_requirements: res.stats.open_requirements ?? 0,
             support: res.stats.unread_support_tickets ?? 0,
+            disputes: res.stats.open_disputes ?? 0,
           });
         }
       })
       .catch(() => {});
-    adminApi
-      .getEscalations()
-      .then((res) => {
-        if (active) setFollowUps(Number(res?.count) || 0);
-      })
-      .catch(() => {});
+    if (canFollowUps) {
+      adminApi
+        .getEscalations()
+        .then((res) => {
+          if (active) setFollowUps(Number(res?.count) || 0);
+        })
+        .catch(() => {});
+    }
     return () => {
       active = false;
     };
+  }, [location.pathname, canFollowUps]);
+
+  const badges = {
+    kyc: counts.pending_kyc,
+    followUps,
+    requirements: counts.open_requirements,
+    support: counts.support,
+    disputes: counts.disputes,
+  };
+  // Keep the current page's link visible when the sidebar list is longer than the screen.
+  useEffect(() => {
+    document.querySelector('.adm-nav-link.is-active')?.scrollIntoView({ block: 'nearest' });
   }, [location.pathname]);
+
+  const pagePermission = PATH_PERMISSION[location.pathname];
+  const allowed = canAccess(user, pagePermission);
 
   const handleLogout = () => {
     logout();
@@ -156,136 +259,34 @@ export default function AdminLayout({ children }) {
             </div>
           </Link>
 
-          <div className="adm-nav-group">
-            <p className="adm-nav-heading">Operations</p>
-            <nav className="adm-nav-list" aria-label="Admin operations">
-              <NavLink
-                to="/admin/dashboard"
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
-              >
-                <span className="adm-nav-left">
-                  <SidebarIcon name="grid" />
-                  <span>Overview</span>
-                </span>
-              </NavLink>
-
-              <NavLink
-                to="/admin/kyc"
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
-              >
-                <span className="adm-nav-left">
-                  <SidebarIcon name="shield" />
-                  <span>KYC Verification</span>
-                </span>
-                {counts.pending_kyc > 0 && (
-                  <span className="adm-nav-badge">{counts.pending_kyc}</span>
-                )}
-              </NavLink>
-
-              <NavLink
-                to="/admin/follow-ups"
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
-              >
-                <span className="adm-nav-left">
-                  <SidebarIcon name="phone" />
-                  <span>Follow-ups</span>
-                </span>
-                {followUps > 0 && <span className="adm-nav-badge">{followUps}</span>}
-              </NavLink>
-
-              <NavLink
-                to="/admin/users"
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
-              >
-                <span className="adm-nav-left">
-                  <SidebarIcon name="users" />
-                  <span>User Management</span>
-                </span>
-              </NavLink>
-            </nav>
-          </div>
-
-          <div className="adm-nav-group">
-            <p className="adm-nav-heading">Marketplace</p>
-            <nav className="adm-nav-list" aria-label="Marketplace management">
-              <NavLink
-                to="/admin/categories"
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
-              >
-                <span className="adm-nav-left">
-                  <SidebarIcon name="layers" />
-                  <span>Service Categories</span>
-                </span>
-              </NavLink>
-
-              <NavLink
-                to="/admin/requirements"
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
-              >
-                <span className="adm-nav-left">
-                  <SidebarIcon name="file" />
-                  <span>Requirements</span>
-                </span>
-                {counts.open_requirements > 0 && (
-                  <span className="adm-nav-badge">{counts.open_requirements}</span>
-                )}
-              </NavLink>
-
-              <NavLink
-                to="/admin/profile-strength"
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
-              >
-                <span className="adm-nav-left">
-                  <SidebarIcon name="shield" />
-                  <span>Profile Strength</span>
-                </span>
-              </NavLink>
-            </nav>
-          </div>
-
-          <div className="adm-nav-group">
-            <p className="adm-nav-heading">Support</p>
-            <nav className="adm-nav-list" aria-label="Support">
-              <NavLink
-                to="/admin/support"
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
-              >
-                <span className="adm-nav-left">
-                  <SidebarIcon name="support" />
-                  <span>Support Tickets</span>
-                </span>
-                {counts.support > 0 && (
-                  <span className="adm-nav-badge" aria-label={`${counts.support} tickets need a reply`}>
-                    {counts.support}
-                  </span>
-                )}
-              </NavLink>
-            </nav>
-          </div>
-
-          <div className="adm-nav-group">
-            <p className="adm-nav-heading">Intelligence</p>
-            <nav className="adm-nav-list" aria-label="AI operations">
-              <NavLink
-                to="/admin/ai-analyst"
-                onClick={() => setSidebarOpen(false)}
-                className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
-              >
-                <span className="adm-nav-left">
-                  <SidebarIcon name="grid" />
-                  <span>AI Data Analyst</span>
-                </span>
-              </NavLink>
-            </nav>
-          </div>
+          {NAV_GROUPS.map((group) => {
+            const items = group.items.filter((it) => canAccess(user, PATH_PERMISSION[it.to]));
+            if (items.length === 0) return null;
+            return (
+              <div className="adm-nav-group" key={group.heading}>
+                <p className="adm-nav-heading">{group.heading}</p>
+                <nav className="adm-nav-list" aria-label={group.heading}>
+                  {items.map((it) => {
+                    const badge = it.badge ? badges[it.badge] : 0;
+                    return (
+                      <NavLink
+                        key={it.to}
+                        to={it.to}
+                        onClick={() => setSidebarOpen(false)}
+                        className={({ isActive }) => `adm-nav-link ${isActive ? 'is-active' : ''}`}
+                      >
+                        <span className="adm-nav-left">
+                          <SidebarIcon name={it.icon} />
+                          <span>{it.label}</span>
+                        </span>
+                        {badge > 0 && <span className="adm-nav-badge">{badge}</span>}
+                      </NavLink>
+                    );
+                  })}
+                </nav>
+              </div>
+            );
+          })}
         </div>
 
         <div className="adm-sidebar-bottom">
@@ -323,7 +324,7 @@ export default function AdminLayout({ children }) {
         </header>
 
         <main className="adm-content">
-          {followUps > 0 && !bannerHidden && location.pathname !== '/admin/follow-ups' && (
+          {canFollowUps && followUps > 0 && !bannerHidden && location.pathname !== '/admin/follow-ups' && (
             <div className="adm-followup-banner" role="alert">
               <span>
                 <strong>{followUps}</strong> business{followUps === 1 ? '' : 'es'} need a follow-up call.
@@ -338,7 +339,17 @@ export default function AdminLayout({ children }) {
               </span>
             </div>
           )}
-          {children}
+          {allowed ? (
+            children
+          ) : (
+            <div className="rp-card-box adm-no-access" role="alert">
+              <h2>You don&apos;t have access to this area</h2>
+              <p>Your admin role doesn&apos;t include it. Ask the super admin to add it in Team &amp; Roles.</p>
+              <Link to="/admin/dashboard" className="rp-btn-navy">
+                Back to overview
+              </Link>
+            </div>
+          )}
         </main>
       </div>
     </div>

@@ -19,6 +19,9 @@ export default function AdminUsersPage() {
   const [updatingId, setUpdatingId] = useState(null);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [deleting, setDeleting] = useState(null); // user being deleted
+  const [confirmEmail, setConfirmEmail] = useState('');
+  const [deleteError, setDeleteError] = useState('');
 
   const loadUsers = useCallback(async (role, q) => {
     setLoading(true);
@@ -55,12 +58,30 @@ export default function AdminUsersPage() {
     }
   };
 
+  const confirmDelete = async (e) => {
+    e.preventDefault();
+    if (!deleting) return;
+    setUpdatingId(deleting.id);
+    setDeleteError('');
+    try {
+      const res = await adminApi.deleteUser(deleting.id, confirmEmail.trim());
+      setUsers((prev) => prev.filter((u) => u.id !== deleting.id));
+      setSuccessMsg(res.message);
+      setErrorMsg('');
+      setDeleting(null);
+    } catch (err) {
+      setDeleteError(err instanceof ApiClientError ? err.message : 'Could not delete this account.');
+    } finally {
+      setUpdatingId(null);
+    }
+  };
+
   return (
     <AdminLayout>
       <div className="rp-page-head">
         <div>
           <h1>User Management</h1>
-          <p>Search registered accounts and activate or suspend platform access.</p>
+          <p>Search registered accounts, suspend access, or delete an account so the person can sign up again.</p>
         </div>
         <input
           type="search"
@@ -160,12 +181,61 @@ export default function AdminUsersPage() {
                       >
                         {isSelf ? 'Current Admin' : u.is_active ? 'Suspend' : 'Activate'}
                       </button>
+                      {!isSelf && u.role !== 'admin' && (
+                        <button
+                          type="button"
+                          className="rp-btn-outline adm-danger"
+                          style={{ marginLeft: 6 }}
+                          disabled={updatingId === u.id}
+                          onClick={() => {
+                            setDeleteError('');
+                            setConfirmEmail('');
+                            setDeleting(u);
+                          }}
+                        >
+                          Delete
+                        </button>
+                      )}
                     </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {deleting && (
+        <div className="rp-modal-backdrop" role="dialog" aria-modal="true" aria-label="Delete account">
+          <form className="rp-modal-card adm-form" style={{ maxWidth: 480 }} onSubmit={confirmDelete}>
+            <h2 style={{ marginTop: 0 }}>Delete {deleting.full_name}&apos;s account?</h2>
+            <p>
+              This permanently removes their login and personal details. They can sign up again with the same email and mobile
+              number. If they have past projects or payments, those stay on record for the other party without their personal
+              details.
+            </p>
+            {deleteError && (
+              <div className="rp-alert rp-alert-error" role="alert">
+                <span>{deleteError}</span>
+              </div>
+            )}
+            <label>
+              Type <strong>{deleting.email}</strong> to confirm
+              <input value={confirmEmail} onChange={(e) => setConfirmEmail(e.target.value)} autoComplete="off" aria-label="Confirm email" />
+            </label>
+            <div className="adm-modal-actions">
+              <button type="button" className="rp-btn-outline" onClick={() => setDeleting(null)}>
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="rp-btn-navy adm-danger-solid"
+                disabled={updatingId === deleting.id || confirmEmail.trim().toLowerCase() !== String(deleting.email).toLowerCase()}
+              >
+                {updatingId === deleting.id ? 'Deleting…' : 'Delete permanently'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </AdminLayout>

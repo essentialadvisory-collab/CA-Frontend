@@ -2018,3 +2018,100 @@ button.bp-link {
     padding: 14px 16px;
   }
 }
+
+/* ---- My disputes (business + professional portals) ---- */
+.md-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.md-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--bp-line);
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.md-row:hover {
+  border-color: var(--bp-gold);
+}
+.md-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.md-dialog {
+  width: min(620px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.md-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.md-head h2 {
+  margin: 0 0 2px;
+}
+.md-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bp-bg);
+  max-height: 340px;
+  overflow-y: auto;
+}
+.md-msg {
+  max-width: 85%;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--bp-line);
+}
+.md-msg.is-team {
+  background: var(--bp-navy);
+  border-color: var(--bp-navy);
+  color: #fff;
+}
+.md-msg.is-me {
+  align-self: flex-end;
+  background: var(--bp-gold-soft);
+  border-color: #f0d9a4;
+}
+.md-msg p {
+  margin: 4px 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  font-size: 0.9rem;
+}
+.md-who {
+  font-size: 0.74rem;
+  opacity: 0.75;
+}
+.md-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  font: inherit;
+  resize: vertical;
+}
+.bp-pill-amber {
+  background: #fef3c7;
+  color: #92400e;
+}

@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { adminApi, ApiClientError } from '../../lib/api';
 import AdminLayout from './AdminLayout';
+import AdminAlertsModal from './AdminAlertsModal';
 
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState(null);
   const [catBreakdown, setCatBreakdown] = useState([]);
   const [activities, setActivities] = useState([]);
   const [showCatModal, setShowCatModal] = useState(false);
+  const [showAlerts, setShowAlerts] = useState(false);
+  const closeAlerts = useCallback(() => setShowAlerts(false), []);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -76,26 +79,26 @@ export default function AdminDashboardPage() {
                 </p>
               </button>
 
-              <div className="rp-card-box">
+              <Link to="/admin/revenue" className="rp-card-box rp-card-btn">
                 <span className="rp-badge badge-gold">Total Revenue</span>
                 <h2 style={{ fontSize: '2rem', margin: '10px 0 4px' }}>
                   ₹{Number(stats.total_revenue || 0).toLocaleString('en-IN')}
                 </h2>
                 <p style={{ margin: 0, color: '#64748b', fontSize: '0.86rem' }}>
-                  Subscriptions &amp; platform fees
+                  Subscriptions &amp; platform fees · Click for details →
                 </p>
-              </div>
+              </Link>
 
-              <div className="rp-card-box">
+              <button type="button" className="rp-card-box rp-card-btn" onClick={() => setShowAlerts(true)}>
                 <span className="rp-badge badge-amber">Alerts</span>
                 <h2 style={{ fontSize: '2rem', margin: '10px 0 4px' }}>
                   {(stats.no_response_alerts || 0) + (stats.open_disputes || 0) + (stats.pending_photos || 0)}
                 </h2>
                 <p style={{ margin: 0, color: '#64748b', fontSize: '0.86rem' }}>
                   {stats.no_response_alerts || 0} No-Response • {stats.pending_photos || 0} Photos •{' '}
-                  {stats.open_disputes || 0} Disputes
+                  {stats.open_disputes || 0} Disputes · Click to review →
                 </p>
-              </div>
+              </button>
             </div>
 
             <div className="rp-card-box">
@@ -130,6 +133,8 @@ export default function AdminDashboardPage() {
           </>
         )
       )}
+
+      {showAlerts && <AdminAlertsModal stats={stats} onClose={closeAlerts} />}
 
       {showCatModal && (
         <div className="rp-modal-backdrop" role="dialog" aria-modal="true">

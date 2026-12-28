@@ -51,6 +51,12 @@ const AdminRequirementsPage = lazy(() => import('./pages/admin/AdminRequirements
 const AdminProfileStrengthPage = lazy(() => import('./pages/admin/AdminProfileStrengthPage'));
 const AdminAiAnalystPage = lazy(() => import('./pages/admin/AdminAiAnalystPage'));
 const AdminFollowUpsPage = lazy(() => import('./pages/admin/AdminFollowUpsPage'));
+const AdminRevenuePage = lazy(() => import('./pages/admin/AdminRevenuePage'));
+const AdminPromoCodesPage = lazy(() => import('./pages/admin/AdminPromoCodesPage'));
+const AdminBroadcastPage = lazy(() => import('./pages/admin/AdminBroadcastPage'));
+const AdminDisputesPage = lazy(() => import('./pages/admin/AdminDisputesPage'));
+const AdminTeamPage = lazy(() => import('./pages/admin/AdminTeamPage'));
+const AdminSettingsPage = lazy(() => import('./pages/admin/AdminSettingsPage'));
 
 function MainLayout() {
   return (
@@ -257,6 +263,54 @@ function App() {
           element={
             <ProtectedRoute allowedRoles={['admin']} redirectTo="/login/admin">
               <AdminRequirementsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/revenue"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} redirectTo="/login/admin">
+              <AdminRevenuePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/promo-codes"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} redirectTo="/login/admin">
+              <AdminPromoCodesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/broadcast"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} redirectTo="/login/admin">
+              <AdminBroadcastPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/disputes"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} redirectTo="/login/admin">
+              <AdminDisputesPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/team"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} redirectTo="/login/admin">
+              <AdminTeamPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/settings"
+          element={
+            <ProtectedRoute allowedRoles={['admin']} redirectTo="/login/admin">
+              <AdminSettingsPage />
             </ProtectedRoute>
           }
         />

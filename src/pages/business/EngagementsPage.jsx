@@ -4,6 +4,7 @@ import { assignmentsApi, disputesApi } from '../../lib/api';
 import BusinessLayout from './BusinessLayout';
 import { errorText, formatDate, formatINR, useBusinessData } from './businessData';
 import { Avatar, EmptyState, StatusPill } from './portalUi';
+import MyDisputes from '../portal/MyDisputes';
 
 const STAGES = ['active', 'delivered', 'completed'];
 
@@ -25,6 +26,7 @@ function StageTrack({ status }) {
 export default function EngagementsPage() {
   const { assignments, loading, error, reload } = useBusinessData({ requirements: false, proposals: false });
   const [busy, setBusy] = useState('');
+  const [disputeKey, setDisputeKey] = useState(0);
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [dialog, setDialog] = useState(null); // { type: 'review' | 'dispute', assignment }
@@ -107,7 +109,8 @@ export default function EngagementsPage() {
           subject: form.subject.trim(),
           description: form.description.trim(),
         });
-        flash('Your dispute is raised. The RightPro team will contact you shortly.');
+        flash('Your dispute is raised. The RightPro team will reply under "My disputes" below, in your alerts and by email.');
+        setDisputeKey((k) => k + 1);
       }
       setDialog(null);
       await reload();
@@ -285,6 +288,7 @@ export default function EngagementsPage() {
           </form>
         </div>
       )}
+      <MyDisputes refreshKey={disputeKey} />
     </BusinessLayout>
   );
 }

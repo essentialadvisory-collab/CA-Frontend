@@ -5,6 +5,7 @@ import { EmptyState, StatusPill } from '../business/portalUi';
 import ProfessionalLayout from './ProfessionalLayout';
 import { ACTIVE_PROJECT, errorText, formatDate, formatINR, invalidate, useProData } from './proData';
 import { ProjectStages } from './proUi';
+import MyDisputes from '../portal/MyDisputes';
 
 const TABS = [
   ['active', 'In progress'],
@@ -23,6 +24,7 @@ export default function ActiveProjectsPage() {
   const { assignments, loading, error, reload } = useProData(['assignments']);
   const [tab, setTab] = useState('active');
   const [busy, setBusy] = useState('');
+  const [disputeKey, setDisputeKey] = useState(0);
   const [notice, setNotice] = useState('');
   const [actionError, setActionError] = useState('');
   const [dialog, setDialog] = useState(null);
@@ -85,7 +87,8 @@ export default function ActiveProjectsPage() {
           subject: form.subject.trim(),
           description: form.description.trim(),
         });
-        setNotice('Your issue has been raised. Our team will get back to you.');
+        setNotice('Your issue has been raised. The RightPro team will reply under "My disputes" below, in your alerts and by email.');
+        setDisputeKey((k) => k + 1);
       }
       setDialog(null);
       await refresh();
@@ -304,6 +307,7 @@ export default function ActiveProjectsPage() {
           </form>
         </div>
       )}
+      <MyDisputes refreshKey={disputeKey} />
     </ProfessionalLayout>
   );
 }
