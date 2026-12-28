@@ -5,27 +5,13 @@ import { aiApi } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import './AiChatbot.css';
 
-const QUICK_PROMPTS = {
-  guest: [
-    'Find a CA for GST notice',
-    'How do I register as a Professional?',
-    'What services does RightPro cover?',
-  ],
-  business: [
-    'Help me post a GST requirement',
-    'How does professional matching work?',
-    'What documents can I attach?',
-  ],
-  professional: [
-    'How do I complete KYC verification?',
-    'When do matched leads unlock?',
-    'Tips to improve my match score',
-  ],
-  admin: [
-    'How do I approve pending KYC?',
-    'How does manual matching work?',
-  ],
-};
+// The model is asked for plain text; strip any stray markdown so replies read cleanly.
+function cleanReply(text) {
+  return text
+    .replace(/\*\*|__|`/g, '')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\n{3,}/g, '\n\n');
+}
 
 function MicIcon({ size = 18 }) {
   return (
@@ -64,7 +50,7 @@ export default function AiChatbot() {
     {
       role: 'assistant',
       content:
-        'Hi! I am RightPro AI. Ask me about posting a requirement, finding a CA/CS/Legal expert, or completing Professional KYC.',
+        'Hi! I am RightPro AI. Tell me what your business needs, or ask me anything about how RightPro works.',
     },
   ]);
 
@@ -157,8 +143,6 @@ export default function AiChatbot() {
     return null;
   }
 
-  const prompts = QUICK_PROMPTS[userRole] || QUICK_PROMPTS.guest;
-
   return (
     <>
       {open && (
@@ -182,7 +166,7 @@ export default function AiChatbot() {
             {messages.map((msg, idx) => (
               <div key={idx} className={`rp-ai-msg ${msg.role}`}>
                 <div className="rp-ai-msg-text">
-                  {msg.content || (msg.streaming ? 'Thinking...' : '')}
+                  {msg.content ? cleanReply(msg.content) : msg.streaming ? 'Thinking...' : ''}
                   {msg.streaming && msg.content && <span className="rp-ai-cursor" aria-hidden="true" />}
                 </div>
                 {msg.suggestedAction?.path && (
@@ -198,19 +182,6 @@ export default function AiChatbot() {
                   </button>
                 )}
               </div>
-            ))}
-          </div>
-
-          <div className="rp-ai-prompts">
-            {prompts.map((p) => (
-              <button
-                key={p}
-                type="button"
-                className="rp-ai-prompt-chip"
-                onClick={() => sendMessage(p)}
-              >
-                {p}
-              </button>
             ))}
           </div>
 
