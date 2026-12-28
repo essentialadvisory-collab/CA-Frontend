@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { authApi, notificationsApi } from '../../lib/api';
+import { notificationsApi } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { Avatar, NavIcon } from '../business/portalUi';
 import '../../styles/Portal.css';
 import '../business/BusinessPortal.css';
+import VerifyEmailDialog from './VerifyEmailDialog';
+import { markVerifyPromptSeen, shouldShowVerifyPrompt, useEmailVerification } from './emailVerification';
 import './PortalShell.css';
 
 const PIN_KEY = 'rightpro_sidebar_pinned';
@@ -258,7 +260,8 @@ export default function PortalShell({
   const navigate = useNavigate();
   const location = useLocation();
   const [switching, setSwitching] = useState(false);
-  const [verifyMsg, setVerifyMsg] = useState('');
+  const verify = useEmailVerification();
+  const [verifyPromptOpen, setVerifyPromptOpen] = useState(() => shouldShowVerifyPrompt(user));
   const [unread, setUnread] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   const [pinned, setPinned] = useState(readPinned);
@@ -305,14 +308,11 @@ export default function PortalShell({
     }
   };
 
-  const handleSendVerify = async () => {
-    try {
-      const res = await authApi.sendVerification();
-      setVerifyMsg(res.demoVerifyUrl ? `${res.message} Link: ${res.demoVerifyUrl}` : res.message);
-    } catch {
-      setVerifyMsg('Could not send the verification email right now.');
-    }
-  };
+  // The verify-email pop-up shows once per session: remember it as soon as it's shown.
+  const showVerifyPrompt = verifyPromptOpen && verify.needsVerify;
+  useEffect(() => {
+    if (showVerifyPrompt) markVerifyPromptSeen(user);
+  }, [showVerifyPrompt, user]);
 
   const title = titles[location.pathname] || fallbackTitle;
 
@@ -447,6 +447,8 @@ export default function PortalShell({
 
       {menuOpen && <button type="button" className="bp-overlay" aria-label="Close menu" onClick={closeMenu} />}
 
+      <VerifyEmailDialog open={showVerifyPrompt} onClose={() => setVerifyPromptOpen(false)} verify={verify} />
+
       <div className="bp-main ps-main">
         <header className="bp-topbar ps-topbar">
           <button type="button" className="bp-menu-btn" aria-label="Open menu" onClick={() => setMenuOpen(true)}>
@@ -500,14 +502,24 @@ export default function PortalShell({
         </header>
 
         <main className="bp-content ps-content">
-          {user && !user.email_verified && (
+          {verify.needsVerify && (
             <div className="bp-banner">
               <span>
                 <strong>Verify your email</strong> ({user.email}) to get alerts and earn +5 trust points.
-                {verifyMsg && <em>{verifyMsg}</em>}
+                {verify.message && <em role="status">{verify.message}</em>}
+                {verify.demoUrl && (
+                  <em>
+                    <a href={verify.demoUrl}>Open verification link</a>
+                  </em>
+                )}
               </span>
-              <button type="button" className="rp-btn-navy" onClick={handleSendVerify}>
-                Send verification email
+              <button
+                type="button"
+                className="rp-btn-navy"
+                onClick={verify.send}
+                disabled={verify.state === 'sending'}
+              >
+                {verify.state === 'sending' ? 'Sending…' : verify.state === 'sent' ? 'Resend link' : 'Send verification email'}
               </button>
             </div>
           )}

@@ -25,7 +25,7 @@ export default function AuthCallback() {
 
     async function runExchange() {
       if (!isSupabaseConfigured || !supabase) {
-        throw new Error('Google Sign-In is not configured on the frontend yet.');
+        throw new Error('Social sign-in is not configured on the frontend yet.');
       }
 
       const oauthError = searchParams.get('error_description') || searchParams.get('error');
@@ -45,7 +45,7 @@ export default function AuthCallback() {
       }
 
       if (error || !data?.session?.access_token) {
-        throw new Error('Could not retrieve your Google session. Please try signing in again.');
+        throw new Error('Could not retrieve your sign-in session. Please try signing in again.');
       }
 
       const res = await googleLogin({
@@ -77,7 +77,7 @@ export default function AuthCallback() {
           if (err instanceof ApiClientError) {
             setErrorMsg(err.message);
           } else {
-            setErrorMsg(err?.message || 'Failed to complete Google Sign-In. Please try again.');
+            setErrorMsg(err?.message || 'Failed to complete sign-in. Please try again.');
           }
         }
       });
@@ -95,11 +95,11 @@ export default function AuthCallback() {
             <span className="auth-badge">
               {expectedRole === 'professional' ? 'PROFESSIONAL PORTAL' : 'BUSINESS PORTAL'}
             </span>
-            <h1>{errorMsg ? 'Sign-In Failed' : 'Completing Google Sign-In...'}</h1>
+            <h1>{errorMsg ? 'Sign-In Failed' : 'Completing sign-in...'}</h1>
             <p>
               {errorMsg
                 ? 'We could not complete your authentication.'
-                : 'Verifying your Google account with RightPro.'}
+                : 'Verifying your account with RightPro.'}
             </p>
           </div>
 

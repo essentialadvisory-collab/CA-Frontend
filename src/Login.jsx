@@ -45,6 +45,22 @@ function GoogleIcon() {
   );
 }
 
+function LinkedInIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <rect width="24" height="24" rx="4" fill="#0A66C2" />
+      <path fill="#fff" d="M7.1 9.4h2.6V18H7.1zM8.4 5.3a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3zM11.3 9.4h2.5v1.2h.04c.35-.66 1.2-1.36 2.47-1.36 2.64 0 3.13 1.74 3.13 4V18h-2.6v-4.2c0-1-.02-2.29-1.4-2.29-1.4 0-1.6 1.09-1.6 2.22V18h-2.6z" />
+    </svg>
+  );
+}
+
+// LinkedIn sign-in appears once the LinkedIn (OIDC) provider is enabled in Supabase.
+const LINKEDIN_ENABLED = import.meta.env.VITE_ENABLE_LINKEDIN === 'true';
+const OAUTH_PROVIDERS = {
+  google: { id: 'google', name: 'Google' },
+  linkedin: { id: 'linkedin_oidc', name: 'LinkedIn' },
+};
+
 // Only same-site paths are allowed as a post-login destination.
 function getSafeNext(searchParams) {
   const next = searchParams.get('next') || '';
@@ -72,7 +88,8 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
+  const [oauthLoading, setOauthLoading] = useState(''); // '' | 'google' | 'linkedin'
+  const googleLoading = Boolean(oauthLoading);
   const [pinLoading, setPinLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -124,28 +141,29 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
     });
   };
 
-  const handleGoogleSignIn = async () => {
+  const handleOAuthSignIn = async (key) => {
+    const provider = OAUTH_PROVIDERS[key];
     if (!isSupabaseConfigured || !supabase) {
-      setErrorMsg('Google Sign-In is not configured.');
+      setErrorMsg(`${provider.name} Sign-In is not configured.`);
       return;
     }
     setErrorMsg('');
-    setGoogleLoading(true);
+    setOauthLoading(key);
     localStorage.setItem('rightpro_oauth_role', config.role);
     if (nextPath) localStorage.setItem('rightpro_oauth_next', nextPath);
     else localStorage.removeItem('rightpro_oauth_next');
     try {
       const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
+        provider: provider.id,
         options: { redirectTo: `${window.location.origin}/auth/callback` },
       });
       if (error) {
         setErrorMsg(error.message);
-        setGoogleLoading(false);
+        setOauthLoading('');
       }
     } catch {
-      setErrorMsg('Unable to start Google Sign-In. Please try again.');
-      setGoogleLoading(false);
+      setErrorMsg(`Unable to start ${provider.name} Sign-In. Please try again.`);
+      setOauthLoading('');
     }
   };
 
@@ -255,10 +273,21 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
             </div>
           )}
 
-          <button type="button" className="auth-google-btn" onClick={handleGoogleSignIn} disabled={googleLoading || submitting}>
+          <button type="button" className="auth-google-btn" onClick={() => handleOAuthSignIn('google')} disabled={googleLoading || submitting}>
             <GoogleIcon />
-            <span>{googleLoading ? 'Redirecting to Google...' : 'Continue with Google'}</span>
+            <span>{oauthLoading === 'google' ? 'Redirecting to Google...' : 'Continue with Google'}</span>
           </button>
+          {LINKEDIN_ENABLED && (
+            <button
+              type="button"
+              className="auth-google-btn auth-linkedin-btn"
+              onClick={() => handleOAuthSignIn('linkedin')}
+              disabled={googleLoading || submitting}
+            >
+              <LinkedInIcon />
+              <span>{oauthLoading === 'linkedin' ? 'Redirecting to LinkedIn...' : 'Continue with LinkedIn'}</span>
+            </button>
+          )}
 
           <div className="auth-or-divider" aria-hidden="true">
             <span>or continue with email</span>

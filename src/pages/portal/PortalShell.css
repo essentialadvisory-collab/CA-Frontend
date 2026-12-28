@@ -579,3 +579,33 @@
     transition: none;
   }
 }
+
+/* ---------- Verify-email pop-up (layout from .gst-dialog) ---------- */
+.ve-dialog {
+  text-align: center;
+}
+.ve-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 4px auto 12px;
+  border-radius: 18px;
+  background: var(--bp-gold-soft);
+  color: var(--bp-gold);
+  font-size: 1.6rem;
+}
+.ve-icon.is-sent {
+  background: #e8f7ee;
+  color: #15803d;
+}
+.ve-dialog p {
+  overflow-wrap: anywhere;
+}
+.ve-dialog .ve-error {
+  color: #b42318;
+  font-size: 0.9rem;
+}
+.ve-dialog .gst-dialog-actions {
+  justify-content: center;
+}
