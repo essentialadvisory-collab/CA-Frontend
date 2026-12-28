@@ -61,6 +61,17 @@ export default function BusinessLayout({ children }) {
       }}
       loginPath="/login/business"
       badges={{ support: supportUnread }}
+      userSub="Business account"
+      topbarStats={[
+        { label: 'Rating', value: `★ ${rating}`, icon: 'star', to: '/business/profile', hint: 'Your rating from professionals' },
+        {
+          label: 'Trust score',
+          value: `${user?.trust_score?.total ?? 0}/${user?.trust_score?.max ?? 60}`,
+          icon: 'shield',
+          to: '/business/profile',
+          hint: 'Complete your profile to raise your trust score',
+        },
+      ]}
     >
       {children}
     </PortalShell>

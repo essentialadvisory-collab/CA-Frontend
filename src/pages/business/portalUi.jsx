@@ -143,6 +143,33 @@ const ICONS = {
       <circle cx="12" cy="10" r="2.3" {...STROKE} />
     </>
   ),
+  lock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="10" rx="2" {...STROKE} />
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" {...STROKE} />
+    </>
+  ),
+  unlock: (
+    <>
+      <rect x="5" y="10.5" width="14" height="10" rx="2" {...STROKE} />
+      <path d="M8 10.5V8a4 4 0 0 1 7.7-1.5" {...STROKE} />
+    </>
+  ),
+  chevron: <path d="M7 10l5 5 5-5" {...STROKE} />,
+  shield: (
+    <>
+      <path d="M12 3.5l7 2.8v5.2c0 4.3-3 8-7 9-4-1-7-4.7-7-9V6.3z" {...STROKE} />
+      <path d="M9 12.2l2.1 2.1 3.9-4.1" {...STROKE} />
+    </>
+  ),
+  headset: (
+    <>
+      <path d="M4.5 13v-1.5a7.5 7.5 0 0 1 15 0V13" {...STROKE} />
+      <rect x="3.5" y="12.5" width="4" height="6" rx="1.6" {...STROKE} />
+      <rect x="16.5" y="12.5" width="4" height="6" rx="1.6" {...STROKE} />
+      <path d="M18.5 18.5c0 1.4-1.8 2.3-4.5 2.3" {...STROKE} />
+    </>
+  ),
 };
 
 export function NavIcon({ name, size = 20 }) {

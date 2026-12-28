@@ -103,6 +103,10 @@ export default function ProfessionalLayout({ children }) {
       userSub={profile?.qualification || 'Service provider'}
       sidebarPromo={promo}
       topbarExtra={upgrade}
+      topbarStats={[
+        { label: 'Rating', value: `★ ${rating}`, icon: 'star', to: '/professional/reviews', hint: 'Your rating from clients' },
+        { label: 'Plan', value: premium ? 'Premium' : 'Free', icon: 'crown', to: '/membership', hint: 'Membership & Billing' },
+      ]}
       badges={badges}
       switchTo={{
         mode: 'business',
