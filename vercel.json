@@ -1,7 +1,16 @@
 {
-  "cleanUrls": true,
   "trailingSlash": false,
-  "rewrites": [{ "source": "/(.*)", "destination": "/app.html" }],
+  "rewrites": [
+    { "source": "/post-requirement", "destination": "/post-requirement.html" },
+    { "source": "/join-professional", "destination": "/join-professional.html" },
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/login/business", "destination": "/login/business.html" },
+    { "source": "/login/professional", "destination": "/login/professional.html" },
+    { "source": "/terms-and-conditions", "destination": "/terms-and-conditions.html" },
+    { "source": "/privacy-policy", "destination": "/privacy-policy.html" },
+    { "source": "/user-agreement", "destination": "/user-agreement.html" },
+    { "source": "/(.*)", "destination": "/app.html" }
+  ],
   "headers": [
     {
       "source": "/app.html",
