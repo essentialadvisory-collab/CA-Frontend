@@ -103,3 +103,16 @@ export const FAQS = [
     a: 'RightPro is a platform of Business Advisory Solutions Private Limited, India.',
   },
 ];
+
+// Official RightPro profiles: shown in the footer and published as `sameAs` in structured data.
+export const SOCIAL_LINKS = [
+  { id: 'linkedin', label: 'RightPro on LinkedIn', href: 'https://www.linkedin.com/company/rightpro-b2b/' },
+  { id: 'facebook', label: 'RightPro on Facebook', href: 'https://www.facebook.com/people/Rightpro/61598280595836/' },
+  { id: 'youtube', label: 'RightPro on YouTube', href: 'https://www.youtube.com/@RIGHTPRO-B2B' },
+  {
+    id: 'google',
+    label: 'RightPro on Google',
+    href: 'https://share.google/EUtAXSAfOdZnhnFbr',
+    sameAs: 'https://www.google.com/search?kgmid=/g/11p82lv8pc',
+  },
+];

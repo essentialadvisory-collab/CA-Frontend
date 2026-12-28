@@ -23,7 +23,7 @@ globalThis.localStorage ??= memoryStorage();
 globalThis.sessionStorage ??= memoryStorage();
 
 const ssr = await import(pathToFileURL(join(ssrDir, 'prerender-entry.js')).href);
-const { render, PUBLIC_ROUTES, getRouteMeta, FAQS, SITE_URL, SITE_NAME, DEFAULT_IMAGE } = ssr;
+const { render, PUBLIC_ROUTES, getRouteMeta, FAQS, SOCIAL_LINKS, SITE_URL, SITE_NAME, DEFAULT_IMAGE } = ssr;
 
 const template = await readFile(join(dist, 'index.html'), 'utf8');
 
@@ -45,6 +45,7 @@ const organization = {
   logo: { '@type': 'ImageObject', url: `${SITE_URL}/icon-512.png`, width: 512, height: 512 },
   image: DEFAULT_IMAGE,
   slogan: 'Right Professional. Right Requirement. Right Connection.',
+  sameAs: SOCIAL_LINKS.map((l) => l.sameAs || l.href),
   description:
     "India's B2B marketplace connecting businesses with experienced Chartered Accountants, Company Secretaries, lawyers and consultants.",
   areaServed: { '@type': 'Country', name: 'India' },

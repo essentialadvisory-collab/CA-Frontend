@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import "./LandingSections.css";
-import { FAQS } from "../seo/routeMeta";
+import { FAQS, SOCIAL_LINKS } from "../seo/routeMeta";
 
 const SERVICES = [
   { id: "tax", title: "Tax & GST Consulting", icon: "tax" },
@@ -202,6 +202,24 @@ function WhyIcon({ name }) {
         </svg>
       );
   }
+}
+
+function SocialIcon({ name }) {
+  const paths = {
+    linkedin:
+      "M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.75h4v11.25H3V9.75zm6.5 0h3.83v1.54h.06c.53-1 1.84-2.06 3.79-2.06 4.05 0 4.8 2.67 4.8 6.13V21h-4v-5.03c0-1.2-.02-2.74-1.67-2.74-1.67 0-1.93 1.3-1.93 2.65V21h-4V9.75z",
+    facebook:
+      "M13.5 21v-7.5h2.53l.38-2.94H13.5V8.69c0-.85.24-1.43 1.46-1.43h1.56V4.63A20.8 20.8 0 0 0 14.25 4.5c-2.25 0-3.79 1.37-3.79 3.9v2.16H7.92v2.94h2.54V21h3.04z",
+    youtube:
+      "M21.58 7.19a2.51 2.51 0 0 0-1.77-1.78C18.25 5 12 5 12 5s-6.25 0-7.81.41a2.51 2.51 0 0 0-1.77 1.78C2 8.75 2 12 2 12s0 3.25.42 4.81a2.51 2.51 0 0 0 1.77 1.78C5.75 19 12 19 12 19s6.25 0 7.81-.41a2.51 2.51 0 0 0 1.77-1.78C22 15.25 22 12 22 12s0-3.25-.42-4.81zM10 15V9l5.2 3-5.2 3z",
+    google:
+      "M21.35 11.1H12v2.9h5.35c-.5 2.38-2.56 3.75-5.35 3.75a5.75 5.75 0 1 1 3.74-10.11l2.1-2.1A8.75 8.75 0 1 0 12 20.75c4.37 0 8.35-3.17 8.35-8.75 0-.3-.03-.6-.1-.9z",
+  };
+  return (
+    <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" focusable="false">
+      <path d={paths[name]} />
+    </svg>
+  );
 }
 
 function LandingSections() {
@@ -407,10 +425,18 @@ function LandingSections() {
             <div className="fp-footer-col">
               <h4>Connect With Us</h4>
               <div className="fp-social-row">
-                <a href="#contact-us" aria-label="LinkedIn">in</a>
-                <a href="#contact-us" aria-label="X / Twitter">𝕏</a>
-                <a href="#contact-us" aria-label="YouTube">▶</a>
-                <a href="#contact-us" aria-label="Instagram">◎</a>
+                {SOCIAL_LINKS.map((link) => (
+                  <a
+                    key={link.id}
+                    href={link.href}
+                    target="_blank"
+                    rel="noopener noreferrer me"
+                    aria-label={link.label}
+                    title={link.label}
+                  >
+                    <SocialIcon name={link.id} />
+                  </a>
+                ))}
               </div>
               <p className="fp-footer-copy">
                 © 2026 RIGHTPRO | A platform of Business Advisory Solutions Private Limited.

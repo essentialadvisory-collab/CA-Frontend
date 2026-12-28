@@ -7,7 +7,7 @@ import { StaticRouter } from 'react-router-dom';
 import { AuthProvider } from '../context/AuthContext';
 import App from '../App.jsx';
 
-export { PUBLIC_ROUTES, getRouteMeta, FAQS, SITE_URL, SITE_NAME, DEFAULT_IMAGE } from './routeMeta';
+export { PUBLIC_ROUTES, getRouteMeta, FAQS, SOCIAL_LINKS, SITE_URL, SITE_NAME, DEFAULT_IMAGE } from './routeMeta';
 
 export function render(url) {
   return renderToString(

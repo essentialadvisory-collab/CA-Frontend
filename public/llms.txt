@@ -30,6 +30,13 @@
 - Communication and documents stay within the platform.
 - Accounts use strong passwords, lock after repeated wrong attempts (unlocked by an email reset link) and support optional two-step sign-in codes sent by email.
 
+## Official profiles
+
+- [LinkedIn](https://www.linkedin.com/company/rightpro-b2b/)
+- [Facebook](https://www.facebook.com/people/Rightpro/61598280595836/)
+- [YouTube](https://www.youtube.com/@RIGHTPRO-B2B)
+- [Google Business Profile](https://share.google/EUtAXSAfOdZnhnFbr)
+
 ## Policies
 
 - [Terms & Conditions](https://www.rightpro.co/terms-and-conditions)
