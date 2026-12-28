@@ -42,6 +42,7 @@ const MyRequirementsPage = lazy(() => import('./pages/business/MyRequirementsPag
 const ProposalsPage = lazy(() => import('./pages/business/ProposalsPage'));
 const EngagementsPage = lazy(() => import('./pages/business/EngagementsPage'));
 const BusinessProfilePage = lazy(() => import('./pages/business/BusinessProfilePage'));
+const BusinessMessagesPage = lazy(() => import('./pages/business/BusinessMessagesPage'));
 const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
 const AdminKycPage = lazy(() => import('./pages/admin/AdminKycPage'));
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
@@ -209,6 +210,7 @@ function App() {
           }
         />
         <Route path="/business/requirements" element={businessRoute(<MyRequirementsPage />)} />
+        <Route path="/business/messages" element={businessRoute(<BusinessMessagesPage />)} />
         <Route path="/business/proposals" element={businessRoute(<ProposalsPage />)} />
         <Route path="/business/engagements" element={businessRoute(<EngagementsPage />)} />
         <Route path="/business/profile" element={businessRoute(<BusinessProfilePage />)} />

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { proposalsApi } from '../../lib/api';
 
+const POLL_MS = 6000;
+
 function formatMessageTime(iso) {
   if (!iso) return '';
   const d = new Date(iso);
@@ -19,6 +21,7 @@ export default function ProposalChatModal({ proposal, onClose, onMessagesUpdated
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
+  const [retentionDays, setRetentionDays] = useState(7);
   const listRef = useRef(null);
   const onUpdatedRef = useRef(onMessagesUpdated);
   onUpdatedRef.current = onMessagesUpdated;
@@ -36,6 +39,7 @@ export default function ProposalChatModal({ proposal, onClose, onMessagesUpdated
         if (!active) return;
         setMessages(res.messages || []);
         setMeta(res.proposal || null);
+        if (res.retention_days) setRetentionDays(res.retention_days);
         onUpdatedRef.current?.(proposalId, {
           message_count: (res.messages || []).length,
           unread_messages: 0,
@@ -49,6 +53,31 @@ export default function ProposalChatModal({ proposal, onClose, onMessagesUpdated
       });
     return () => {
       active = false;
+    };
+  }, [proposalId]);
+
+  // New replies appear on their own while the chat is open and the tab is visible.
+  useEffect(() => {
+    if (!proposalId) return undefined;
+    let active = true;
+    const id = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      proposalsApi
+        .getMessages(proposalId)
+        .then((res) => {
+          if (!active) return;
+          const fresh = res.messages || [];
+          setMessages((prev) => {
+            const same = prev.length === fresh.length && prev[prev.length - 1]?.id === fresh[fresh.length - 1]?.id;
+            return same ? prev : fresh;
+          });
+          if (res.retention_days) setRetentionDays(res.retention_days);
+        })
+        .catch(() => {});
+    }, POLL_MS);
+    return () => {
+      active = false;
+      clearInterval(id);
     };
   }, [proposalId]);
 
@@ -144,6 +173,8 @@ export default function ProposalChatModal({ proposal, onClose, onMessagesUpdated
             ))
           )}
         </div>
+
+        <p className="bp-chat-retention">Messages are deleted after {retentionDays} days.</p>
 
         <form className="bp-chat-form" onSubmit={send}>
           <textarea

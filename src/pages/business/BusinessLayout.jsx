@@ -10,6 +10,7 @@ const NAV = [
       { to: '/assistant', label: 'AI Assistant', icon: 'sparkle', tag: 'New' },
       { to: '/business/requirements', label: 'My Requirements', icon: 'file' },
       { to: '/business/proposals', label: 'Proposals & Bids', icon: 'inbox' },
+      { to: '/business/messages', label: 'Messages', icon: 'chat' },
       { to: '/business/engagements', label: 'Hired Professionals', icon: 'handshake' },
     ],
   },
@@ -28,6 +29,7 @@ const NAV = [
 const TITLES = {
   '/business/dashboard': 'Overview',
   '/business/requirements': 'My Requirements',
+  '/business/messages': 'Messages',
   '/business/proposals': 'Proposals & Bids',
   '/business/engagements': 'Hired Professionals',
   '/business/profile': 'My Profile',

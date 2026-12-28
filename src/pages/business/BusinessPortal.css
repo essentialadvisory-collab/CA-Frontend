@@ -1843,3 +1843,11 @@ button.bp-link {
   flex-shrink: 0;
   height: 40px;
 }
+
+.bp-chat-retention {
+  margin: 0;
+  padding: 6px 18px 0;
+  color: #64748b;
+  font-size: 0.76rem;
+  text-align: center;
+}

@@ -207,6 +207,7 @@ export const proposalsApi = {
     apiRequest(`/proposals/requirement/${encodeURIComponent(requirementId)}`, { method: 'GET' }),
   accept: (id) => apiRequest(`/proposals/${encodeURIComponent(id)}/accept`, { method: 'PATCH' }),
   receivedForBusiness: () => apiRequest('/proposals/business/received', { method: 'GET' }),
+  conversations: () => apiRequest('/proposals/conversations', { method: 'GET' }),
   getMessages: (id) => apiRequest(`/proposals/${encodeURIComponent(id)}/messages`, { method: 'GET' }),
   sendMessage: (id, body) =>
     apiRequest(`/proposals/${encodeURIComponent(id)}/messages`, {

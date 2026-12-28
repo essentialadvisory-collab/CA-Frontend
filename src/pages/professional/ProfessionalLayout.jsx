@@ -15,7 +15,7 @@ const NAV = [
       { to: '/professional/opportunities', label: 'Opportunities', icon: 'briefcase', badge: 'opportunities' },
       { to: '/professional/bids', label: 'My Bids', icon: 'gavel' },
       { to: '/professional/projects', label: 'Active Projects', icon: 'folder', badge: 'projects' },
-      { to: '/professional/messages', label: 'Messages', icon: 'chat', tag: 'Soon' },
+      { to: '/professional/messages', label: 'Messages', icon: 'chat' },
     ],
   },
   {
