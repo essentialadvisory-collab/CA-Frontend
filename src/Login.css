@@ -823,3 +823,47 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Legal consent (Register): sits above every sign-up method and must be ticked first. */
+.auth-consent {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid #f1d9a6;
+  background: #fffaf0;
+}
+.auth-consent.is-accepted {
+  border-color: #bbe5c8;
+  background: #f3fbf5;
+}
+.auth-consent label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: #334155;
+  cursor: pointer;
+}
+.auth-consent input {
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  accent-color: #0b1d3a;
+  cursor: pointer;
+}
+.auth-consent a {
+  color: #0b1d3a;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.auth-consent a:hover {
+  color: #b7862b;
+}
+.auth-consent-hint {
+  margin: 6px 0 0 28px;
+  font-size: 0.76rem;
+  color: #9a6b12;
+}

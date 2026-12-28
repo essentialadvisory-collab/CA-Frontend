@@ -77,8 +77,8 @@ export function AuthProvider({ children }) {
     return data;
   }, []);
 
-  const googleLogin = useCallback(async ({ access_token, expected_role }) => {
-    const data = await authApi.googleLogin({ access_token, expected_role });
+  const googleLogin = useCallback(async ({ access_token, expected_role, consent_accepted }) => {
+    const data = await authApi.googleLogin({ access_token, expected_role, consent_accepted });
     setStoredSession(data.token, data.user);
     setToken(data.token);
     setUser(data.user);

@@ -10,6 +10,7 @@ export default function AuthCallback() {
   const navigate = useNavigate();
   const { googleLogin } = useAuth();
   const [errorMsg, setErrorMsg] = useState('');
+  const [needsConsent, setNeedsConsent] = useState(false);
   const exchangePromiseRef = useRef(null);
 
   const roleParam = searchParams.get('role');
@@ -48,9 +49,16 @@ export default function AuthCallback() {
         throw new Error('Could not retrieve your sign-in session. Please try signing in again.');
       }
 
+      // Set on the Register screen when the user ticked the legal consent box.
+      const consentAccepted = localStorage.getItem('rightpro_oauth_consent') === '1';
+      localStorage.removeItem('rightpro_oauth_consent');
       const res = await googleLogin({
         access_token: data.session.access_token,
         expected_role: expectedRole,
+        consent_accepted: consentAccepted,
+      }).catch(async (err) => {
+        await supabase.auth.signOut({ scope: 'local' });
+        throw err;
       });
 
       localStorage.removeItem('rightpro_oauth_role');
@@ -75,6 +83,7 @@ export default function AuthCallback() {
         localStorage.removeItem('rightpro_oauth_role');
         if (isMounted) {
           if (err instanceof ApiClientError) {
+            setNeedsConsent(err.details?.code === 'consent_required');
             setErrorMsg(err.message);
           } else {
             setErrorMsg(err?.message || 'Failed to complete sign-in. Please try again.');
@@ -95,11 +104,13 @@ export default function AuthCallback() {
             <span className="auth-badge">
               {expectedRole === 'professional' ? 'PROFESSIONAL PORTAL' : 'BUSINESS PORTAL'}
             </span>
-            <h1>{errorMsg ? 'Sign-In Failed' : 'Completing sign-in...'}</h1>
+            <h1>{needsConsent ? 'Create your account' : errorMsg ? 'Sign-In Failed' : 'Completing sign-in...'}</h1>
             <p>
-              {errorMsg
-                ? 'We could not complete your authentication.'
-                : 'Verifying your account with RightPro.'}
+              {needsConsent
+                ? 'One more step before we create your RightPro account.'
+                : errorMsg
+                  ? 'We could not complete your authentication.'
+                  : 'Verifying your account with RightPro.'}
             </p>
           </div>
 
@@ -109,11 +120,13 @@ export default function AuthCallback() {
                 {errorMsg}
               </div>
               <Link
-                to={`/login/${expectedRole}`}
+                to={needsConsent ? `/login/${expectedRole}?mode=register` : `/login/${expectedRole}`}
                 className="auth-submit-btn"
                 style={{ textDecoration: 'none' }}
               >
-                Back to {expectedRole === 'professional' ? 'Professional' : 'Business'} Login
+                {needsConsent
+                  ? 'Go to Register'
+                  : `Back to ${expectedRole === 'professional' ? 'Professional' : 'Business'} Login`}
               </Link>
             </>
           )}

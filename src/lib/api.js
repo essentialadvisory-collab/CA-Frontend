@@ -97,8 +97,11 @@ export const authApi = {
     apiRequest('/auth/login', { method: 'POST', body: JSON.stringify({ email, password, expected_role }) }),
   register: (payload) =>
     apiRequest('/auth/register', { method: 'POST', body: JSON.stringify(payload) }),
-  googleLogin: ({ access_token, expected_role }) =>
-    apiRequest('/auth/google', { method: 'POST', body: JSON.stringify({ access_token, expected_role }) }),
+  googleLogin: ({ access_token, expected_role, consent_accepted = false }) =>
+    apiRequest('/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ access_token, expected_role, consent_accepted }),
+    }),
   getMe: () => apiRequest('/auth/me', { method: 'GET' }),
   switchRole: (mode) =>
     apiRequest('/auth/switch-role', { method: 'POST', body: JSON.stringify({ mode }) }),

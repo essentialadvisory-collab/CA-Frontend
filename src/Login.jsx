@@ -90,6 +90,8 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
   const [submitting, setSubmitting] = useState(false);
   const [oauthLoading, setOauthLoading] = useState(''); // '' | 'google' | 'linkedin'
   const googleLoading = Boolean(oauthLoading);
+  // Register mode: every sign-up method stays locked until the legal terms are accepted.
+  const consentMissing = mode === 'register' && !form.consent_accepted;
   const [pinLoading, setPinLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -147,8 +149,15 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
       setErrorMsg(`${provider.name} Sign-In is not configured.`);
       return;
     }
+    if (consentMissing) {
+      setErrorMsg('Please accept the Privacy Policy, User Agreement and Terms & Conditions to create your account.');
+      return;
+    }
     setErrorMsg('');
     setOauthLoading(key);
+    // Lets the callback create a new account only when the terms were accepted here.
+    if (mode === 'register') localStorage.setItem('rightpro_oauth_consent', '1');
+    else localStorage.removeItem('rightpro_oauth_consent');
     localStorage.setItem('rightpro_oauth_role', config.role);
     if (nextPath) localStorage.setItem('rightpro_oauth_next', nextPath);
     else localStorage.removeItem('rightpro_oauth_next');
@@ -273,7 +282,32 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
             </div>
           )}
 
-          <button type="button" className="auth-google-btn" onClick={() => handleOAuthSignIn('google')} disabled={googleLoading || submitting}>
+          {mode === 'register' && (
+            <div className={`auth-consent ${form.consent_accepted ? 'is-accepted' : ''}`}>
+              <label>
+                <input
+                  type="checkbox"
+                  name="consent_accepted"
+                  checked={form.consent_accepted}
+                  onChange={handleChange}
+                  aria-describedby="consent-hint"
+                />
+                <span>
+                  I have read and agree to RightPro&apos;s{' '}
+                  <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>,{' '}
+                  <a href="/user-agreement" target="_blank" rel="noopener noreferrer">User Agreement</a> and{' '}
+                  <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a>.
+                </span>
+              </label>
+              {!form.consent_accepted && (
+                <p id="consent-hint" className="auth-consent-hint">
+                  Please tick this box to create your account with Google, LinkedIn or email.
+                </p>
+              )}
+            </div>
+          )}
+
+          <button type="button" className="auth-google-btn" onClick={() => handleOAuthSignIn('google')} disabled={googleLoading || submitting || consentMissing}>
             <GoogleIcon />
             <span>{oauthLoading === 'google' ? 'Redirecting to Google...' : 'Continue with Google'}</span>
           </button>
@@ -282,7 +316,7 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
               type="button"
               className="auth-google-btn auth-linkedin-btn"
               onClick={() => handleOAuthSignIn('linkedin')}
-              disabled={googleLoading || submitting}
+              disabled={googleLoading || submitting || consentMissing}
             >
               <LinkedInIcon />
               <span>{oauthLoading === 'linkedin' ? 'Redirecting to LinkedIn...' : 'Continue with LinkedIn'}</span>
@@ -366,23 +400,6 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
               </div>
             )}
 
-            {mode === 'register' && (
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', fontSize: '0.8rem', color: '#475569', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  name="consent_accepted"
-                  checked={form.consent_accepted}
-                  onChange={handleChange}
-                  style={{ width: 'auto', marginTop: '2px' }}
-                />
-                <span>
-                  I agree to RightPro&apos;s{' '}
-                  <a href="/privacy-policy" target="_blank" rel="noopener noreferrer">Privacy Policy</a>,{' '}
-                  <a href="/user-agreement" target="_blank" rel="noopener noreferrer">User Agreement</a>, and{' '}
-                  <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a>.
-                </span>
-              </label>
-            )}
 
             <button
               type="submit"
