@@ -9,10 +9,17 @@ export const CATEGORIES = [
   { value: 'project', label: 'Projects & assignments' },
   { value: 'verification', label: 'Verification & KYC' },
   { value: 'technical', label: 'Technical problem' },
+  { value: 'grievance', label: 'Grievance' },
+  { value: 'refund', label: 'Refund request' },
   { value: 'feedback', label: 'Feedback & suggestions' },
   { value: 'other', label: 'Something else' },
 ];
-export const CATEGORY_LABEL = Object.fromEntries(CATEGORIES.map((c) => [c.value, c.label]));
+// Only raised from the public Contact Us page; shown in labels and the admin filter.
+export const CATEGORY_LABEL = {
+  ...Object.fromEntries(CATEGORIES.map((c) => [c.value, c.label])),
+  general: 'General enquiry',
+};
+export const SOURCE_LABEL = { business: 'Business portal', professional: 'Professional portal', guest: 'Website visitor' };
 
 export const STATUS = {
   open: { label: 'Open', tone: 'blue' },

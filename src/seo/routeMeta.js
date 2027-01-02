@@ -54,6 +54,32 @@ export const PUBLIC_ROUTES = {
     description: 'How RightPro collects, uses, stores and protects personal and business information.',
     sitemap: { priority: '0.3', changefreq: 'yearly' },
   },
+  '/refund-policy': {
+    title: 'Refund & Cancellation Policy | RightPro',
+    description: 'How cancellations and refunds work for RightPro memberships, platform fees and Credit Points, and how to request a refund.',
+    sitemap: { priority: '0.3', changefreq: 'yearly' },
+  },
+  '/about': {
+    kind: 'about',
+    title: 'About RIGHTPRO — Connecting Businesses with the Right Professional Expertise',
+    description:
+      "RIGHTPRO is India's B2B marketplace connecting businesses with qualified professionals, consultants and service providers. Our purpose, how it works, our network, vision and mission.",
+    sitemap: { priority: '0.7', changefreq: 'monthly' },
+  },
+  '/contact': {
+    kind: 'contact',
+    title: 'Contact RightPro — Raise a Support Ticket | RightPro',
+    description:
+      'Contact the RightPro team: raise a ticket for a general enquiry, grievance or refund request and get a confirmation with your ticket number by email.',
+    sitemap: { priority: '0.6', changefreq: 'yearly' },
+  },
+  '/grievance-redressal': {
+    kind: 'contact',
+    title: 'Grievance Redressal | RightPro',
+    description:
+      'Raise a grievance about your RightPro account, payments, a professional or the platform. Every grievance gets a ticket number by email and is reviewed by our team.',
+    sitemap: { priority: '0.4', changefreq: 'yearly' },
+  },
   '/user-agreement': {
     title: 'User Agreement | RightPro',
     description: 'The agreement between RightPro and the businesses and professionals who use the platform.',
@@ -112,10 +138,10 @@ export function getRouteMeta(pathname) {
 export const FAQS = [
   {
     q: 'What is RightPro?',
-    a: "RightPro is India's B2B marketplace for experienced professionals. Businesses post a requirement, experienced Chartered Accountants, Company Secretaries, lawyers and consultants send proposals, and the business compares them and hires the right professional.",
+    a: "RIGHTPRO is India's B2B marketplace connecting businesses with experienced professionals and industry experts. Businesses can post their requirements, receive proposals from relevant professionals, compare expertise and offerings, and choose the right professional for their business needs.",
   },
   {
-    q: 'How do I hire a CA, CS or lawyer on RightPro?',
+    q: 'How do I hire professionals on RightPro?',
     a: 'Post your requirement with the key details, receive proposals from matched professionals, compare their profiles, experience and fees, discuss and clarify, then select one. You can track the work, receive deliverables and leave feedback on RightPro.',
   },
   {
@@ -134,10 +160,6 @@ export const FAQS = [
     q: 'Is my information secure on RightPro?',
     a: 'Communication and documents stay within the platform, accounts are protected by strong passwords, automatic lock-out after repeated wrong attempts and optional two-step sign-in codes sent by email.',
   },
-  {
-    q: 'Who operates RightPro?',
-    a: 'RightPro is a platform of Business Advisory Solutions Private Limited, India.',
-  },
 ];
 
 // Official RightPro profiles: shown in the footer and published as `sameAs` in structured data.
@@ -153,15 +175,7 @@ export const SOCIAL_LINKS = [
   },
 ];
 
-// Company details as published in the legal documents.
+// Company details as published in the legal documents (registered address and CIN are not shown on the site).
 export const COMPANY = {
-  legalName: 'Business Advisory Solutions Private Limited',
-  cin: 'U74999MH2018PTC306002',
-  address: {
-    streetAddress: 'The Jai Hind Estate, Building No. 1, Office No. 3, 2nd Floor, Dr. A. M. Road, Bhuleshwar',
-    addressLocality: 'Mumbai',
-    addressRegion: 'Maharashtra',
-    postalCode: '400002',
-    addressCountry: 'IN',
-  },
+  legalName: 'Essential Advisory Services Private Limited',
 };

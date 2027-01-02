@@ -135,14 +135,14 @@ function Hero() {
       <div className="fp-hero-container">
         <div className="fp-hero-copy">
           <h1 className="fp-hero-title">
-            India&rsquo;s <span className="fp-gold">B2B Marketplace</span> for
+            India&rsquo;s Marketplace for
             <br />
-            Experienced Professionals
+            <span className="fp-gold">Professional Expertise</span>
           </h1>
-          <p className="fp-hero-lead">One Requirement. Multiple Experienced Professional Options.</p>
+          <p className="fp-hero-lead">Connect with Expertise. Compete with Confidence.</p>
           <p className="fp-hero-desc">
-            Connect with verified and experienced professionals, compare proposals and get the right
-            expertise for your business requirements.
+            Connect with businesses and professionals across India. Post requirements, compare proposals and
+            find the right expertise for your business.
           </p>
 
           <form className="fp-search-bar" onSubmit={handleSearch} role="search">
@@ -165,7 +165,7 @@ function Hero() {
             </button>
           </form>
 
-          <p className="fp-search-examples">e.g. GST Notice, Company Registration, Audit, Legal Advisory, Funding</p>
+          <p className="fp-search-examples">e.g. ITR Filing, Payroll, Legal, IT Services, Funding Requirement etc.</p>
         </div>
 
         <div className="fp-role-cards">

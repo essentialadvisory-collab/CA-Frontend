@@ -1,10 +1,13 @@
 # RightPro
 
-> RightPro (also written RIGHTPRO) is India's B2B marketplace for experienced professionals. Businesses post a requirement, experienced Chartered Accountants (CAs), Company Secretaries (CSs), lawyers and consultants send proposals, and the business compares them and hires the right professional. Tagline: "Right Professional. Right Requirement. Right Connection." RightPro is a platform of Business Advisory Solutions Private Limited (CIN U74999MH2018PTC306002), registered office in Bhuleshwar, Mumbai – 400002, Maharashtra, India. Website: https://www.rightpro.co
+> RightPro (also written RIGHTPRO) is India's B2B marketplace connecting businesses with experienced professionals and industry experts. Businesses post their requirements, receive proposals from relevant professionals, compare expertise and offerings, and choose the right professional for their business needs. Tagline: "Right Professional. Right Requirement. Right Connection." RightPro is a platform of Essential Advisory Services Private Limited, India. Website: https://www.rightpro.co
+
+- [About RIGHTPRO](https://www.rightpro.co/about): purpose, how it works, professional network, vision and mission.
+- [Contact Us](https://www.rightpro.co/contact): raise a ticket for a general enquiry, grievance or refund request; a confirmation with the ticket number is emailed.
 
 ## For businesses (service receivers)
 
-- [Post a requirement](https://www.rightpro.co/post-requirement): describe the need (for example a GST notice, company registration, audit, legal advisory or funding) and receive proposals from matched professionals.
+- [Post a requirement](https://www.rightpro.co/post-requirement): describe the need (for example ITR filing, payroll, legal, IT services or a funding requirement) and receive proposals from matched professionals.
 - How it works: 1) Post your requirement with key details. 2) Get matched with suitable professionals. 3) Compare proposals — profiles, experience and fees. 4) Connect, clarify and select the right professional. 5) Track progress, receive deliverables and give feedback.
 - One requirement can receive several proposals, so businesses compare options side by side before hiring.
 - [Business sign in](https://www.rightpro.co/login/business)
@@ -33,7 +36,7 @@
 - [Private Limited vs LLP vs OPC](https://www.rightpro.co/guides/private-limited-vs-llp-vs-opc)
 - [How to Register a Private Limited Company in India](https://www.rightpro.co/guides/how-to-register-a-company-in-india)
 - [Annual ROC Compliance Checklist](https://www.rightpro.co/guides/annual-roc-compliance-checklist)
-- [How to Choose the Right Chartered Accountant](https://www.rightpro.co/guides/how-to-choose-a-ca)
+- [How to Choose the Right Chartered Accountants for Your Business](https://www.rightpro.co/guides/how-to-choose-a-ca)
 
 ## Trust and security
 
@@ -52,3 +55,5 @@
 - [Terms & Conditions](https://www.rightpro.co/terms-and-conditions)
 - [Privacy Policy](https://www.rightpro.co/privacy-policy)
 - [User Agreement](https://www.rightpro.co/user-agreement)
+- [Refund & Cancellation Policy](https://www.rightpro.co/refund-policy)
+- [Grievance Redressal](https://www.rightpro.co/grievance-redressal)

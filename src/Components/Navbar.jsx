@@ -6,12 +6,12 @@ import "./Navbar.css";
 
 const NAV_LINKS = [
   { label: "Home", href: "/#home", hash: "#home" },
-  { label: "About Us", href: "/#about-us", hash: "#about-us" },
+  { label: "About Us", to: "/about" },
   { label: "How It Works", href: "/#how-it-works", hash: "#how-it-works" },
   { label: "Services", to: "/services", services: true },
   { label: "Why RIGHTPRO", href: "/#why-rightpro", hash: "#why-rightpro" },
   { label: "Guides", to: "/guides" },
-  { label: "Contact Us", href: "/#contact-us", hash: "#contact-us" },
+  { label: "Contact Us", to: "/contact" },
 ];
 
 function isActive(link, { pathname, hash }) {

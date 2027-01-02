@@ -296,6 +296,8 @@ export const supportApi = {
   list: () => apiRequest('/support/tickets', { method: 'GET' }),
   get: (id) => apiRequest(`/support/tickets/${encodeURIComponent(id)}`, { method: 'GET' }),
   create: (payload) => apiRequest('/support/tickets', { method: 'POST', body: JSON.stringify(payload) }),
+  // Public Contact Us / Grievance Redressal form (works without signing in).
+  contact: (payload) => apiRequest('/support/contact', { method: 'POST', body: JSON.stringify(payload) }),
   reply: (id, body) =>
     apiRequest(`/support/tickets/${encodeURIComponent(id)}/messages`, { method: 'POST', body: JSON.stringify({ body }) }),
   close: (id) => apiRequest(`/support/tickets/${encodeURIComponent(id)}/close`, { method: 'POST' }),

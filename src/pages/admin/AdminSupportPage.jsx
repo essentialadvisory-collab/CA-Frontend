@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ApiClientError, supportApi } from '../../lib/api';
 import { Pill, Thread } from '../support/SupportPage';
-import { CATEGORIES, CATEGORY_LABEL, PRIORITY, STATUS, formatDateTime, ticketRef, timeAgo } from '../support/supportMeta';
+import { CATEGORIES, CATEGORY_LABEL, PRIORITY, SOURCE_LABEL, STATUS, formatDateTime, ticketRef, timeAgo } from '../support/supportMeta';
 import AdminLayout from './AdminLayout';
 import '../business/BusinessPortal.css';
 import '../support/Support.css';
@@ -92,7 +92,7 @@ function AdminTicketDetail({ id, onChanged, onBack }) {
             ← All tickets
           </button>
           <p className="sp-eyebrow">
-            {ticketRef(ticket)} · {CATEGORY_LABEL[ticket.category]} · {ticket.raised_as} portal
+            {ticketRef(ticket)} · {CATEGORY_LABEL[ticket.category]} · {SOURCE_LABEL[ticket.raised_as] || ticket.raised_as}
           </p>
           <h2>{ticket.subject}</h2>
           <div className="sp-tags">
@@ -148,8 +148,14 @@ function AdminTicketDetail({ id, onChanged, onBack }) {
         <div>
           <dt>Account</dt>
           <dd>
-            {ticket.user_role} · member since{' '}
-            {new Date(ticket.user_since).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}
+            {ticket.user_role === 'guest' ? (
+              'Website visitor · no account (replies go by email)'
+            ) : (
+              <>
+                {ticket.user_role} · member since{' '}
+                {new Date(ticket.user_since).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}
+              </>
+            )}
           </dd>
         </div>
         {ticket.requirement_title && (
@@ -180,7 +186,11 @@ function AdminTicketDetail({ id, onChanged, onBack }) {
           value={reply}
           maxLength={5000}
           onChange={(e) => setReply(e.target.value)}
-          placeholder={`Reply to ${ticket.user_name}. They are notified in the app and by email.`}
+          placeholder={
+            ticket.user_role === 'guest'
+              ? `Reply to ${ticket.user_name}. Your reply is emailed to ${ticket.user_email}.`
+              : `Reply to ${ticket.user_name}. They are notified in the app and by email.`
+          }
         />
         <div className="sp-reply-bar">
           <label>
@@ -295,11 +305,13 @@ export default function AdminSupportPage() {
                 {c.label}
               </option>
             ))}
+            <option value="general">General enquiry</option>
           </select>
           <select value={filters.raised_as} onChange={(e) => setFilter('raised_as', e.target.value)} aria-label="Portal">
-            <option value="">Both portals</option>
+            <option value="">All sources</option>
             <option value="business">Business</option>
             <option value="professional">Professional</option>
+            <option value="guest">Website visitors</option>
           </select>
         </div>
 
@@ -333,7 +345,7 @@ export default function AdminSupportPage() {
                         {t.subject}
                       </span>
                       <span className="sp-item-sub">
-                        {t.user_name} · {t.raised_as}
+                        {t.user_name} · {t.raised_as === 'guest' ? 'website' : t.raised_as}
                       </span>
                       <span className="sp-item-meta">
                         <Pill meta={STATUS[t.status]} />

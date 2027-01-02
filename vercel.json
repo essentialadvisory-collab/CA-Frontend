@@ -34,6 +34,22 @@
       "destination": "/user-agreement.html"
     },
     {
+      "source": "/refund-policy",
+      "destination": "/refund-policy.html"
+    },
+    {
+      "source": "/about",
+      "destination": "/about.html"
+    },
+    {
+      "source": "/contact",
+      "destination": "/contact.html"
+    },
+    {
+      "source": "/grievance-redressal",
+      "destination": "/grievance-redressal.html"
+    },
+    {
       "source": "/services",
       "destination": "/services.html"
     },

@@ -6,14 +6,14 @@ export const SERVICES = [
     id: 'tax',
     slug: 'tax-gst-consulting',
     name: 'Tax & GST Consulting',
-    h1: 'Hire a CA for GST & Tax Consulting',
+    h1: 'Hire a Professional for GST & Tax Consulting',
     title: 'Hire a CA for GST, Income Tax & Audit | RightPro',
     description:
       'Get proposals from experienced Chartered Accountants for GST registration, GST returns, GST notices, income tax, TDS and audits. Compare fees and profiles on RightPro.',
-    professionals: 'Chartered Accountants (CAs), tax consultants and GST practitioners',
+    professionals: 'tax professionals, GST practitioners and accounting experts',
     intro: [
       'Tax and GST work is where most Indian businesses first need an expert: registering correctly, filing on time, and answering notices before they turn into demands.',
-      'On RightPro you describe what you need once — for example "reply to a GST notice for FY 2023-24" — and experienced CAs and tax professionals send proposals with their approach and fee, so you can compare before you hire.',
+      'On RightPro you describe what you need once — for example "reply to a GST notice for FY 2023-24" — and experienced tax professionals send proposals with their approach and fee, so you can compare before you hire.',
     ],
     includes: [
       { title: 'GST registration', text: 'New registration, amendments, additional places of business and cancellation or revocation.' },
@@ -55,14 +55,14 @@ export const SERVICES = [
     id: 'legal',
     slug: 'legal-services',
     name: 'Legal Services',
-    h1: 'Hire a Lawyer for Your Business',
+    h1: 'Hire a Professional for Your Business',
     title: 'Hire a Business Lawyer: Contracts & Disputes | RightPro',
     description:
       'Find experienced lawyers for contracts, legal notices, recovery, disputes, trademarks and compliance. Post your requirement and compare proposals on RightPro.',
-    professionals: 'Advocates, corporate lawyers and legal consultants',
+    professionals: 'legal professionals, corporate advisors and legal consultants',
     intro: [
-      'Every business eventually needs a lawyer — to draft a contract that protects it, to send or answer a legal notice, to recover money or to protect its brand.',
-      'Describe the legal help you need on RightPro and experienced lawyers send proposals with their approach and fee, so you can choose the right fit for the matter.',
+      'Every business eventually needs a legal professional — to draft a contract that protects it, to send or answer a legal notice, to recover money or to protect its brand.',
+      'Describe the legal help you need on RightPro and experienced professionals send proposals with their approach and fee, so you can choose the right fit for the matter.',
     ],
     includes: [
       { title: 'Contracts & agreements', text: 'Drafting and review of vendor, client, service, NDA, employment and partnership agreements.' },
@@ -108,10 +108,10 @@ export const SERVICES = [
     title: 'Company Registration & ROC Compliance in India | RightPro',
     description:
       'Register a Private Limited Company, LLP or OPC and stay compliant with ROC filings. Compare proposals from experienced Company Secretaries and CAs on RightPro.',
-    professionals: 'Company Secretaries (CSs) and Chartered Accountants',
+    professionals: 'corporate compliance and secretarial professionals',
     intro: [
       'Choosing the right structure and registering it correctly sets up everything that follows — bank accounts, funding, tax and annual compliance.',
-      'Company Secretaries and CAs on RightPro handle incorporation and the yearly ROC filings that keep your company or LLP in good standing. Post your requirement and compare their proposals.',
+      'Professionals on RightPro handle incorporation and the yearly ROC filings that keep your company or LLP in good standing. Post your requirement and compare their proposals.',
     ],
     includes: [
       { title: 'Private Limited Company', text: 'Name approval, DSC, DIN, SPICe+ incorporation, PAN and TAN.' },

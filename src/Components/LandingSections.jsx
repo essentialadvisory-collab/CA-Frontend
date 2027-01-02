@@ -397,20 +397,20 @@ function LandingSections() {
             <div className="fp-footer-col">
               <h4>Quick Links</h4>
               <ul>
-                <li><a href="#about-us">About Us</a></li>
-                <li><a href="#how-it-works">How It Works</a></li>
+                <li><Link to="/about">About Us</Link></li>
+                <li><a href="/#how-it-works">How It Works</a></li>
                 <li><Link to="/services">Services</Link></li>
                 <li><Link to="/guides">Business Guides</Link></li>
-                <li><a href="#why-rightpro">Why RIGHTPRO</a></li>
+                <li><a href="/#why-rightpro">Why RIGHTPRO</a></li>
               </ul>
             </div>
 
             <div className="fp-footer-col">
               <h4>Support</h4>
               <ul>
-                <li><a href="#faqs">FAQs</a></li>
-                <li><a href="#contact-us">Contact Us</a></li>
-                <li><a href="#contact-us">Grievance Redressal</a></li>
+                <li><a href="/#faqs">FAQs</a></li>
+                <li><Link to="/contact">Contact Us</Link></li>
+                <li><Link to="/grievance-redressal">Grievance Redressal</Link></li>
               </ul>
             </div>
 
@@ -419,7 +419,7 @@ function LandingSections() {
               <ul>
                 <li><Link to="/terms-and-conditions">Terms &amp; Conditions</Link></li>
                 <li><Link to="/privacy-policy">Privacy Policy</Link></li>
-                <li><a href="#contact-us">Refund Policy</a></li>
+                <li><Link to="/refund-policy">Refund Policy</Link></li>
                 <li><Link to="/user-agreement">User Agreement</Link></li>
               </ul>
             </div>
@@ -441,14 +441,8 @@ function LandingSections() {
                 ))}
               </div>
               <p className="fp-footer-copy">
-                © 2026 RIGHTPRO | A platform of Business Advisory Solutions Private Limited.
+                © {new Date().getFullYear()} RIGHTPRO | A platform of {COMPANY.legalName}.
               </p>
-              <address className="fp-footer-address">
-                Registered office: {COMPANY.address.streetAddress}, {COMPANY.address.addressLocality} –{" "}
-                {COMPANY.address.postalCode}, {COMPANY.address.addressRegion}, India
-                <br />
-                CIN: {COMPANY.cin}
-              </address>
             </div>
           </div>
         </div>

@@ -8,6 +8,8 @@ import Home from './Home';
 import Login, { BusinessLoginScreen, ProfessionalLoginScreen } from './Login';
 import LegalPage from './pages/legal/LegalPage';
 import { GuidePage, GuidesIndexPage, ServicePage, ServicesIndexPage } from './pages/public/ContentPages';
+import AboutPage from './pages/public/AboutPage';
+import ContactPage from './pages/public/ContactPage';
 import { getDashboardPathForRole, useAuth } from './context/AuthContext';
 import PostRequirementFlow from './pages/flows/PostRequirementFlow';
 import JoinProfessionalFlow from './pages/flows/JoinProfessionalFlow';
@@ -128,6 +130,10 @@ function App() {
           <Route path="/terms-and-conditions" element={<LegalPage key="terms" docKey="terms-and-conditions" />} />
           <Route path="/privacy-policy" element={<LegalPage key="privacy" docKey="privacy-policy" />} />
           <Route path="/user-agreement" element={<LegalPage key="agreement" docKey="user-agreement" />} />
+          <Route path="/refund-policy" element={<LegalPage key="refund" docKey="refund-policy" />} />
+          <Route path="/about" element={<AboutPage />} />
+          <Route path="/contact" element={<ContactPage key="contact" variant="contact" />} />
+          <Route path="/grievance-redressal" element={<ContactPage key="grievance" variant="grievance" />} />
           <Route path="/services" element={<ServicesIndexPage />} />
           <Route path="/services/:slug" element={<ServicePage />} />
           <Route path="/guides" element={<GuidesIndexPage />} />

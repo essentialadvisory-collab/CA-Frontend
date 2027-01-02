@@ -44,8 +44,6 @@ const organization = {
   name: SITE_NAME,
   alternateName: 'RIGHTPRO',
   legalName: COMPANY.legalName,
-  identifier: { '@type': 'PropertyValue', propertyID: 'CIN', value: COMPANY.cin },
-  address: { '@type': 'PostalAddress', ...COMPANY.address },
   url: `${SITE_URL}/`,
   logo: { '@type': 'ImageObject', url: `${SITE_URL}/icon-512.png`, width: 512, height: 512 },
   image: DEFAULT_IMAGE,
@@ -186,6 +184,8 @@ function structuredData(path, meta) {
         })),
       });
     } else {
+      if (meta.kind === 'about') page['@type'] = 'AboutPage';
+      if (meta.kind === 'contact') page['@type'] = 'ContactPage';
       crumbs.push({ name: meta.title.split(' | ')[0].split(' — ')[0], item: meta.canonical });
     }
     graph.push({

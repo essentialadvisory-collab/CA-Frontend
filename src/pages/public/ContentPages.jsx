@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { SERVICES, SERVICES_BY_SLUG } from '../../content/services';
 import { GUIDES, GUIDES_AUTHOR, GUIDES_BY_SLUG } from '../../content/guides';
 import './ContentPages.css';
+import { useScrollTop } from './useScrollTop';
 
 const postLink = (text) => `/post-requirement?q=${encodeURIComponent(text)}`;
 
@@ -15,13 +15,7 @@ function formatDate(iso) {
   });
 }
 
-function useScrollTop(key) {
-  useEffect(() => {
-    if (!window.location.hash) window.scrollTo(0, 0);
-  }, [key]);
-}
-
-function Breadcrumbs({ items }) {
+export function Breadcrumbs({ items }) {
   return (
     <nav className="cp-crumbs" aria-label="Breadcrumb">
       <ol>

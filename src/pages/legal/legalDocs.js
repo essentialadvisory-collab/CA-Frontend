@@ -1,12 +1,14 @@
 import userAgreement from '../../content/legal/user-agreement.txt?raw';
 import privacyPolicy from '../../content/legal/privacy-policy.txt?raw';
 import termsAndConditions from '../../content/legal/terms-and-conditions.txt?raw';
+import refundPolicy from '../../content/legal/refund-policy.txt?raw';
 
 // The text files hold each document word for word, as supplied by RightPro.
 export const LEGAL_DOCS = {
   'terms-and-conditions': { path: '/terms-and-conditions', label: 'Terms & Conditions', text: termsAndConditions },
   'privacy-policy': { path: '/privacy-policy', label: 'Privacy Policy', text: privacyPolicy },
   'user-agreement': { path: '/user-agreement', label: 'User Agreement', text: userAgreement },
+  'refund-policy': { path: '/refund-policy', label: 'Refund Policy', text: refundPolicy },
 };
 
 export const LEGAL_LINKS = Object.values(LEGAL_DOCS).map(({ path, label }) => ({ path, label }));

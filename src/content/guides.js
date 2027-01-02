@@ -327,8 +327,8 @@ export const GUIDES = [
   },
   {
     slug: 'how-to-choose-a-ca',
-    title: 'How to Choose the Right CA for Your Business | RightPro',
-    h1: 'How to Choose the Right Chartered Accountant for Your Business',
+    title: 'How to Choose the Right Chartered Accountants for Your Business | RightPro',
+    h1: 'How to Choose the Right Chartered Accountants for Your Business',
     description:
       'A practical checklist to choose a CA: verify ICAI membership, match experience to your industry, agree scope and fees in writing, and compare proposals.',
     updated: '2026-12-29',
