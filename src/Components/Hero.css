@@ -1,101 +1,112 @@
+/* Home hero: light sky-blue banner, photo on the right, two role cards, trust strip. */
 .fp-hero-section {
-  width: 100%;
-  background-color: #ffffff;
-}
-
-.fp-hero-banner {
+  --fp-navy: #0b1d3a;
+  --fp-ink: #1b2f4e;
+  --fp-gold: #d99b2b;
+  --fp-gold-deep: #b97d14;
+  --fp-gold-text: #7a4a05;
+  --fp-blue: #2a78d4;
   position: relative;
-  background: linear-gradient(125deg, #081833 0%, #0d2447 55%, #122d54 100%);
+  isolation: isolate;
   overflow: hidden;
-  padding: 44px 24px 40px;
+  background: linear-gradient(180deg, #dff0fc 0%, #ecf6fd 42%, #f6fbff 78%, #ffffff 100%);
+  padding: 40px 32px 8px;
 }
 
-.fp-hero-bg-photo {
+.fp-hero-swoosh {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 54%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
   pointer-events: none;
 }
 
-.fp-hero-bg-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center top;
-  opacity: 0.45;
+/* Photo: pinned top-right, edges faded into the sky background */
+.fp-hero-photo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 50%;
+  max-width: 860px;
+  z-index: 0;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 22%), linear-gradient(to bottom, #000 78%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent 0%, #000 22%), linear-gradient(to bottom, #000 78%, transparent 100%);
+  mask-composite: intersect;
 }
 
-.fp-hero-bg-gradient {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    #081833 0%,
-    rgba(8, 24, 51, 0.92) 28%,
-    rgba(13, 36, 71, 0.45) 68%,
-    rgba(18, 45, 84, 0.65) 100%
-  );
+.fp-hero-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .fp-hero-container {
   position: relative;
   z-index: 1;
-  max-width: 1180px;
+  max-width: 1376px;
   margin: 0 auto;
 }
 
 .fp-hero-copy {
-  max-width: 620px;
+  max-width: min(790px, 56%);
 }
 
 .fp-hero-title {
   margin: 0;
-  color: #ffffff;
-  font-size: clamp(2rem, 3.8vw, 2.9rem);
+  color: var(--fp-navy);
+  font-size: clamp(2rem, 3.3vw, 3.5rem);
   font-weight: 800;
-  line-height: 1.14;
-  letter-spacing: -0.02em;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
 }
 
 .fp-gold {
-  color: #d4a24c;
+  color: var(--fp-gold);
 }
 
 .fp-hero-lead {
-  margin: 12px 0 6px;
-  color: #f8fafc;
-  font-size: 1.05rem;
-  font-weight: 600;
+  margin: 18px 0 8px;
+  color: var(--fp-navy);
+  font-size: clamp(1.05rem, 1.45vw, 1.4rem);
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .fp-hero-desc {
-  margin: 0 0 22px;
-  color: #cbd5e1;
-  font-size: 0.92rem;
+  margin: 0 0 24px;
+  color: var(--fp-ink);
+  font-size: clamp(0.95rem, 1.15vw, 1.15rem);
   line-height: 1.55;
-  max-width: 540px;
+  max-width: 660px;
 }
 
-/* Search Bar */
+/* Search pill */
 .fp-search-bar {
   display: flex;
   align-items: center;
-  background-color: #ffffff;
-  border-radius: 8px;
-  padding: 5px 5px 5px 14px;
-  box-shadow: 0 10px 28px rgba(4, 12, 28, 0.35);
-  gap: 10px;
-  max-width: 600px;
+  gap: 12px;
+  max-width: 710px;
+  padding: 7px 7px 7px 22px;
+  background: #ffffff;
+  border: 1px solid #dce9f5;
+  border-radius: 999px;
+  box-shadow: 0 14px 34px rgba(42, 120, 212, 0.14), 0 2px 6px rgba(11, 29, 58, 0.06);
+}
+
+.fp-search-bar:focus-within {
+  border-color: var(--fp-gold);
+  box-shadow: 0 14px 34px rgba(42, 120, 212, 0.16), 0 0 0 3px rgba(217, 155, 43, 0.22);
 }
 
 .fp-search-icon {
-  width: 18px;
-  height: 18px;
-  color: #64748b;
-  flex-shrink: 0;
   display: inline-flex;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  color: var(--fp-navy);
 }
 
 .fp-search-icon svg {
@@ -106,275 +117,223 @@
 .fp-search-bar input {
   flex: 1;
   min-width: 0;
+  padding: 12px 0;
   border: none;
   outline: none;
-  font-size: 0.9rem;
-  color: #0f172a;
   background: transparent;
-  padding: 8px 0;
+  color: var(--fp-navy);
+  font-size: 1.05rem;
 }
 
 .fp-search-bar input::placeholder {
-  color: #64748b;
+  color: #334a68;
 }
 
 .fp-search-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 10px 18px;
+  gap: 8px;
+  padding: 14px 26px;
   border: none;
-  border-radius: 6px;
-  background: linear-gradient(135deg, #c89b3c 0%, #b38629 100%);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #e8ad3c 0%, var(--fp-gold-deep) 100%);
+  box-shadow: 0 8px 18px rgba(185, 125, 20, 0.35);
   color: #ffffff;
-  font-size: 0.85rem;
+  font-size: 1rem;
   font-weight: 700;
-  cursor: pointer;
   white-space: nowrap;
-  transition: filter 0.18s ease;
+  cursor: pointer;
+  transition: filter 0.18s ease, transform 0.15s ease;
 }
 
 .fp-search-btn:hover {
   filter: brightness(1.06);
 }
 
+.fp-search-btn:active {
+  transform: translateY(1px);
+}
+
+.fp-search-btn:focus-visible,
+.fp-role-btn:focus-visible {
+  outline: 3px solid var(--fp-blue);
+  outline-offset: 3px;
+}
+
 .fp-search-examples {
-  margin: 10px 0 0;
-  color: #cbd5e1;
-  font-size: 0.76rem;
+  margin: 14px 0 0 6px;
+  color: var(--fp-ink);
+  font-size: 0.98rem;
 }
 
-/* Role Cards: two equal boxes, centred, with OR between them */
+/* Role cards with OR between them */
 .fp-role-cards {
-  position: relative;
-  margin: 62px auto 0;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 360px));
+  grid-template-columns: minmax(0, 560px) auto minmax(0, 580px);
   justify-content: center;
-  gap: 48px;
-  align-items: stretch;
-}
-
-.fp-role-or {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  z-index: 2;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #0b1d3a;
-  font-weight: 800;
-  font-size: 0.8rem;
-  letter-spacing: 0.04em;
-  border: 2px solid #c89b3c;
-  box-shadow: 0 8px 20px rgba(4, 12, 28, 0.28);
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  pointer-events: none;
+  gap: 16px;
+  margin: 36px auto 0;
 }
 
 .fp-role-card {
-  position: relative;
-  border-radius: 14px;
-  padding: 56px 28px 26px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 116px 1fr;
   align-items: center;
-  text-align: center;
-  box-shadow: 0 18px 40px rgba(4, 12, 28, 0.3);
+  gap: 8px;
+  min-height: 192px;
+  padding: 24px 30px 24px 20px;
+  border-radius: 18px;
+  box-shadow: 0 18px 40px rgba(27, 77, 135, 0.12);
 }
 
-.fp-role-navy {
-  background: linear-gradient(160deg, #0b1d3a 0%, #122b52 100%);
-  border: 1px solid rgba(212, 162, 76, 0.4);
-  color: #ffffff;
+.fp-role-provider {
+  background: linear-gradient(135deg, #f6fbff 0%, #e2f0fc 100%);
+  border: 1.5px solid #9ccbf0;
 }
 
-.fp-role-white {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
-  color: #0f172a;
+.fp-role-receiver {
+  background: linear-gradient(135deg, #fffbf2 0%, #fcefd6 100%);
+  border: 1.5px solid #e6bb68;
 }
 
-/* Round icon sitting on the top edge of the card */
-.fp-role-badge {
-  position: absolute;
-  top: -38px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 76px;
-  height: 76px;
-  border-radius: 999px;
+.fp-role-icon {
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 10px 24px rgba(4, 12, 28, 0.3);
+  justify-self: center;
+  width: 84px;
+  height: 84px;
 }
 
-.fp-role-badge svg {
-  width: 38px;
-  height: 38px;
+.fp-role-icon svg {
+  width: 100%;
+  height: 100%;
 }
 
-.fp-badge-navy {
-  background: #0b1d3a;
-  color: #ffffff;
-  border: 3px solid #d4a24c;
+.fp-role-provider .fp-role-icon {
+  color: var(--fp-blue);
 }
 
-.fp-badge-gold {
-  background: linear-gradient(145deg, #d4a24c 0%, #b8882d 100%);
-  color: #ffffff;
-  border: 3px solid #ffffff;
+.fp-role-receiver .fp-role-icon {
+  color: var(--fp-gold);
+}
+
+.fp-role-body {
+  position: relative;
+  padding-left: 20px;
+}
+
+/* Short vertical rule beside the title */
+.fp-role-body::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 2px;
+  height: 62px;
+  border-radius: 2px;
+  background: var(--fp-navy);
+  opacity: 0.75;
 }
 
 .fp-role-title {
-  margin: 0 0 10px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  margin: 0 0 10px;
   text-transform: uppercase;
-  line-height: 1.2;
+  line-height: 1.12;
+  letter-spacing: -0.005em;
 }
 
 .fp-role-title span {
-  font-size: 1rem;
+  color: var(--fp-navy);
+  font-size: clamp(1.15rem, 1.5vw, 1.45rem);
   font-weight: 800;
-  letter-spacing: 0.02em;
 }
 
 .fp-role-title strong {
-  font-size: 1.2rem;
+  color: var(--fp-gold);
+  font-size: clamp(1.35rem, 1.8vw, 1.75rem);
   font-weight: 800;
-  letter-spacing: 0.02em;
-  color: #d4a24c;
-}
-
-.fp-role-white .fp-role-title span {
-  color: #0b1d3a;
-}
-
-.fp-role-white .fp-role-title strong {
-  color: #b8882d;
 }
 
 .fp-role-text {
   margin: 0 0 16px;
-  font-size: 0.86rem;
-  line-height: 1.55;
-  max-width: 290px;
-  opacity: 0.92;
-}
-
-.fp-role-points {
-  list-style: none;
-  margin: 0 0 22px;
-  padding: 0;
-  display: grid;
-  gap: 9px;
-  text-align: left;
-  align-self: stretch;
-  padding-left: 8px;
-}
-
-.fp-role-points li {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 0.84rem;
-  line-height: 1.35;
-}
-
-.fp-role-check {
-  width: 17px;
-  height: 17px;
-  flex-shrink: 0;
-  color: #d4a24c;
-}
-
-.fp-role-white .fp-role-check {
-  color: #b8882d;
+  color: var(--fp-ink);
+  font-size: 1rem;
+  line-height: 1.45;
 }
 
 .fp-role-btn {
-  margin-top: auto;
-  align-self: stretch;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 12px 20px;
-  border-radius: 7px;
-  font-size: 0.8rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  gap: 8px;
+  padding: 10px 26px;
+  border: 2px solid var(--fp-gold);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--fp-gold-text);
+  font-size: 1rem;
+  font-weight: 700;
   text-decoration: none;
-  transition: transform 0.15s ease, filter 0.18s ease;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
 }
 
 .fp-role-btn:hover {
+  background: var(--fp-gold);
+  color: #ffffff;
   transform: translateY(-1px);
-  filter: brightness(1.08);
-}
-
-.fp-role-btn:focus-visible {
-  outline: 3px solid #93c5fd;
-  outline-offset: 2px;
 }
 
 .fp-role-arrow {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
-.fp-btn-gold {
-  background: linear-gradient(135deg, #d4a24c 0%, #b8882d 100%);
-  color: #081833;
+.fp-role-or {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 999px;
+  border: 2.5px solid var(--fp-gold);
+  background: #ffffff;
+  color: var(--fp-navy);
+  font-size: 1.05rem;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(27, 77, 135, 0.12);
 }
 
-.fp-btn-navy {
-  background: #0b1d3a;
-  color: #ffffff;
-}
-
-/* 5-Item Trust Strip */
-.fp-trust-strip {
-  background-color: #f8fafc;
-  border-bottom: 1px solid #e2e8f0;
-  padding: 18px 24px;
-}
-
+/* Trust strip */
 .fp-trust-grid {
-  max-width: 1180px;
-  margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  gap: 16px;
+  margin: 0 auto;
+  padding: 30px 0 36px;
+  list-style: none;
+  max-width: 1376px;
 }
 
 .fp-trust-item {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  color: #0b1d3a;
-  font-size: 0.84rem;
-  font-weight: 600;
+  gap: 14px;
+  padding: 4px 12px;
+  color: var(--fp-navy);
+}
+
+.fp-trust-item + .fp-trust-item {
+  border-left: 1px solid #c9d8e8;
 }
 
 .fp-trust-icon {
-  width: 28px;
-  height: 28px;
-  color: #0b1d3a;
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
   flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  color: var(--fp-gold);
 }
 
 .fp-trust-icon svg {
@@ -382,29 +341,103 @@
   height: 100%;
 }
 
-@media (max-width: 960px) {
-  .fp-hero-bg-photo {
-    width: 100%;
-    opacity: 0.35;
+.fp-trust-label {
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+/* Tablet: narrower photo, stacked cards */
+@media (max-width: 1180px) {
+  .fp-hero-photo {
+    width: 46%;
   }
 
-  .fp-hero-bg-gradient {
-    background: rgba(8, 24, 51, 0.85);
+  .fp-role-cards {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .fp-role-card {
+    grid-template-columns: 88px 1fr;
+    padding: 22px 22px 22px 14px;
+  }
+
+  .fp-role-icon {
+    width: 66px;
+    height: 66px;
+  }
+
+  .fp-trust-label {
+    font-size: 0.95rem;
+  }
+
+  .fp-trust-icon {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+/* Mobile and small tablet: photo on top, everything in one column */
+@media (max-width: 960px) {
+  .fp-hero-section {
+    padding: 0 20px 8px;
+  }
+
+  .fp-hero-swoosh {
+    display: none;
+  }
+
+  .fp-hero-photo {
+    position: relative;
+    width: auto;
+    max-width: none;
+    margin: 0 -20px 8px;
+    -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 70%, transparent 100%);
+  }
+
+  .fp-hero-photo img {
+    max-height: 320px;
+    object-fit: cover;
+    object-position: center 20%;
+  }
+
+  .fp-hero-copy {
+    max-width: none;
+  }
+
+  .fp-role-cards {
+    grid-template-columns: minmax(0, 580px);
+    gap: 14px;
+    margin-top: 32px;
+  }
+
+  .fp-role-or {
+    justify-self: center;
+    width: 50px;
+    height: 50px;
+    font-size: 0.95rem;
   }
 
   .fp-trust-grid {
     grid-template-columns: repeat(3, 1fr);
+    row-gap: 22px;
+  }
+
+  .fp-trust-item:nth-child(4) {
+    border-left: none;
   }
 }
 
-@media (max-width: 720px) {
-  .fp-hero-banner {
-    padding: 32px 16px 32px;
-  }
-
+@media (max-width: 600px) {
   .fp-search-bar {
     flex-wrap: wrap;
-    padding: 8px 12px;
+    padding: 8px 8px 8px 16px;
+    border-radius: 20px;
+  }
+
+  .fp-search-bar input {
+    width: calc(100% - 40px);
   }
 
   .fp-search-btn {
@@ -412,29 +445,44 @@
     justify-content: center;
   }
 
-  .fp-role-cards {
-    grid-template-columns: minmax(0, 420px);
-    gap: 0;
-    margin-top: 54px;
-  }
-
-  .fp-role-or {
-    position: static;
-    transform: none;
-    justify-self: center;
-    margin: 14px 0 52px;
+  .fp-search-examples {
+    font-size: 0.88rem;
   }
 
   .fp-role-card {
-    padding: 52px 20px 22px;
+    grid-template-columns: 64px 1fr;
+    min-height: 0;
+    padding: 20px 18px 20px 10px;
+  }
+
+  .fp-role-icon {
+    width: 52px;
+    height: 52px;
+    align-self: start;
+    margin-top: 6px;
+  }
+
+  .fp-role-body {
+    padding-left: 16px;
   }
 
   .fp-trust-grid {
     grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+    padding: 28px 0 32px;
   }
 
   .fp-trust-item {
     justify-content: flex-start;
+    gap: 10px;
+    padding: 4px 8px;
+  }
+
+  .fp-trust-item + .fp-trust-item {
+    border-left: none;
+  }
+
+  .fp-trust-item:last-child {
+    grid-column: 1 / -1;
+    justify-content: center;
   }
 }

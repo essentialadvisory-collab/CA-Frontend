@@ -1,21 +1,54 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { getDashboardPathForRole, useAuth } from "../context/AuthContext";
+import { SERVICES } from "../content/services";
 import "./Navbar.css";
+
+const NAV_LINKS = [
+  { label: "Home", href: "/#home", hash: "#home" },
+  { label: "About Us", href: "/#about-us", hash: "#about-us" },
+  { label: "How It Works", href: "/#how-it-works", hash: "#how-it-works" },
+  { label: "Services", to: "/services", services: true },
+  { label: "Why RIGHTPRO", href: "/#why-rightpro", hash: "#why-rightpro" },
+  { label: "Guides", to: "/guides" },
+  { label: "Contact Us", href: "/#contact-us", hash: "#contact-us" },
+];
+
+function isActive(link, { pathname, hash }) {
+  if (link.to) return pathname === link.to || pathname.startsWith(`${link.to}/`);
+  if (pathname !== "/") return false;
+  return link.hash === "#home" ? !hash || hash === "#home" : hash === link.hash;
+}
+
+function Chevron() {
+  return (
+    <svg viewBox="0 0 12 12" fill="none" aria-hidden="true">
+      <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [servicesOpen, setServicesOpen] = useState(false);
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const closeAll = () => {
+    setMenuOpen(false);
+    setServicesOpen(false);
+  };
 
   const handleLogout = () => {
     logout();
-    setMenuOpen(false);
+    closeAll();
     navigate("/login");
   };
   return (
     <header className="navbar-wrapper">
       <nav className="navbar" aria-label="Main navigation">
-        <Link to="/" className="navbar-brand" onClick={() => setMenuOpen(false)}>
+        <Link to="/" className="navbar-brand" onClick={closeAll}>
           <div className="navbar-brand-text">
             <img className="navbar-logo" src="/brand/rightpro-logo.png" alt="RightPro" width="189" height="38" />
             <span className="navbar-brand-tagline">
@@ -38,41 +71,62 @@ function Navbar() {
 
         <div className={`navbar-right ${menuOpen ? "is-open" : ""}`}>
           <ul className="navbar-links">
-            <li>
-              <a href="/#home" onClick={() => setMenuOpen(false)}>
-                Home
-              </a>
-            </li>
-            <li>
-              <a href="/#about-us" onClick={() => setMenuOpen(false)}>
-                About Us
-              </a>
-            </li>
-            <li>
-              <a href="/#how-it-works" onClick={() => setMenuOpen(false)}>
-                How It Works
-              </a>
-            </li>
-            <li>
-              <Link to="/services" onClick={() => setMenuOpen(false)}>
-                Services
-              </Link>
-            </li>
-            <li>
-              <a href="/#why-rightpro" onClick={() => setMenuOpen(false)}>
-                Why RIGHTPRO
-              </a>
-            </li>
-            <li>
-              <Link to="/guides" onClick={() => setMenuOpen(false)}>
-                Guides
-              </Link>
-            </li>
-            <li>
-              <a href="/#contact-us" onClick={() => setMenuOpen(false)}>
-                Contact Us
-              </a>
-            </li>
+            {NAV_LINKS.map((link) => {
+              const active = isActive(link, location);
+              const cls = active ? "is-active" : undefined;
+              const current = active ? "page" : undefined;
+              if (link.services) {
+                return (
+                  <li
+                    key={link.label}
+                    className={`navbar-dropdown ${servicesOpen ? "is-open" : ""}`}
+                    onMouseLeave={() => setServicesOpen(false)}
+                    onKeyDown={(e) => e.key === "Escape" && setServicesOpen(false)}
+                  >
+                    <Link to={link.to} className={cls} aria-current={current} onClick={closeAll}>
+                      {link.label}
+                    </Link>
+                    <button
+                      type="button"
+                      className="navbar-dropdown-toggle"
+                      aria-label="Show services"
+                      aria-expanded={servicesOpen}
+                      aria-controls="navbar-services-menu"
+                      onClick={() => setServicesOpen((v) => !v)}
+                    >
+                      <Chevron />
+                    </button>
+                    <ul className="navbar-dropdown-menu" id="navbar-services-menu">
+                      {SERVICES.map((service) => (
+                        <li key={service.slug}>
+                          <Link to={`/services/${service.slug}`} onClick={closeAll}>
+                            {service.name}
+                          </Link>
+                        </li>
+                      ))}
+                      <li className="navbar-dropdown-all">
+                        <Link to="/services" onClick={closeAll}>
+                          View all services →
+                        </Link>
+                      </li>
+                    </ul>
+                  </li>
+                );
+              }
+              return (
+                <li key={link.label}>
+                  {link.to ? (
+                    <Link to={link.to} className={cls} aria-current={current} onClick={closeAll}>
+                      {link.label}
+                    </Link>
+                  ) : (
+                    <a href={link.href} className={cls} aria-current={current} onClick={closeAll}>
+                      {link.label}
+                    </a>
+                  )}
+                </li>
+              );
+            })}
           </ul>
 
           <div className="navbar-actions">
@@ -81,7 +135,7 @@ function Navbar() {
                 <Link
                   to={getDashboardPathForRole(user.role, user)}
                   className="btn-login"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={closeAll}
                 >
                   <span>Dashboard</span>
                 </Link>
@@ -94,7 +148,7 @@ function Navbar() {
                 <Link
                   to="/login"
                   className="btn-login"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={closeAll}
                 >
                   <svg
                     className="btn-login-icon"
@@ -124,7 +178,7 @@ function Navbar() {
                 <Link
                   to="/login/business?mode=register"
                   className="btn-register"
-                  onClick={() => setMenuOpen(false)}
+                  onClick={closeAll}
                 >
                   <span>Register</span>
                   <span className="btn-register-arrow" aria-hidden="true">
