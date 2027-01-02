@@ -95,6 +95,7 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
   // Register mode: every sign-up method stays locked until the legal terms are accepted.
   const consentMissing = mode === 'register' && !form.consent_accepted;
   const [pinLoading, setPinLoading] = useState(false);
+  const [pinNote, setPinNote] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   // Set when the API reports the account is locked (3 wrong passwords): { email, message }
@@ -135,16 +136,15 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
     const pin = String(rawPin || '').replace(/\D/g, '').slice(0, 6);
     if (pin.length !== 6) return;
     setPinLoading(true);
+    setPinNote('');
     try {
       const res = await utilsApi.lookupPincode(pin);
-      setForm((prev) => ({
-        ...prev,
-        pin_code: pin,
-        city: res.city || prev.city,
-        state: res.state || prev.state,
-      }));
+      // Replace (never keep) the previous PIN's city and state.
+      setForm((prev) => ({ ...prev, pin_code: pin, city: res.city || '', state: res.state || '' }));
+      if (res.approximate) setPinNote(res.city ? 'Nearest district detected: please check the city.' : 'State detected: please type your city.');
     } catch {
-      // user can fill manually
+      setForm((prev) => ({ ...prev, city: '', state: '' }));
+      setPinNote('We could not find this PIN code. Please type your city and state.');
     } finally {
       setPinLoading(false);
     }
@@ -202,6 +202,11 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
     setFieldErrors({});
 
     if (mode === 'register') {
+      if (form.phone && !/^[6-9]\d{9}$/.test(form.phone)) {
+        setFieldErrors({ phone: ['Enter a valid 10-digit Indian mobile number.'] });
+        setErrorMsg('Please check your mobile number.');
+        return;
+      }
       if (!form.consent_accepted) {
         setErrorMsg('Please accept the Privacy Policy, User Agreement, and Terms & Conditions to continue.');
         return;
@@ -234,7 +239,7 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
           email: form.email.trim(),
           password: form.password,
           consent_accepted: true,
-          ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
+          ...(form.phone.trim() ? { phone: `+91 ${form.phone.trim()}` } : {}),
           ...(form.pin_code.trim() ? { pin_code: form.pin_code.trim() } : {}),
           ...(form.city.trim() ? { city: form.city.trim() } : {}),
           ...(form.state.trim() ? { state: form.state.trim() } : {}),
@@ -293,11 +298,23 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
             <p>{mode === 'register' ? config.registerSubtitle : config.subtitle}</p>
           </div>
 
-          <div className="auth-mode-switch">
-            <button type="button" className={mode === 'login' ? 'is-active' : ''} onClick={() => switchMode('login')}>
+          <div className="auth-mode-switch" role="tablist" aria-label="Sign in or register">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'login'}
+              className={`auth-mode-signin ${mode === 'login' ? 'is-active' : ''}`}
+              onClick={() => switchMode('login')}
+            >
               Sign In
             </button>
-            <button type="button" className={mode === 'register' ? 'is-active' : ''} onClick={() => switchMode('register')}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'register'}
+              className={`auth-mode-register ${mode === 'register' ? 'is-active' : ''}`}
+              onClick={() => switchMode('register')}
+            >
               Register
             </button>
           </div>
@@ -382,7 +399,26 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
               <>
                 <div className="auth-field">
                   <label htmlFor="phone">Mobile Number</label>
-                  <input id="phone" name="phone" type="tel" value={form.phone} onChange={handleChange} placeholder="+91 9876543210" />
+                  <div className="auth-phone-wrap">
+                    <span className="auth-phone-prefix" aria-hidden="true">
+                      +91
+                    </span>
+                    <input
+                      id="phone"
+                      name="phone"
+                      type="tel"
+                      inputMode="numeric"
+                      autoComplete="tel-national"
+                      value={form.phone}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10})/, '').slice(0, 10);
+                        setForm((prev) => ({ ...prev, phone: digits }));
+                        if (fieldErrors.phone) setFieldErrors((prev) => ({ ...prev, phone: undefined }));
+                      }}
+                      placeholder="9876543210"
+                      aria-label="Mobile number (India, +91)"
+                    />
+                  </div>
                   {fieldErrors.phone && <span className="auth-field-error">{fieldErrors.phone[0]}</span>}
                 </div>
                 <div className="auth-field-row">
@@ -399,15 +435,29 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
                         const pin = e.target.value.replace(/\D/g, '').slice(0, 6);
                         setForm((prev) => ({ ...prev, pin_code: pin }));
                         if (pin.length === 6) lookupPin(pin);
+                        else setPinNote('');
                       }}
-                      onBlur={handlePinBlur}
+                      onBlur={() => {
+                        if (form.pin_code.length === 6 && !form.city) handlePinBlur();
+                      }}
                       placeholder="400001"
                     />
                   </div>
                   <div className="auth-field">
                     <label htmlFor="city">City / State</label>
-                    <input id="city" name="city" type="text" value={[form.city, form.state].filter(Boolean).join(', ')} onChange={(e) => setForm((p) => ({ ...p, city: e.target.value }))} placeholder="Auto-filled from PIN" />
+                    <input
+                      id="city"
+                      name="city"
+                      type="text"
+                      value={[form.city, form.state].filter(Boolean).join(', ')}
+                      onChange={(e) => {
+                        const [city = '', ...rest] = e.target.value.split(',');
+                        setForm((p) => ({ ...p, city: city.trimStart(), state: rest.join(',').trim() }));
+                      }}
+                      placeholder="Auto-filled from PIN"
+                    />
                   </div>
+                  {pinNote && <p className="auth-pin-note">{pinNote}</p>}
                 </div>
               </>
             )}
@@ -460,10 +510,28 @@ function RoleLoginView({ portalKey, showPortalTabs = false }) {
             </button>
           </form>
 
-          {portalKey === 'professional' && (
-            <p className="auth-portal-footer">
-              Want to hire instead? <Link to="/login/business">Go to Business Login →</Link>
-            </p>
+          {mode === 'register' ? (
+            <div className="auth-register-alt">
+              {portalKey === 'professional' ? (
+                <>
+                  <span>Looking to hire a professional instead?</span>
+                  <Link to={`/login/business?mode=register${nextPath ? `&next=${encodeURIComponent(nextPath)}` : ''}`}>
+                    Register as a Service Receiver →
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <span>Are you a CA, CS, lawyer or consultant?</span>
+                  <Link to="/login/professional?mode=register">Register as a Service Provider →</Link>
+                </>
+              )}
+            </div>
+          ) : (
+            portalKey === 'professional' && (
+              <p className="auth-portal-footer">
+                Want to hire instead? <Link to="/login/business">Go to Business Login →</Link>
+              </p>
+            )
           )}
         </div>
       </div>

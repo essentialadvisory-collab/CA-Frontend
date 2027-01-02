@@ -6,6 +6,7 @@ import RequirementDetail from './RequirementDetail';
 import { businessStrength, daysLeft, effectiveStatus, formatINR, timeAgo, useBusinessData } from './businessData';
 import { NavIcon, StatusPill } from './portalUi';
 import { BusinessStrengthPanel, BusinessStrengthPrompt } from './BusinessStrength';
+import ProfileNudge from '../../Components/ProfileNudge';
 
 function greeting() {
   const h = new Date().getHours();
@@ -120,6 +121,8 @@ export default function BusinessDashboardPage() {
           + Post a requirement
         </Link>
       </section>
+
+      {user && <ProfileNudge name={user.full_name} percent={businessStrength(user)?.percent} to="/business/profile" />}
 
       {error && <div className="rp-alert rp-alert-error">{error}</div>}
 

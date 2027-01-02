@@ -2,9 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { aiApi, ApiClientError, getStoredToken, profilesApi } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
+import CategorySelect from '../../Components/CategorySelect';
+import { categoryLabel } from '../../lib/categories';
 import { AiThinking, FlowAside, FlowError, FlowProgress, QuestionCard, SkillChips } from './flowShared';
 import {
   answerText,
+  emptyAnswer,
   clearFlow,
   loadFlow,
   onCtrlEnter,
@@ -30,6 +33,24 @@ const EXAMPLES = [
   'Corporate lawyer drafting contracts and handling NCLT matters in Delhi',
   'CMA offering cost audits and MIS reporting for manufacturing companies',
 ];
+
+const GUIDANCE =
+  'Describe your professional background, qualification, firm or practice profile, location and years of experience. Tell us about the services you offer, areas of specialization, industries and types of clients you serve, notable assignments, achievements, certifications and what makes you stand out from others. You may also mention your team strength, geographical reach and whether you provide online or onsite services. Share as much relevant information as possible so that RIGHTPRO AI can create your professional profile and connect you with suitable business opportunities.';
+
+const MIN_WORDS = 20;
+const wordCount = (text) => (String(text).trim().match(/[\p{L}\p{N}][\p{L}\p{N}'&.-]*/gu) || []).length;
+const paragraphs = (text) =>
+  String(text || '')
+    .split(/\n\s*\n|\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+const initials = (name) =>
+  String(name || '')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() || '')
+    .join('') || 'RP';
 
 const ASIDE_POINTS = [
   { title: 'Free to join', text: 'Create your profile and receive matched leads at no cost.' },
@@ -92,8 +113,9 @@ export default function JoinProfessionalFlow() {
   /* ---------- Step 1: expertise → AI questions ---------- */
   const submitDescription = async () => {
     const description = state.description.trim();
-    if (description.length < 15) {
-      setError('Please tell us a little more (at least 15 characters).');
+    const words = wordCount(description);
+    if (words < MIN_WORDS) {
+      setError(`Please tell us a little more: at least ${MIN_WORDS} words (you have ${words}). Use the guide above.`);
       return;
     }
     if (state.itemsFor === description && state.items.length) {
@@ -113,7 +135,7 @@ export default function JoinProfessionalFlow() {
       update({
         items,
         itemsFor: description,
-        answers: items.map(() => ({ choice: '', other: '' })),
+        answers: items.map(() => emptyAnswer()),
         qIndex: 0,
         step: 'questions',
       });
@@ -169,7 +191,7 @@ export default function JoinProfessionalFlow() {
     let answers = state.answers;
     if (skip) {
       answers = [...state.answers];
-      answers[state.qIndex] = { choice: '', other: '' };
+      answers[state.qIndex] = emptyAnswer();
     }
     if (state.qIndex < state.items.length - 1) {
       update({ answers, qIndex: state.qIndex + 1 });
@@ -216,8 +238,8 @@ export default function JoinProfessionalFlow() {
         await profilesApi.updateMyProfessionalProfile({
           category_id: Number(resolveCategoryId(snapshot, categories)),
           bio,
-          services_description: bio,
-          experience_overview: bio,
+          ai_generated_profile: bio,
+          services_description: snapshot.description.trim().slice(0, 2000),
           services_skills: snapshot.skills,
           suggested_skills: snapshot.skills,
           ...(snapshot.experienceYears !== '' ? { experience_years: Number(snapshot.experienceYears) } : {}),
@@ -265,7 +287,8 @@ export default function JoinProfessionalFlow() {
   };
 
   const stepIndex = STEPS.findIndex((s) => s.id === state.step);
-  const selectedCategory = categories.find((c) => String(c.id) === categoryId);
+  const selectedCategoryName = categoryLabel(categories, categoryId);
+  const descWords = wordCount(state.description);
 
   if (done) {
     return (
@@ -314,20 +337,28 @@ export default function JoinProfessionalFlow() {
           {!busy && state.step === 'describe' && (
             <section>
               <h1 className="af-title">Tell us about your expertise.</h1>
-              <p className="af-sub">
-                Your qualification, years of experience, services and the clients you serve. RightPro AI will turn it
-                into a profile that wins work.
-              </p>
+              <div className="af-guide" role="note">
+                <span className="af-guide-icon" aria-hidden="true">
+                  ✦
+                </span>
+                <div>
+                  <strong>What to write</strong>
+                  <p>{GUIDANCE}</p>
+                </div>
+              </div>
               <textarea
                 className="af-textarea"
                 autoFocus
                 value={state.description}
                 maxLength={2000}
-                placeholder="e.g. I'm a Chartered Accountant with 8 years of experience in GST, income tax and statutory audits for manufacturing SMEs in Pune."
+                placeholder="e.g. I'm a Chartered Accountant with 8 years of experience, running a 5-member firm in Pune. I handle GST, income tax and statutory audits for manufacturing SMEs and startups, online and onsite across Maharashtra..."
                 onChange={(e) => update({ description: e.target.value })}
                 onKeyDown={onCtrlEnter(submitDescription)}
               />
               <div className="af-textarea-meta">
+                <span className={descWords >= MIN_WORDS ? 'af-count-ok' : ''}>
+                  {descWords} words{descWords >= MIN_WORDS ? ' ✓' : ` (min ${MIN_WORDS})`}
+                </span>
                 <span>{state.description.length}/2000</span>
               </div>
               <div className="af-examples">
@@ -359,7 +390,7 @@ export default function JoinProfessionalFlow() {
                 item={state.items[state.qIndex]}
                 index={state.qIndex}
                 total={state.items.length}
-                answer={state.answers[state.qIndex] || { choice: '', other: '' }}
+                answer={state.answers[state.qIndex] || emptyAnswer()}
                 onChange={setAnswer}
               />
               <FlowError message={error} />
@@ -387,14 +418,17 @@ export default function JoinProfessionalFlow() {
           {!busy && state.step === 'profile' && (
             <section>
               <h1 className="af-title">Here&apos;s your professional profile!</h1>
-              <p className="af-sub">RightPro AI wrote this from your answers. Edit anything you like.</p>
+              <p className="af-sub">
+                RightPro AI rewrote your details into a professional profile. Keep a blank line between paragraphs;
+                edit anything you like.
+              </p>
 
               <label className="af-label" htmlFor="af-bio">
                 Profile summary
               </label>
               <textarea
                 id="af-bio"
-                className="af-textarea af-textarea-md"
+                className="af-textarea af-textarea-lg"
                 value={state.bio}
                 maxLength={2000}
                 onChange={(e) => update({ bio: e.target.value })}
@@ -409,19 +443,13 @@ export default function JoinProfessionalFlow() {
               <label className="af-label" htmlFor="af-category">
                 Professional category
               </label>
-              <select
+              <CategorySelect
                 id="af-category"
                 className="af-input"
+                categories={categories}
                 value={categoryId}
-                onChange={(e) => update({ categoryId: e.target.value })}
-              >
-                <option value="">Select a category</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => update({ categoryId: value })}
+              />
 
               <span className="af-label">Your skills</span>
               <SkillChips
@@ -490,35 +518,41 @@ export default function JoinProfessionalFlow() {
               <h1 className="af-title">{isAuthenticated ? 'Save your profile' : 'Create your professional account'}</h1>
               <p className="af-sub">Here&apos;s how businesses will see you.</p>
 
-              <div className="af-review">
-                <div className="af-review-row">
-                  <div className="af-review-head">
-                    <span>{selectedCategory?.name || 'Professional'}</span>
-                    <button type="button" className="af-link" onClick={() => goTo('profile')}>
-                      Edit
-                    </button>
-                  </div>
-                  <div className="af-review-body">
-                    <p className="af-meta">
-                      {[
-                        state.qualification.trim(),
-                        state.experienceYears !== '' ? `${state.experienceYears} years experience` : '',
-                        state.city.trim(),
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
-                    <span className="af-pre">{state.bio}</span>
-                    <div className="af-chip-row af-chip-row-static">
-                      {state.skills.map((s) => (
-                        <span key={s} className="af-chip is-on">
-                          {s}
-                        </span>
-                      ))}
+              <article className="af-profile-card">
+                <header className="af-profile-head">
+                  <span className="af-profile-avatar" aria-hidden="true">
+                    {initials(user?.full_name || selectedCategoryName)}
+                  </span>
+                  <div className="af-profile-id">
+                    <strong>{user?.full_name || 'Your professional profile'}</strong>
+                    <span>{selectedCategoryName || 'Professional'}</span>
+                    <div className="af-profile-facts">
+                      {state.qualification.trim() && <span>🎓 {state.qualification.trim()}</span>}
+                      {state.experienceYears !== '' && <span>⏱ {state.experienceYears} years experience</span>}
+                      {state.city.trim() && <span>📍 {state.city.trim()}</span>}
                     </div>
                   </div>
-                </div>
-              </div>
+                  <button type="button" className="af-link" onClick={() => goTo('profile')}>
+                    Edit
+                  </button>
+                </header>
+                <section className="af-profile-about" aria-label="About">
+                  <h2>About</h2>
+                  {paragraphs(state.bio).map((p, i) => (
+                    <p key={i}>{p}</p>
+                  ))}
+                </section>
+                <section aria-label="Skills">
+                  <h2>Services &amp; skills</h2>
+                  <div className="af-chip-row af-chip-row-static">
+                    {state.skills.map((s) => (
+                      <span key={s} className="af-chip is-on">
+                        {s}
+                      </span>
+                    ))}
+                  </div>
+                </section>
+              </article>
 
               <label className="af-check">
                 <input

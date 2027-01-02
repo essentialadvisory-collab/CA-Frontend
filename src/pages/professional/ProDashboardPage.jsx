@@ -21,6 +21,7 @@ import {
 } from './proData';
 import { DonutChart, LineChart, OpportunityCard, OpportunityDrawer, StrengthRing } from './proUi';
 import ProfilePhotoCard from './ProfilePhotoCard';
+import ProfileNudge from '../../Components/ProfileNudge';
 
 function greeting() {
   const h = new Date().getHours();
@@ -135,6 +136,8 @@ export default function ProDashboardPage() {
           Find opportunities →
         </Link>
       </section>
+
+      <ProfileNudge name={user?.full_name} percent={serverCompletion?.percent ?? (loading ? undefined : pct)} to="/professional/profile" />
 
       {error && <div className="rp-alert rp-alert-error">{error}</div>}
 

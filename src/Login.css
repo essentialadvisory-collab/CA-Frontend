@@ -873,3 +873,94 @@
   border-color: #bfdbfe;
   color: #1e3a8a;
 }
+
+/* Sign In and Register look clearly different: navy for signing in, gold for registering */
+.auth-mode-switch {
+  background: transparent;
+  padding: 0;
+  gap: 10px;
+}
+.auth-mode-switch button {
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  padding: 10px 12px;
+}
+.auth-mode-switch .auth-mode-signin {
+  border-color: #0b1d3a;
+  color: #0b1d3a;
+}
+.auth-mode-switch .auth-mode-register {
+  border-color: #c89b3c;
+  color: #8a6419;
+  border-style: dashed;
+}
+.auth-mode-switch .auth-mode-signin.is-active {
+  background: #0b1d3a;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(11, 29, 58, 0.22);
+}
+.auth-mode-switch .auth-mode-register.is-active {
+  background: #c89b3c;
+  border-style: solid;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(200, 155, 60, 0.3);
+}
+.auth-mode-switch button:not(.is-active):hover {
+  background: #f8fafc;
+}
+
+/* +91 mobile prefix */
+.auth-phone-wrap {
+  display: flex;
+  align-items: stretch;
+}
+.auth-phone-wrap .auth-phone-prefix {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-right: none;
+  border-radius: 10px 0 0 10px;
+  background: #f1f5f9;
+  color: #0b1d3a;
+  font-weight: 700;
+  font-size: 0.88rem;
+}
+.auth-phone-wrap input {
+  flex: 1;
+  min-width: 0;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+.auth-pin-note {
+  grid-column: 1 / -1;
+  margin: -6px 0 4px;
+  font-size: 0.78rem;
+  color: #b45309;
+  font-weight: 600;
+}
+
+/* Register: the other account type, offered below the form */
+.auth-register-alt {
+  margin: 18px 0 0;
+  padding: 14px 16px;
+  border: 1px dashed #c89b3c;
+  border-radius: 12px;
+  background: #fbf5e8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: #475569;
+}
+.auth-register-alt a {
+  color: #0b1d3a;
+  font-weight: 800;
+  text-decoration: none;
+}
+.auth-register-alt a:hover {
+  color: #b5892e;
+  text-decoration: underline;
+}

@@ -267,7 +267,10 @@ export default function AccountSettingsPage() {
               )}
             </li>
             <li>
-              LinkedIn: <strong>{user?.linkedin_connected ? '✓ +25 pts' : '0 pts'}</strong>{' '}
+              LinkedIn:{' '}
+              <strong style={user?.linkedin_connected ? { color: '#16a34a' } : undefined}>
+                {user?.linkedin_connected ? '✓ Connected · +25 pts' : '0 pts'}
+              </strong>{' '}
               {user?.linkedin_connected ? (
                 <button type="button" className="rp-btn-outline" style={{ padding: '2px 8px', fontSize: '0.75rem' }} onClick={() => disconnectTrust('linkedin')}>
                   Disconnect

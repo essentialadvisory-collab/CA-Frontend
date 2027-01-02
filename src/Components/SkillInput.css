@@ -1,0 +1,50 @@
+.si-wrap { position: relative; margin-top: 12px; }
+.si-row { display: flex; gap: 8px; }
+.si-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font: inherit;
+  font-size: 0.88rem;
+  background: #fff;
+}
+.si-input:focus { outline: none; border-color: #0b1d3a; box-shadow: 0 0 0 3px rgba(11, 29, 58, 0.12); }
+.si-add {
+  border: 1px solid #0b1d3a;
+  background: #0b1d3a;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.82rem;
+  padding: 0 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.si-add:disabled { opacity: 0.5; cursor: not-allowed; }
+.si-list {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  top: 46px;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  background: #fff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 12px 28px rgba(11, 29, 58, 0.14);
+  max-height: 260px;
+  overflow-y: auto;
+}
+.si-list li {
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 0.86rem;
+  color: #0b1d3a;
+  cursor: pointer;
+}
+.si-list li.is-active { background: #fbf5e8; color: #7a5a12; font-weight: 600; }
+.si-hint { margin: 6px 0 0; font-size: 0.74rem; color: #64748b; }

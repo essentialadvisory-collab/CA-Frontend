@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react';
 import { ApiClientError, uploadDocument } from '../../lib/api';
+import SkillInput from '../../Components/SkillInput';
+import { answerChoices } from './flowUtils';
 
 export function FlowProgress({ index, total, label }) {
   const pct = Math.round(((index + 1) / total) * 100);
@@ -45,7 +47,13 @@ export function FlowError({ message }) {
 }
 
 export function QuestionCard({ item, index, total, answer, onChange }) {
-  const name = `af-q-${index}`;
+  const picked = answerChoices(answer);
+  const other = answer?.other || '';
+  const toggle = (opt) => {
+    const next = picked.includes(opt) ? picked.filter((c) => c !== opt) : [...picked, opt];
+    onChange({ choices: next, other });
+  };
+  const optionClass = (on) => `af-option af-option-multi ${on ? 'is-selected' : ''}`;
   return (
     <fieldset className="af-question">
       <legend>
@@ -54,36 +62,36 @@ export function QuestionCard({ item, index, total, answer, onChange }) {
         </span>
         <span className="af-question-text">{item.question}</span>
       </legend>
+      <p className="af-question-hint">Select all that apply.</p>
       <div className="af-options">
-        {item.options.map((opt) => (
-          <label key={opt} className={`af-option ${answer.choice === opt ? 'is-selected' : ''}`}>
-            <input
-              type="radio"
-              name={name}
-              checked={answer.choice === opt}
-              onChange={() => onChange({ choice: opt, other: answer.other })}
-            />
-            <span>{opt}</span>
-          </label>
-        ))}
-        <label className={`af-option ${answer.choice === '__other' ? 'is-selected' : ''}`}>
-          <input
-            type="radio"
-            name={name}
-            checked={answer.choice === '__other'}
-            onChange={() => onChange({ choice: '__other', other: answer.other })}
-          />
+        {item.options.map((opt) => {
+          const on = picked.includes(opt);
+          return (
+            <label key={opt} className={optionClass(on)}>
+              <input type="checkbox" checked={on} onChange={() => toggle(opt)} />
+              <span className="af-option-box" aria-hidden="true">
+                {on ? '✓' : ''}
+              </span>
+              <span>{opt}</span>
+            </label>
+          );
+        })}
+        <label className={optionClass(picked.includes('__other'))}>
+          <input type="checkbox" checked={picked.includes('__other')} onChange={() => toggle('__other')} />
+          <span className="af-option-box" aria-hidden="true">
+            {picked.includes('__other') ? '✓' : ''}
+          </span>
           <span>Other (please specify)</span>
         </label>
-        {answer.choice === '__other' && (
+        {picked.includes('__other') && (
           <input
             className="af-input"
             type="text"
             autoFocus
             maxLength={300}
-            value={answer.other}
+            value={other}
             placeholder="Type your answer"
-            onChange={(e) => onChange({ choice: '__other', other: e.target.value })}
+            onChange={(e) => onChange({ choices: picked, other: e.target.value })}
           />
         )}
       </div>
@@ -92,19 +100,11 @@ export function QuestionCard({ item, index, total, answer, onChange }) {
 }
 
 export function SkillChips({ options, selected, onChange, max = 10 }) {
-  const [custom, setCustom] = useState('');
   const all = Array.from(new Set([...selected, ...options]));
 
   const toggle = (skill) => {
     if (selected.includes(skill)) onChange(selected.filter((s) => s !== skill));
     else if (selected.length < max) onChange([...selected, skill]);
-  };
-
-  const add = () => {
-    const skill = custom.trim().slice(0, 100);
-    if (!skill) return;
-    if (!selected.includes(skill) && selected.length < max) onChange([...selected, skill]);
-    setCustom('');
   };
 
   return (
@@ -132,25 +132,7 @@ export function SkillChips({ options, selected, onChange, max = 10 }) {
           );
         })}
       </div>
-      <div className="af-add-skill">
-        <input
-          className="af-input"
-          type="text"
-          value={custom}
-          maxLength={100}
-          placeholder="Add another skill"
-          onChange={(e) => setCustom(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              add();
-            }
-          }}
-        />
-        <button type="button" className="af-btn af-btn-ghost" onClick={add} disabled={selected.length >= max}>
-          Add
-        </button>
-      </div>
+      <SkillInput selected={selected} pool={options} max={max} onAdd={(skill) => onChange([...selected, skill])} />
     </div>
   );
 }

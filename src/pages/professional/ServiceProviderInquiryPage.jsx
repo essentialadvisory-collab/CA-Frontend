@@ -15,6 +15,9 @@ import GstPromptDialog from '../portal/GstPromptDialog';
 import { useGstPrompt } from '../portal/gstPrompt';
 import ProfessionalLayout from './ProfessionalLayout';
 import ProfilePhotoCard from './ProfilePhotoCard';
+import CategorySelect from '../../Components/CategorySelect';
+import SkillInput from '../../Components/SkillInput';
+import { categoryLabel } from '../../lib/categories';
 import './ServiceProviderInquiry.css';
 
 const STEPS = [
@@ -71,7 +74,9 @@ const EXAMPLE_PROMPTS = [
   'I handle ROC filings and company registrations',
 ];
 
-const INDIAN_MOBILE_RE = /^(?:\+?91[\s-]?)?[6-9]\d{9}$/;
+const MOBILE_10_RE = /^[6-9]\d{9}$/;
+/** Stored numbers look like "+91 98…", "9198…" or "98…": the input shows just the 10 digits. */
+const toMobileDigits = (v) => String(v || '').replace(/\D/g, '').replace(/^(?:91|0)(?=\d{10}$)/, '').slice(0, 10);
 const PAN_RE = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 const GSTIN_RE = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const CURRENT_YEAR = new Date().getFullYear();
@@ -81,6 +86,56 @@ const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const AVAILABILITY_TYPES = ['Full Time', 'Part Time', 'Project Based', 'Not Available'];
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ALLOWED_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+const MAX_SKILLS = 20;
+const MIN_WRITEUP_WORDS = 100;
+const STASH_KEY = 'rightpro_profile_stash';
+
+const wordsOf = (text) => String(text || '').trim().match(/[\p{L}\p{N}][\p{L}\p{N}'&.\-/]*/gu) || [];
+
+/** 100+ words, written in your own words (a phrase repeated 50 times is not a write-up). */
+function writeupError(text) {
+  const words = wordsOf(text);
+  if (words.length < MIN_WRITEUP_WORDS) {
+    return `Please write at least ${MIN_WRITEUP_WORDS} words about your services & expertise (currently ${words.length}/${MIN_WRITEUP_WORDS}).`;
+  }
+  const unique = new Set(words.map((w) => w.toLowerCase())).size;
+  if (unique < 40) {
+    return 'Please describe your services in your own words and avoid repeating the same words or phrases.';
+  }
+  return '';
+}
+
+const paragraphsOf = (text) =>
+  String(text || '')
+    .split(/\n\s*\n|\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+// The form fields each section saves. A section turns green once it is valid and saved as shown.
+const SECTION_FIELDS = {
+  1: [
+    'full_name', 'phone', 'qualification', 'firm_name', 'experience_mode', 'experience_years', 'experience_start_year',
+    'pan_number', 'gst_number', 'gst_exempt', 'gst_exempt_reason', 'pin_code', 'city', 'state', 'country', 'address',
+    'remote_willing', 'availability_type', 'preferred_hours', 'available_days', 'willing_to_travel', 'preferred_work_mode',
+  ],
+  2: ['category_id', 'services_description', 'ai_generated_profile', 'services_skills'],
+  3: ['experience_overview', 'work_experience', 'certifications', 'achievements'],
+  4: ['kyc_documents'],
+};
+const sectionSig = (form, n) => JSON.stringify(SECTION_FIELDS[n].map((f) => form[f]));
+const allSigs = (form) => ({ 1: sectionSig(form, 1), 2: sectionSig(form, 2), 3: sectionSig(form, 3), 4: sectionSig(form, 4) });
+
+/** Keeps the unsaved form across the LinkedIn sign-in redirect (restored on return, for 1 hour). */
+function stashForm(uid, form) {
+  try {
+    localStorage.setItem(STASH_KEY, JSON.stringify({ uid, at: Date.now(), form }));
+  } catch {
+    // storage full: the server draft saved next still helps
+  }
+}
+
+// Answers to the AI questions: several options can be picked, plus your own words.
+const answerString = (a) => [...(a?.picked || []), String(a?.text || '').trim()].filter(Boolean).join(', ');
 
 export default function ServiceProviderInquiryPage() {
   const { user, refreshUser } = useAuth();
@@ -125,7 +180,12 @@ export default function ServiceProviderInquiryPage() {
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [serviceTab, setServiceTab] = useState('ai');
-  const [customSkill, setCustomSkill] = useState('');
+  // Last saved version of each section, and the sections saved with "Save & Continue".
+  const [savedSigs, setSavedSigs] = useState({});
+  const [confirmed, setConfirmed] = useState(() => new Set());
+  const [errorSections, setErrorSections] = useState(() => new Set());
+  const [savingSection, setSavingSection] = useState(0);
+  const questionsFor = useRef('');
 
   const [newExp, setNewExp] = useState({
     organisation: '',
@@ -139,12 +199,12 @@ export default function ServiceProviderInquiryPage() {
   const [form, setForm] = useState({
     full_name: user?.full_name || '',
     email: user?.email || '',
-    phone: user?.phone || '',
+    phone: toMobileDigits(user?.phone),
     category_id: '',
     qualification: '',
     firm_name: '',
     experience_mode: 'years',
-    experience_years: 0,
+    experience_years: '',
     experience_start_year: '',
     pan_number: '',
     gst_number: '',
@@ -190,12 +250,17 @@ export default function ServiceProviderInquiryPage() {
           const hydrated = {
             full_name: p.full_name || user?.full_name || '',
             email: p.email || user?.email || '',
-            phone: p.phone || user?.phone || '',
+            phone: toMobileDigits(p.phone || user?.phone),
             category_id: p.category_id ? String(p.category_id) : '',
             qualification: p.qualification || '',
             firm_name: p.firm_name || '',
             experience_mode: p.experience_start_year ? 'start_year' : 'years',
-            experience_years: p.experience_years ?? 0,
+            // Blank until entered (a stored 0 only means "not filled in yet").
+            experience_years: p.experience_start_year
+              ? Number(p.experience_years) || 0
+              : Number(p.experience_years) > 0
+              ? Number(p.experience_years)
+              : '',
             experience_start_year: p.experience_start_year ? String(p.experience_start_year) : '',
             pan_number: p.pan_number || '',
             gst_number: p.gst_number || '',
@@ -209,7 +274,7 @@ export default function ServiceProviderInquiryPage() {
               Array.isArray(p.suggested_skills) && p.suggested_skills.length > 0
                 ? p.suggested_skills
                 : ['GST Compliance', 'Income Tax Filing', 'ROC Compliance', 'Audit & Assurance'],
-            experience_overview: p.experience_overview || p.bio || '',
+            experience_overview: p.experience_overview || '',
             achievements: p.achievements || '',
             work_experience: Array.isArray(p.work_experience) ? p.work_experience : [],
             certifications: p.certifications || '',
@@ -231,7 +296,22 @@ export default function ServiceProviderInquiryPage() {
             kyc_status: p.kyc_status || 'pending',
             kyc_remarks: p.kyc_remarks || '',
           };
-          setForm(hydrated);
+          // Back from LinkedIn: put back what was typed before leaving (not yet saved).
+          let restored = null;
+          try {
+            const stash = JSON.parse(localStorage.getItem(STASH_KEY) || 'null');
+            localStorage.removeItem(STASH_KEY);
+            if (stash?.uid && stash.uid === user?.id && Date.now() - stash.at < 60 * 60 * 1000 && stash.form) {
+              restored = { ...hydrated, ...stash.form, email: hydrated.email, kyc_status: hydrated.kyc_status, kyc_remarks: hydrated.kyc_remarks };
+            }
+          } catch {
+            // ignore a broken stash
+          }
+          setForm(restored || hydrated);
+          setSavedSigs(allSigs(hydrated));
+          if (restored) {
+            setSuccessMsg('Welcome back! We kept the details you entered before connecting LinkedIn. Save each step to keep them.');
+          }
         }
       } catch (err) {
         if (active) {
@@ -295,21 +375,28 @@ export default function ServiceProviderInquiryPage() {
     setPinStatus({ ok: true, text: 'Detecting city & state…' });
     try {
       const res = await utilsApi.lookupPincode(clean);
+      // Always replace the previous PIN's city and state, never keep stale values.
       setForm((prev) => ({
         ...prev,
         pin_code: clean,
-        city: res.city || prev.city,
-        state: res.state || prev.state,
-        country: res.country || prev.country || 'India',
+        city: res.city || '',
+        state: res.state || '',
+        country: res.country || 'India',
       }));
+      const place = [res.city, res.state].filter(Boolean).join(', ');
       setPinStatus({
         ok: true,
-        text: `✓ Auto-detected: ${[res.city, res.state].filter(Boolean).join(', ')}`,
+        text: res.approximate
+          ? res.city
+            ? `✓ Detected nearest district: ${place}. Please check the city.`
+            : `✓ Detected state: ${res.state}. Please type your city.`
+          : `✓ Auto-detected: ${place}`,
       });
     } catch (err) {
+      setForm((prev) => ({ ...prev, city: '', state: '' }));
       setPinStatus({
         ok: false,
-        text: err instanceof ApiClientError ? err.message : 'Could not detect location for this PIN code.',
+        text: `${err instanceof ApiClientError ? err.message : 'Could not detect location for this PIN code.'} Please type your city and state.`,
       });
     } finally {
       setPinLoading(false);
@@ -336,6 +423,9 @@ export default function ServiceProviderInquiryPage() {
     setErrorMsg('');
     try {
       if (!user?.linkedin_connected) {
+        // LinkedIn sign-in leaves this page: keep what was typed so nothing is lost on return.
+        stashForm(user?.id, form);
+        await profilesApi.updateMyProfessionalProfile(buildPayload(false)).catch(() => {});
         await startLinkedInConnect('/professional/profile');
         return;
       }
@@ -350,22 +440,24 @@ export default function ServiceProviderInquiryPage() {
   };
 
   const buildPayload = (submitInquiry = false) => ({
-    ...(form.full_name.trim() ? { full_name: form.full_name.trim() } : {}),
-    ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
+    ...(form.full_name.trim().length >= 2 ? { full_name: form.full_name.trim() } : {}),
+    ...(MOBILE_10_RE.test(form.phone) ? { phone: `+91 ${form.phone}` } : {}),
     ...(form.category_id ? { category_id: Number(form.category_id) } : {}),
-    ...(form.qualification.trim() ? { qualification: form.qualification.trim() } : {}),
+    ...(form.qualification.trim().length >= 2 ? { qualification: form.qualification.trim() } : {}),
     ...(form.experience_mode === 'start_year' && form.experience_start_year
       ? {
           experience_start_year: Number(form.experience_start_year),
           experience_years: Math.max(0, Math.min(99, CURRENT_YEAR - Number(form.experience_start_year))),
         }
+      : form.experience_years === ''
+      ? {}
       : {
           experience_start_year: null,
           experience_years: Math.max(0, Math.min(99, Number(form.experience_years) || 0)),
         }),
-    ...(form.city.trim() ? { city: form.city.trim() } : {}),
+    ...(form.city.trim().length >= 2 ? { city: form.city.trim() } : {}),
     ...(form.firm_name.trim() ? { firm_name: form.firm_name.trim() } : {}),
-    ...(form.pan_number.trim() ? { pan_number: form.pan_number.trim().toUpperCase() } : {}),
+    ...(PAN_RE.test(form.pan_number.trim().toUpperCase()) ? { pan_number: form.pan_number.trim().toUpperCase() } : {}),
     ...(form.gst_exempt
       ? {
           gst_number: '',
@@ -374,14 +466,15 @@ export default function ServiceProviderInquiryPage() {
         }
       : {
           gst_exempt: false,
-          ...(form.gst_number.trim() ? { gst_number: form.gst_number.trim().toUpperCase() } : {}),
+          ...(GSTIN_RE.test(form.gst_number.trim().toUpperCase()) ? { gst_number: form.gst_number.trim().toUpperCase() } : {}),
         }),
     services_description: form.services_description.trim(),
     ...(form.ai_generated_profile.trim() ? { ai_generated_profile: form.ai_generated_profile.trim() } : {}),
     services_skills: form.services_skills,
     suggested_skills: form.suggested_skills,
     experience_overview: form.experience_overview.trim(),
-    bio: form.experience_overview.trim(),
+    // The public "About" text: the AI-drafted profile, else the experience overview.
+    bio: (form.ai_generated_profile.trim() || form.experience_overview.trim()).slice(0, 2000),
     achievements: form.achievements.trim(),
     work_experience: form.work_experience,
     certifications: form.certifications.trim(),
@@ -409,8 +502,8 @@ export default function ServiceProviderInquiryPage() {
       if (!data.qualification?.trim() || data.qualification.trim().length < 2) {
         return 'Qualification is mandatory (please type it manually).';
       }
-      if (!data.phone?.trim() || !INDIAN_MOBILE_RE.test(data.phone.trim().replace(/\s+/g, ' '))) {
-        return 'QC Check: Please enter a valid 10-digit Indian mobile number.';
+      if (!MOBILE_10_RE.test(data.phone || '')) {
+        return 'QC Check: Please enter a valid 10-digit Indian mobile number (after +91).';
       }
       if (!data.firm_name?.trim() || data.firm_name.trim().length < 2) {
         return 'Firm Name is mandatory (if you have no firm, enter your individual name).';
@@ -422,6 +515,9 @@ export default function ServiceProviderInquiryPage() {
         }
       } else {
         const yrs = Number(data.experience_years);
+        if (data.experience_years === '' || data.experience_years === null) {
+          return 'Please enter your years of experience (or choose your start year).';
+        }
         if (!Number.isInteger(yrs) || yrs < 0 || yrs > 99) {
           return 'QC Check: Years of experience must be a 2-digit whole number (0–99).';
         }
@@ -452,6 +548,9 @@ export default function ServiceProviderInquiryPage() {
       }
     }
     if (targetStep === 2) {
+      if (!data.category_id) return 'Please choose your Service Category.';
+      const w = writeupError(data.services_description);
+      if (w) return w;
       if (!Array.isArray(data.services_skills) || data.services_skills.length === 0) {
         return 'Please select or add at least one Service / Skill before continuing.';
       }
@@ -460,19 +559,20 @@ export default function ServiceProviderInquiryPage() {
     return '';
   };
 
-  // Optional sections count as done once something has been added.
+  const hasContent = (n) =>
+    n === 3
+      ? Boolean(form.experience_overview.trim() || form.work_experience.length || form.certifications.trim() || form.achievements.trim())
+      : n === 4
+      ? form.kyc_documents.length > 0
+      : true;
+  const isSectionSaved = (n) => Boolean(savedSigs[n]) && savedSigs[n] === sectionSig(form, n);
+  // Green only when valid and saved exactly as shown. Optional sections also need something
+  // added, or an explicit "Save & Continue" to mark them as reviewed.
   const isSectionDone = (n) => {
-    if (n === 1 || n === 2) return !getStepError(n);
-    if (n === 3) {
-      return Boolean(
-        form.experience_overview.trim() ||
-          form.work_experience.length ||
-          form.certifications.trim() ||
-          form.achievements.trim()
-      );
-    }
-    if (n === 4) return form.kyc_documents.length > 0;
-    return false;
+    if (n < 1 || n > 4) return false;
+    if ((n === 1 || n === 2) && getStepError(n)) return false;
+    if ((n === 3 || n === 4) && !hasContent(n) && !confirmed.has(n)) return false;
+    return isSectionSaved(n);
   };
 
   const saveProgress = async ({ submitInquiry = false } = {}) => {
@@ -493,8 +593,10 @@ export default function ServiceProviderInquiryPage() {
     setSaving(true);
     setErrorMsg('');
     setSuccessMsg('');
+    const sigsAtSave = allSigs(form);
     try {
       await profilesApi.updateMyProfessionalProfile(buildPayload(submitInquiry));
+      setSavedSigs(sigsAtSave);
       const fresh = (await refreshUser()) || user;
       // The GST field is on this page, so ask about GST after any save (at most once per visit).
       const gstAsked = gst.ask(fresh);
@@ -509,13 +611,53 @@ export default function ServiceProviderInquiryPage() {
       } else {
         setSuccessMsg('Draft saved.');
       }
+      return true;
     } catch (err) {
       setErrorMsg(
         err instanceof ApiClientError ? err.message : 'Unable to save progress. Please try again.'
       );
+      return false;
     } finally {
       setSaving(false);
     }
+  };
+
+  /* "Save & Continue" at the end of each section: check it, save the draft, go to the next one. */
+  const saveSection = async (n) => {
+    const title = STEPS.find((x) => x.id === n)?.title;
+    if (n === 2) {
+      const w = writeupError(form.services_description);
+      if (w) return markSectionError(n, w);
+      // Questions first: the AI profile and skills come from the answers.
+      if (serviceTab === 'ai' && !form.ai_generated_profile.trim() && aiQuestions.length === 0) {
+        await saveProgress();
+        await generateQuestions();
+        return;
+      }
+    }
+    const err = n === 1 || n === 2 ? getStepError(n) : '';
+    if (err) return markSectionError(n, err);
+    setErrorSections((prev) => {
+      const next = new Set(prev);
+      next.delete(n);
+      return next;
+    });
+    setSavingSection(n);
+    const ok = await saveProgress();
+    setSavingSection(0);
+    if (!ok) return;
+    setConfirmed((prev) => new Set(prev).add(n));
+    setSuccessMsg(`${title} saved ✓`);
+    const nextSection = Math.min(n + 1, 5);
+    setActiveSection(nextSection);
+    scrollToSection(nextSection);
+  };
+
+  const markSectionError = (n, message) => {
+    const title = STEPS.find((x) => x.id === n)?.title;
+    setErrorSections((prev) => new Set(prev).add(n));
+    setErrorMsg(`${title}: ${message}`);
+    setSuccessMsg('');
   };
 
   const handleDraftExperience = async () => {
@@ -564,12 +706,11 @@ export default function ServiceProviderInquiryPage() {
     }
   };
 
-  const handleAskThreeQuestions = async () => {
+  // Asked automatically once the write-up is long enough (on leaving the box or on Save).
+  const generateQuestions = async ({ force = false } = {}) => {
     const writeup = form.services_description.trim();
-    if (writeup.length < 200) {
-      setErrorMsg(`Please write at least 200 characters about your services & expertise (currently ${writeup.length}/200).`);
-      return;
-    }
+    if (writeupError(writeup) || askingAi) return;
+    if (!force && questionsFor.current === writeup && aiQuestions.length > 0) return;
     setAskingAi(true);
     setErrorMsg('');
     try {
@@ -577,9 +718,11 @@ export default function ServiceProviderInquiryPage() {
       const items = Array.isArray(res.items) && res.items.length > 0
         ? res.items
         : (res.questions || []).map((q) => ({ question: q, options: [] }));
+      questionsFor.current = writeup;
       setAiQuestions(items.slice(0, 3));
       setAiAnswers({});
       setAiProvider(res.provider || '');
+      setSuccessMsg('Answer 3 quick questions (pick all that apply), then build your profile with AI.');
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : 'Unable to generate AI questions right now.');
     } finally {
@@ -587,10 +730,18 @@ export default function ServiceProviderInquiryPage() {
     }
   };
 
+  const toggleAnswer = (idx, opt) =>
+    setAiAnswers((prev) => {
+      const cur = prev[idx] || { picked: [], text: '' };
+      const picked = cur.picked.includes(opt) ? cur.picked.filter((o) => o !== opt) : [...cur.picked, opt];
+      return { ...prev, [idx]: { ...cur, picked } };
+    });
+
   const handleDraftFinalProfile = async () => {
     const writeup = form.services_description.trim();
-    if (writeup.length < 200) {
-      setErrorMsg(`Please write at least 200 characters first (${writeup.length}/200).`);
+    const wErr = writeupError(writeup);
+    if (wErr) {
+      setErrorMsg(wErr);
       return;
     }
     setDraftingProfile(true);
@@ -598,7 +749,7 @@ export default function ServiceProviderInquiryPage() {
     try {
       const qa = aiQuestions.map((q, idx) => ({
         question: q.question,
-        answer: String(aiAnswers[idx] || '').trim(),
+        answer: answerString(aiAnswers[idx]),
       }));
       const res = await aiApi.generateProfile({
         text: writeup,
@@ -607,7 +758,10 @@ export default function ServiceProviderInquiryPage() {
           full_name: form.full_name.trim(),
           qualification: form.qualification.trim(),
           firm_name: form.firm_name.trim(),
-          experience_years: Number(form.experience_years) || 0,
+          experience_years:
+            form.experience_mode === 'start_year' && form.experience_start_year
+              ? Math.max(0, CURRENT_YEAR - Number(form.experience_start_year))
+              : Number(form.experience_years) || 0,
           city: form.city.trim(),
           state: form.state.trim(),
         },
@@ -621,11 +775,11 @@ export default function ServiceProviderInquiryPage() {
         ...prev,
         category_id: matchedCat ? String(matchedCat.id) : prev.category_id,
         ai_generated_profile: res.draft || prev.ai_generated_profile,
-        suggested_skills: Array.from(new Set([...suggested, ...prev.suggested_skills])).slice(0, 20),
-        services_skills: Array.from(new Set([...prev.services_skills, ...suggested.slice(0, 5)])).slice(0, 20),
+        suggested_skills: Array.from(new Set([...suggested, ...prev.suggested_skills])).slice(0, 30),
+        services_skills: Array.from(new Set([...prev.services_skills, ...suggested.slice(0, 8)])).slice(0, MAX_SKILLS),
       }));
       setSuccessMsg(
-        `AI drafted your final profile and suggested ${suggested.length} relevant skills! Review and select up to 20 skills below.`
+        `RightPro AI drafted your profile and suggested ${suggested.length} skills. Review them, then click Save & Continue.`
       );
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : 'Unable to draft final profile right now.');
@@ -635,7 +789,7 @@ export default function ServiceProviderInquiryPage() {
   };
 
   const handleSuggestSkills = async () => {
-    if (!form.services_description.trim()) {
+    if (wordsOf(form.services_description).length < 10) {
       setErrorMsg('Please describe your services first so we can suggest skills.');
       return;
     }
@@ -648,7 +802,7 @@ export default function ServiceProviderInquiryPage() {
       setForm((prev) => ({
         ...prev,
         suggested_skills: suggested,
-        services_skills: Array.from(new Set([...prev.services_skills, ...suggested.slice(0, 3)])),
+        services_skills: Array.from(new Set([...prev.services_skills, ...suggested.slice(0, 3)])).slice(0, MAX_SKILLS),
       }));
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : 'Failed to suggest skills.');
@@ -687,6 +841,7 @@ export default function ServiceProviderInquiryPage() {
   const toggleSkill = (skill) => {
     setForm((prev) => {
       const exists = prev.services_skills.includes(skill);
+      if (!exists && prev.services_skills.length >= MAX_SKILLS) return prev;
       return {
         ...prev,
         services_skills: exists
@@ -696,14 +851,12 @@ export default function ServiceProviderInquiryPage() {
     });
   };
 
-  const addCustomSkill = () => {
-    const trimmed = customSkill.trim();
-    if (!trimmed) return;
-    if (!form.services_skills.includes(trimmed)) {
-      updateField('services_skills', [...form.services_skills, trimmed]);
-    }
-    setCustomSkill('');
-  };
+  const addSkill = (skill) =>
+    setForm((prev) =>
+      prev.services_skills.includes(skill) || prev.services_skills.length >= MAX_SKILLS
+        ? prev
+        : { ...prev, services_skills: [...prev.services_skills, skill] }
+    );
 
   const toggleDay = (day) => {
     setForm((prev) => {
@@ -759,6 +912,8 @@ export default function ServiceProviderInquiryPage() {
   };
 
   const sectionErrors = { 1: getStepError(1), 2: getStepError(2) };
+  const writeupWords = wordsOf(form.services_description).length;
+  const writeupOk = !writeupError(form.services_description);
   const experienceLabel =
     form.experience_mode === 'start_year' && form.experience_start_year
       ? `Since ${form.experience_start_year} (${Math.max(0, CURRENT_YEAR - Number(form.experience_start_year))} years)`
@@ -768,6 +923,7 @@ export default function ServiceProviderInquiryPage() {
   const sectionHead = (n, title, sub, optional = false) => {
     const done = isSectionDone(n);
     const err = sectionErrors[n];
+    const unsaved = !done && savedSigs[n] && !isSectionSaved(n);
     return (
       <>
         <div className="sp-section-head">
@@ -775,18 +931,43 @@ export default function ServiceProviderInquiryPage() {
             {n}. {title}
           </h2>
           {n < 5 && (
-            <span className={`sp-section-status ${done ? 'is-done' : optional ? 'is-optional' : 'is-todo'}`}>
-              {done ? '✓ Complete' : optional ? 'Optional' : 'Required'}
+            <span className={`sp-section-status ${done ? 'is-done' : unsaved ? 'is-unsaved' : optional ? 'is-optional' : 'is-todo'}`}>
+              {done ? '✓ Saved' : unsaved ? 'Unsaved changes' : optional ? 'Optional' : 'Required'}
             </span>
           )}
         </div>
         <p className="sp-inq-sub">{sub}</p>
-        {showErrors && err && (
+        {(showErrors || errorSections.has(n)) && err && (
           <div className="rp-alert rp-alert-error sp-section-error" role="alert">
             <span>{err}</span>
           </div>
         )}
       </>
+    );
+  };
+
+  // "Save & Continue" at the bottom of sections 1-4; turns green once saved and valid.
+  const sectionSave = (n) => {
+    const done = isSectionDone(n);
+    const busy = savingSection === n || (n === 2 && askingAi);
+    return (
+      <div className={`sp-section-save ${done ? 'is-done' : ''}`}>
+        <span className="sp-section-save-note">
+          {done
+            ? '✓ This step is saved and verified.'
+            : isSectionSaved(n) && (n === 1 || n === 2) && getStepError(n)
+            ? 'Saved as draft: complete the required details to verify this step.'
+            : 'Save this step to continue.'}
+        </span>
+        <button
+          type="button"
+          className={`sp-save-btn ${done ? 'is-done' : ''}`}
+          onClick={() => saveSection(n)}
+          disabled={saving || uploading || busy}
+        >
+          {busy ? (n === 2 && askingAi ? 'Preparing AI questions…' : 'Saving…') : done ? '✓ Saved · Continue ↓' : 'Save & Continue ↓'}
+        </button>
+      </div>
     );
   };
 
@@ -913,19 +1094,26 @@ export default function ServiceProviderInquiryPage() {
                   <div className="rp-form-field">
                     <label htmlFor="phone">
                       Phone Number *{' '}
-                      {form.phone.trim() && (
-                        <small style={{ color: INDIAN_MOBILE_RE.test(form.phone.trim().replace(/\s+/g, ' ')) ? '#16a34a' : '#dc2626' }}>
-                          {INDIAN_MOBILE_RE.test(form.phone.trim().replace(/\s+/g, ' ')) ? '✓ Valid' : '✗ Enter 10-digit number'}
+                      {form.phone && (
+                        <small style={{ color: MOBILE_10_RE.test(form.phone) ? '#16a34a' : '#dc2626' }}>
+                          {MOBILE_10_RE.test(form.phone) ? '✓ Valid' : '✗ Enter 10-digit number'}
                         </small>
                       )}
                     </label>
-                    <input
-                      id="phone"
-                      inputMode="tel"
-                      value={form.phone}
-                      onChange={(e) => updateField('phone', e.target.value)}
-                      placeholder="e.g. 9876543210"
-                    />
+                    <div className="sp-phone">
+                      <span className="sp-phone-prefix" aria-hidden="true">
+                        +91
+                      </span>
+                      <input
+                        id="phone"
+                        inputMode="numeric"
+                        autoComplete="tel-national"
+                        value={form.phone}
+                        onChange={(e) => updateField('phone', toMobileDigits(e.target.value))}
+                        placeholder="9876543210"
+                        aria-label="Phone number (India, +91)"
+                      />
+                    </div>
                   </div>
                   <div className="rp-form-field full-span">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
@@ -1008,7 +1196,7 @@ export default function ServiceProviderInquiryPage() {
                           const digits = e.target.value.replace(/\D/g, '').slice(0, 2);
                           updateField('experience_years', digits === '' ? '' : Number(digits));
                         }}
-                        placeholder="e.g. 22 (2 digits max, auto-increases yearly)"
+                        placeholder="Years, e.g. 12"
                         style={{ maxWidth: '240px' }}
                       />
                     )}
@@ -1178,8 +1366,10 @@ export default function ServiceProviderInquiryPage() {
                             key={day}
                             type="button"
                             onClick={() => toggleDay(day)}
-                            className={`sp-skill-chip ${active ? 'is-selected' : ''}`}
+                            aria-pressed={active}
+                            className={`sp-day-chip ${active ? 'is-selected' : ''}`}
                           >
+                            {active && <span aria-hidden="true">✓</span>}
                             {day}
                           </button>
                         );
@@ -1211,28 +1401,21 @@ export default function ServiceProviderInquiryPage() {
                     </select>
                   </div>
                   <div className="rp-form-field full-span">
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '12px',
-                        flexWrap: 'wrap',
-                        padding: '12px 14px',
-                        borderRadius: '10px',
-                        border: '1px solid #e2e8f0',
-                        background: '#f8fafc',
-                      }}
-                    >
+                    <div className={`sp-linkedin ${user?.linkedin_connected ? 'is-connected' : ''}`}>
                       <div>
-                        <strong style={{ fontSize: '0.88rem', color: '#0b1d3a' }}>Connect with LinkedIn (Optional)</strong>
-                        <p style={{ margin: '2px 0 0', fontSize: '0.78rem', color: '#64748b' }}>
-                          Adds +25 Trust Score points and boosts your Profile Strength.
+                        <strong>
+                          {user?.linkedin_connected ? '✓ LinkedIn connected' : 'Connect with LinkedIn (Optional)'}
+                        </strong>
+                        <p>
+                          {user?.linkedin_connected
+                            ? '+25 Trust Score points added to your profile.'
+                            : 'Adds +25 Trust Score points and boosts your Profile Strength. What you have typed here is kept.'}
                         </p>
                       </div>
                       <button
                         type="button"
-                        className={user?.linkedin_connected ? 'rp-btn-outline' : 'rp-btn-navy'}
+                        className={user?.linkedin_connected ? 'sp-linkedin-btn is-connected' : 'rp-btn-navy'}
+                        title={user?.linkedin_connected ? 'Click to disconnect LinkedIn' : undefined}
                         disabled={linkingLinkedin || (!user?.linkedin_connected && !LINKEDIN_ENABLED)}
                         onClick={handleToggleLinkedin}
                       >
@@ -1247,18 +1430,25 @@ export default function ServiceProviderInquiryPage() {
                     </div>
                   </div>
                 </div>
-                <div className="sp-ai-callout">
-                  <strong>We use AI to understand your requirement</strong>
-                  Our AI will analyse your input and suggest the most relevant skills and services.
-                </div>
+                {sectionSave(1)}
             </section>
 
             <section id={sectionId(2)} data-section="2" className="sp-inq-main-card sp-inq-section" aria-labelledby={`${sectionId(2)}-title`}>
                 {sectionHead(
                   2,
                   'Services & Skills',
-                  'Write at least 200 characters about your work. RightPro AI will ask 3 quick questions, draft your final profile, and suggest up to 20 relevant skills.'
+                  'Choose your category and write at least 100 words about your work. RightPro AI then asks 3 quick questions automatically, drafts your profile and suggests up to 20 relevant skills.'
                 )}
+
+                <div className="rp-form-field" style={{ marginBottom: '14px' }}>
+                  <label htmlFor="sp_category">Service Category *</label>
+                  <CategorySelect
+                    id="sp_category"
+                    categories={categories}
+                    value={form.category_id}
+                    onChange={(value) => updateField('category_id', value)}
+                  />
+                </div>
 
                 <div className="rp-tabs">
                   {[
@@ -1279,19 +1469,14 @@ export default function ServiceProviderInquiryPage() {
                 <div className="rp-form-field">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                     <label htmlFor="services_desc">Brief Activities / Services Write-up *</label>
-                    <small
-                      style={{
-                        fontWeight: 700,
-                        color: form.services_description.trim().length >= 200 ? '#16a34a' : '#b45309',
-                      }}
-                    >
-                      {form.services_description.trim().length}/200 min • max 2000
-                      {form.services_description.trim().length >= 200 ? ' ✓' : ''}
+                    <small style={{ fontWeight: 700, color: writeupOk ? '#16a34a' : '#b45309' }}>
+                      {writeupWords}/{MIN_WRITEUP_WORDS} words min • max 2000 characters
+                      {writeupOk ? ' ✓' : ''}
                     </small>
                   </div>
                   <p style={{ margin: '2px 0 6px', fontSize: '0.78rem', color: '#64748b' }}>
-                    Write in detail — a single line will not build a strong profile. AI combines this write-up with your
-                    Basic Details to draft your profile and suggest up to 20 skills.
+                    Write in detail and in your own words (at least 100 words). Cover your practice, core services,
+                    typical clients, industries and how you work. RightPro AI combines this with your Basic Details.
                   </p>
                   <textarea
                     id="services_desc"
@@ -1299,7 +1484,8 @@ export default function ServiceProviderInquiryPage() {
                     maxLength={2000}
                     value={form.services_description}
                     onChange={(e) => updateField('services_description', e.target.value)}
-                    placeholder="Write at least 200 characters about your practice, core services, typical clients, industries served, filings/representation you handle, and how you work..."
+                    onBlur={() => serviceTab === 'ai' && !form.ai_generated_profile.trim() && generateQuestions()}
+                    placeholder="Write at least 100 words about your practice, core services, typical clients, industries served, filings/representation you handle, and how you work..."
                   />
                 </div>
 
@@ -1325,14 +1511,15 @@ export default function ServiceProviderInquiryPage() {
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', margin: '14px 0' }}>
                   {serviceTab === 'ai' ? (
-                    <button
-                      type="button"
-                      className="rp-btn-gold"
-                      onClick={handleAskThreeQuestions}
-                      disabled={askingAi}
-                    >
-                      {askingAi ? 'Generating 3 Questions...' : 'Step 1: Ask 3 AI Questions →'}
-                    </button>
+                    <span className="sp-ai-auto">
+                      {askingAi
+                        ? 'RightPro AI is preparing 3 quick questions…'
+                        : aiQuestions.length > 0
+                        ? '✓ AI questions ready below'
+                        : writeupOk
+                        ? 'AI questions appear when you leave the box or click Save & Continue.'
+                        : `AI questions appear automatically after ${MIN_WRITEUP_WORDS} words.`}
+                    </span>
                   ) : (
                     <button
                       type="button"
@@ -1369,9 +1556,14 @@ export default function ServiceProviderInquiryPage() {
                       gap: '14px',
                     }}
                   >
-                    <strong style={{ color: '#0b1d3a', fontSize: '0.94rem' }}>
-                      Step 2: Answer these 3 quick AI questions
-                    </strong>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+                      <strong style={{ color: '#0b1d3a', fontSize: '0.94rem' }}>
+                        Answer these 3 quick AI questions (select all that apply)
+                      </strong>
+                      <button type="button" className="sp-link-btn" onClick={() => generateQuestions({ force: true })} disabled={askingAi}>
+                        ↻ New questions
+                      </button>
+                    </div>
                     {aiQuestions.map((item, idx) => (
                       <div key={item.question} className="rp-form-field" style={{ gap: '6px' }}>
                         <label style={{ fontSize: '0.84rem' }}>
@@ -1379,23 +1571,33 @@ export default function ServiceProviderInquiryPage() {
                         </label>
                         {Array.isArray(item.options) && item.options.length > 0 && (
                           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                            {item.options.map((opt) => (
-                              <button
-                                key={opt}
-                                type="button"
-                                onClick={() => setAiAnswers((prev) => ({ ...prev, [idx]: opt }))}
-                                className={`sp-skill-chip ${aiAnswers[idx] === opt ? 'is-selected' : ''}`}
-                              >
-                                {opt}
-                              </button>
-                            ))}
+                            {item.options.map((opt) => {
+                              const on = Boolean(aiAnswers[idx]?.picked?.includes(opt));
+                              return (
+                                <button
+                                  key={opt}
+                                  type="button"
+                                  aria-pressed={on}
+                                  onClick={() => toggleAnswer(idx, opt)}
+                                  className={`sp-day-chip ${on ? 'is-selected' : ''}`}
+                                >
+                                  {on && <span aria-hidden="true">✓</span>}
+                                  {opt}
+                                </button>
+                              );
+                            })}
                           </div>
                         )}
                         <input
                           type="text"
-                          value={aiAnswers[idx] || ''}
-                          onChange={(e) => setAiAnswers((prev) => ({ ...prev, [idx]: e.target.value }))}
-                          placeholder="Tap an option above or type your answer..."
+                          value={aiAnswers[idx]?.text || ''}
+                          onChange={(e) =>
+                            setAiAnswers((prev) => ({
+                              ...prev,
+                              [idx]: { picked: prev[idx]?.picked || [], text: e.target.value },
+                            }))
+                          }
+                          placeholder="Add your own answer (optional)"
                         />
                       </div>
                     ))}
@@ -1407,8 +1609,10 @@ export default function ServiceProviderInquiryPage() {
                         disabled={draftingProfile}
                       >
                         {draftingProfile
-                          ? 'Drafting Profile & Suggesting Skills...'
-                          : 'Step 3: Draft Final Profile & Suggest Skills (up to 20)'}
+                          ? 'Writing your profile & picking skills…'
+                          : form.ai_generated_profile.trim()
+                          ? '↻ Rewrite my profile with AI'
+                          : 'Build my profile with AI →'}
                       </button>
                     </div>
                   </div>
@@ -1425,10 +1629,12 @@ export default function ServiceProviderInquiryPage() {
                       border: '1px solid #f1e2bf',
                     }}
                   >
-                    <label htmlFor="ai_final_profile">AI-Drafted Final Profile Summary (Editable)</label>
+                    <label htmlFor="ai_final_profile">
+                      AI-Drafted Profile (Editable: keep a blank line between paragraphs)
+                    </label>
                     <textarea
                       id="ai_final_profile"
-                      rows="5"
+                      rows="12"
                       maxLength={3000}
                       value={form.ai_generated_profile}
                       onChange={(e) => updateField('ai_generated_profile', e.target.value)}
@@ -1438,7 +1644,7 @@ export default function ServiceProviderInquiryPage() {
 
                 <div style={{ marginTop: '14px' }}>
                   <strong style={{ fontSize: '0.85rem', display: 'block', marginBottom: '8px' }}>
-                    Selected &amp; Suggested Skills (up to 20 — click to toggle): ({form.services_skills.length}/20)
+                    Selected &amp; Suggested Skills (up to {MAX_SKILLS}, click to toggle): ({form.services_skills.length}/{MAX_SKILLS})
                   </strong>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                     {Array.from(new Set([...form.suggested_skills, ...form.services_skills]))
@@ -1450,6 +1656,7 @@ export default function ServiceProviderInquiryPage() {
                             key={skill}
                             type="button"
                             onClick={() => toggleSkill(skill)}
+                            disabled={!selected && form.services_skills.length >= MAX_SKILLS}
                             className={`sp-skill-chip ${selected ? 'is-selected' : ''}`}
                           >
                             {selected ? '✓ ' : '+ '}
@@ -1460,24 +1667,15 @@ export default function ServiceProviderInquiryPage() {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '8px', marginTop: '14px' }}>
-                  <input
-                    type="text"
-                    value={customSkill}
-                    onChange={(e) => setCustomSkill(e.target.value)}
-                    placeholder="Add a custom skill..."
-                    style={{
-                      flex: 1,
-                      padding: '9px 12px',
-                      borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
-                    }}
-                  />
-                  <button type="button" className="rp-btn-outline" onClick={addCustomSkill}>
-                    + Add Skill
-                  </button>
-                </div>
+                <SkillInput
+                  selected={form.services_skills}
+                  pool={form.suggested_skills}
+                  max={MAX_SKILLS}
+                  onAdd={addSkill}
+                  placeholder="Add a skill: start typing to see suggestions"
+                />
 
+                {sectionSave(2)}
             </section>
 
             <section id={sectionId(3)} data-section="3" className="sp-inq-main-card sp-inq-section" aria-labelledby={`${sectionId(3)}-title`}>
@@ -1654,6 +1852,8 @@ export default function ServiceProviderInquiryPage() {
                   />
                 </div>
 
+                {sectionSave(3)}
+
             </section>
 
             <section id={sectionId(4)} data-section="4" className="sp-inq-main-card sp-inq-section" aria-labelledby={`${sectionId(4)}-title`}>
@@ -1765,6 +1965,7 @@ export default function ServiceProviderInquiryPage() {
                   )}
                 </div>
 
+                {sectionSave(4)}
             </section>
 
             <section id={sectionId(5)} data-section="5" className="sp-inq-main-card sp-inq-section sp-review" aria-labelledby={`${sectionId(5)}-title`}>
@@ -1816,6 +2017,7 @@ export default function ServiceProviderInquiryPage() {
               </ReviewGroup>
 
               <ReviewGroup title="Services & Skills" section={2} error={showErrors ? sectionErrors[2] : ''}>
+                <ReviewRow label="Service Category" value={categoryLabel(categories, form.category_id)} required wide />
                 <ReviewRow
                   label={`Skills (${form.services_skills.length})`}
                   value={
@@ -1841,7 +2043,15 @@ export default function ServiceProviderInquiryPage() {
                 />
                 <ReviewRow
                   label="AI-Drafted Profile"
-                  value={form.ai_generated_profile.trim() && <span className="sp-review-text">{form.ai_generated_profile.trim()}</span>}
+                  value={
+                    form.ai_generated_profile.trim() && (
+                      <span className="sp-review-profile">
+                        {paragraphsOf(form.ai_generated_profile).map((para, i) => (
+                          <span key={i}>{para}</span>
+                        ))}
+                      </span>
+                    )
+                  }
                   wide
                 />
               </ReviewGroup>
@@ -1924,8 +2134,8 @@ export default function ServiceProviderInquiryPage() {
                   </span>
                 ) : (
                   <span className="is-hint">
-                    {STEPS.filter((x) => isSectionDone(x.id)).length} of 4 sections complete · changes are saved
-                    only when you click Save
+                    {STEPS.filter((x) => isSectionDone(x.id)).length} of 4 steps saved · use Save &amp; Continue at the
+                    end of each step
                   </span>
                 )}
               </div>
@@ -1976,16 +2186,8 @@ export default function ServiceProviderInquiryPage() {
               </div>
               <div className="sp-summary-row">
                 <span>Experience</span>
-                <span
-                  className={`sp-summary-status ${
-                    Number(form.experience_years) > 0 || form.experience_overview
-                      ? 'status-added'
-                      : 'status-missing'
-                  }`}
-                >
-                  {Number(form.experience_years) > 0 || form.experience_overview
-                    ? 'Completed'
-                    : 'Not added'}
+                <span className={`sp-summary-status ${experienceLabel ? 'status-added' : 'status-missing'}`}>
+                  {experienceLabel || 'Not added'}
                 </span>
               </div>
               <div className="sp-summary-row">

@@ -12,8 +12,10 @@ export default function VerifyEmailPage() {
   const started = useRef(false);
 
   const refreshRef = useRef(null);
+  const verifiedRef = useRef(false);
   useEffect(() => {
     refreshRef.current = isAuthenticated ? refreshUser : null;
+    verifiedRef.current = Boolean(isAuthenticated && user?.email_verified);
   });
 
   // Verify once: a link's token is single-use, so a second request would report it as invalid.
@@ -23,11 +25,16 @@ export default function VerifyEmailPage() {
     authApi
       .verifyEmailToken(token)
       .then((res) => {
-        setResult({ ok: true, message: res.message });
+        setResult({ ok: true, already: Boolean(res.alreadyVerified), message: res.message });
         // Signed in on this browser: refresh the session so the verify prompt and banner go away.
         refreshRef.current?.();
       })
       .catch((err) => {
+        // Opened again after it already worked (older link, second click): the account is verified.
+        if (verifiedRef.current) {
+          setResult({ ok: true, already: true, message: 'Your email is already verified.' });
+          return;
+        }
         setResult({ ok: false, message: err instanceof ApiClientError ? err.message : 'Verification failed.' });
       });
   }, [token]);
@@ -40,7 +47,15 @@ export default function VerifyEmailPage() {
       <div className="auth-shell">
         <div className="auth-card" style={{ textAlign: 'center' }}>
           <span className="auth-badge">EMAIL VERIFICATION</span>
-          <h1>{status === 'success' ? 'Email Verified!' : status === 'error' ? 'Verification Failed' : 'Verifying...'}</h1>
+          <h1>
+            {status === 'success'
+              ? result?.already
+                ? 'Email Already Verified'
+                : 'Email Verified!'
+              : status === 'error'
+              ? 'Verification Failed'
+              : 'Verifying...'}
+          </h1>
           <p style={{ color: '#64748b' }} role="status">
             {message}
           </p>

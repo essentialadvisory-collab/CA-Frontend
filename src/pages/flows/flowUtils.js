@@ -43,11 +43,22 @@ export function useCategories() {
   return categories;
 }
 
-/** Answer text for a question, or '' when skipped. */
+/** Options picked for a question (several allowed). Reads the older single-choice shape too. */
+export function answerChoices(answer) {
+  if (!answer) return [];
+  if (Array.isArray(answer.choices)) return answer.choices;
+  return answer.choice ? [answer.choice] : [];
+}
+
+export const emptyAnswer = () => ({ choices: [], other: '' });
+
+/** Answer text for a question ("A, B, my own words"), or '' when skipped. */
 export function answerText(answer) {
   if (!answer) return '';
-  if (answer.choice === '__other') return answer.other.trim();
-  return answer.choice || '';
+  return answerChoices(answer)
+    .map((c) => (c === '__other' ? String(answer.other || '').trim() : c))
+    .filter(Boolean)
+    .join(', ');
 }
 
 /** Ctrl/Cmd + Enter submits, like freelancer.com's brief box. */

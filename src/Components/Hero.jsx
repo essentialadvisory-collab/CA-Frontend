@@ -179,7 +179,7 @@ function Hero() {
                 <strong>Service Provider</strong>
               </h2>
               <p className="fp-role-text">Join RightPro and grow your professional practice with quality opportunities.</p>
-              <Link to="/join-professional" className="fp-role-btn">
+              <Link to="/login/professional?mode=register" className="fp-role-btn">
                 <span>Create Your Profile</span>
                 <ArrowIcon />
               </Link>

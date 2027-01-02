@@ -5,6 +5,8 @@ import { useAuth } from '../../context/AuthContext';
 import GstPromptDialog from '../portal/GstPromptDialog';
 import { useGstPrompt } from '../portal/gstPrompt';
 import ProfessionalLayout from './ProfessionalLayout';
+import CategorySelect from '../../Components/CategorySelect';
+import SkillInput from '../../Components/SkillInput';
 import { errorText, invalidate, skillsInDemand, useProData } from './proData';
 
 const MAX_SKILLS = 30;
@@ -25,7 +27,6 @@ export default function ServicesSkillsPage() {
   const { profile, matches, loading, error, reload } = useProData(['profile', 'matches']);
   const [categories, setCategories] = useState([]);
   const [form, setForm] = useState(null);
-  const [newSkill, setNewSkill] = useState('');
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [saveError, setSaveError] = useState('');
@@ -119,14 +120,11 @@ export default function ServicesSkillsPage() {
             <div className="bp-form-grid">
               <label className="bp-field">
                 <span>Main category</span>
-                <select value={current.category_id} onChange={(e) => update({ category_id: e.target.value })}>
-                  <option value="">Select a category</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                <CategorySelect
+                  categories={categories}
+                  value={current.category_id}
+                  onChange={(value) => update({ category_id: value })}
+                />
               </label>
               <label className="bp-field">
                 <span>Availability</span>
@@ -175,33 +173,7 @@ export default function ServicesSkillsPage() {
                 </span>
               ))}
             </div>
-            <div className="pp-add-skill">
-              <input
-                value={newSkill}
-                maxLength={100}
-                onChange={(e) => setNewSkill(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    addSkill(newSkill);
-                    setNewSkill('');
-                  }
-                }}
-                placeholder="Type a skill and press Enter"
-                aria-label="New skill"
-              />
-              <button
-                type="button"
-                className="rp-btn-outline"
-                onClick={() => {
-                  addSkill(newSkill);
-                  setNewSkill('');
-                }}
-                disabled={!newSkill.trim() || current.skills.length >= MAX_SKILLS}
-              >
-                Add
-              </button>
-            </div>
+            <SkillInput selected={current.skills} pool={suggestions} max={MAX_SKILLS} onAdd={addSkill} />
 
             {suggestions.length > 0 && (
               <>

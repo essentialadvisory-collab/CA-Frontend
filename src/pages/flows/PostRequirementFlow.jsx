@@ -13,6 +13,7 @@ import {
 } from './flowShared';
 import {
   answerText,
+  emptyAnswer,
   clearFlow,
   loadFlow,
   onCtrlEnter,
@@ -20,6 +21,8 @@ import {
   saveFlow,
   useCategories,
 } from './flowUtils';
+import CategorySelect from '../../Components/CategorySelect';
+import { cleanCategoryName } from '../../lib/categories';
 import './AiFlow.css';
 
 const FLOW_KEY = 'rightpro_flow_requirement';
@@ -176,7 +179,7 @@ export default function PostRequirementFlow() {
       update({
         items,
         itemsFor: description,
-        answers: items.map(() => ({ choice: '', other: '' })),
+        answers: items.map(() => emptyAnswer()),
         qIndex: 0,
         step: 'questions',
       });
@@ -230,7 +233,7 @@ export default function PostRequirementFlow() {
     let answers = state.answers;
     if (skip) {
       answers = [...state.answers];
-      answers[state.qIndex] = { choice: '', other: '' };
+      answers[state.qIndex] = emptyAnswer();
     }
     if (state.qIndex < state.items.length - 1) {
       update({ answers, qIndex: state.qIndex + 1 });
@@ -488,7 +491,7 @@ export default function PostRequirementFlow() {
                 item={state.items[state.qIndex]}
                 index={state.qIndex}
                 total={state.items.length}
-                answer={state.answers[state.qIndex] || { choice: '', other: '' }}
+                answer={state.answers[state.qIndex] || emptyAnswer()}
                 onChange={setAnswer}
               />
               <FlowError message={error} />
@@ -573,19 +576,14 @@ export default function PostRequirementFlow() {
               <label className="af-label" htmlFor="af-category">
                 Type of professional
               </label>
-              <select
+              <CategorySelect
                 id="af-category"
                 className="af-input"
+                categories={categories}
                 value={categoryId}
-                onChange={(e) => update({ categoryId: e.target.value })}
-              >
-                <option value="">Select a category</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => update({ categoryId: value })}
+                placeholder="Select the type of professional"
+              />
               <span className="af-label">Skills required</span>
               <SkillChips
                 options={state.skillOptions}
@@ -728,7 +726,7 @@ export default function PostRequirementFlow() {
                   <span className="af-pre">{state.draft}</span>
                 </ReviewRow>
                 <ReviewRow label="Professional & skills" onEdit={() => goTo('skills')}>
-                  <strong>{selectedCategory?.name || '—'}</strong>
+                  <strong>{cleanCategoryName(selectedCategory?.name) || '—'}</strong>
                   <div className="af-chip-row af-chip-row-static">
                     {state.skills.map((s) => (
                       <span key={s} className="af-chip is-on">

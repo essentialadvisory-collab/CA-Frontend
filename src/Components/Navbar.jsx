@@ -176,7 +176,7 @@ function Navbar() {
                 </Link>
 
                 <Link
-                  to="/login/business?mode=register"
+                  to="/login/professional?mode=register"
                   className="btn-register"
                   onClick={closeAll}
                 >

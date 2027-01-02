@@ -799,3 +799,172 @@ span.af-chip {
   border-color: #a7f3d0;
   color: #065f46;
 }
+
+/* Multi-select answers: a visible tick box instead of the native control */
+.af-question-hint {
+  margin: -4px 0 10px;
+  font-size: 0.8rem;
+  color: var(--af-muted);
+}
+.af-option-multi {
+  position: relative;
+}
+.af-option-multi input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.af-option-box {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid #cbd5e1;
+  background: #fff;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.af-option-multi.is-selected .af-option-box {
+  background: #16a34a;
+  border-color: #16a34a;
+}
+.af-option-multi:focus-within {
+  box-shadow: 0 0 0 3px rgba(200, 155, 60, 0.25);
+}
+
+.af-textarea-lg {
+  min-height: 300px;
+  font-size: 0.95rem;
+}
+.af-textarea-meta .af-count-ok {
+  color: #15803d;
+  font-weight: 700;
+  margin-right: auto;
+}
+.af-textarea-meta > span:first-child:not(:only-child) {
+  margin-right: auto;
+}
+
+/* Step 1 writing guide */
+.af-guide {
+  display: flex;
+  gap: 12px;
+  margin: 4px 0 16px;
+  padding: 14px 16px;
+  border: 1px solid #f1e2bf;
+  border-left: 4px solid var(--af-gold);
+  border-radius: 12px;
+  background: var(--af-gold-soft);
+}
+.af-guide-icon {
+  flex: 0 0 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--af-navy);
+  color: var(--af-gold-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+}
+.af-guide strong {
+  display: block;
+  color: var(--af-navy);
+  font-size: 0.9rem;
+  margin-bottom: 4px;
+}
+.af-guide p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.6;
+  color: #475569;
+}
+
+/* "Save your profile": how businesses will see the profile */
+.af-profile-card {
+  border: 1px solid var(--af-line);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 20px;
+  background: #fff;
+  box-shadow: 0 10px 30px rgba(11, 29, 58, 0.06);
+}
+.af-profile-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 20px 22px;
+  background: linear-gradient(135deg, var(--af-navy) 0%, var(--af-navy-2) 100%);
+  color: #fff;
+}
+.af-profile-head .af-link {
+  margin-left: auto;
+  color: var(--af-gold-2);
+}
+.af-profile-avatar {
+  flex: 0 0 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--af-gold);
+  color: var(--af-navy);
+  font-weight: 800;
+  font-size: 1.2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+}
+.af-profile-id {
+  min-width: 0;
+}
+.af-profile-id strong {
+  display: block;
+  font-size: 1.12rem;
+}
+.af-profile-id > span {
+  display: block;
+  color: var(--af-gold-2);
+  font-weight: 700;
+  font-size: 0.88rem;
+  margin-top: 2px;
+}
+.af-profile-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: #dbe3ef;
+}
+.af-profile-card > section {
+  padding: 18px 22px 4px;
+}
+.af-profile-card > section:last-child {
+  padding-bottom: 20px;
+  border-top: 1px solid var(--af-line);
+}
+.af-profile-card h2 {
+  margin: 0 0 10px;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--af-muted);
+}
+.af-profile-about p {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: #1e293b;
+}
+.af-profile-about p:first-of-type::first-letter {
+  font-size: 1.6em;
+  font-weight: 800;
+  color: var(--af-navy);
+}
